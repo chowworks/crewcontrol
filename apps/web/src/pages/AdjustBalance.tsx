@@ -26,9 +26,9 @@ const KINDS = [
   { kind: 'charge', label: 'Charge', line: 'Raises their balance' },
 ] as const
 
-/** "−$50.00 credit", "+$40.00 charge": which way it moves the balance, in words and a sign. */
+/** "−$50.00 credit", "+$40.00 charge", "−$1,600.00 gift": which way it moves the balance, in words and a sign. */
 export const adjustmentAmount = (a: Pick<BalanceAdjustment, 'kind' | 'amountCents'>) =>
-  `${a.kind === 'credit' ? '−' : '+'}${money(a.amountCents)} ${a.kind}`
+  `${a.kind === 'charge' ? '+' : '−'}${money(a.amountCents)} ${a.kind}`
 
 /** Adding a credit or charge to a guest's balance: which, how much, and why. Every problem shows beside its field. */
 export function AdjustBalance({
@@ -197,7 +197,7 @@ export function AdjustmentLine({
           onCancel={() => setAsking(false)}
         >
           <p>
-            {g.firstName}’s balance goes {a.kind === 'credit' ? 'back up' : 'down'} by{' '}
+            {g.firstName}’s balance goes {a.kind === 'charge' ? 'down' : 'back up'} by{' '}
             {money(a.amountCents)}. It stays in their history as removed.
           </p>
         </ConfirmDialog>

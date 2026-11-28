@@ -567,6 +567,8 @@ export interface GuestEvent {
     | 'charge_added'
     | 'credit_removed'
     | 'charge_removed'
+    | 'gift_added'
+    | 'gift_removed'
   /** Who did it: the guest, one of the trip's organizers, or Travel HQ itself (a sample trip's setup). */
   actor: 'guest' | 'organizer' | 'system'
   /** For room_changed: the rooms' names, null for no room or a room since removed. */

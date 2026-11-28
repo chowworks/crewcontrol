@@ -21,6 +21,7 @@ import { ContactPage } from './pages/ContactPage'
 import { ControlPanelPage } from './pages/ControlPanelPage'
 import { EditTripPage } from './pages/EditTripPage'
 import { FaqPage } from './pages/FaqPage'
+import { GiftPage } from './pages/GiftPage'
 import { GuestTripPage } from './pages/GuestTripPage'
 import { HomePage } from './pages/HomePage'
 import { JoinPage } from './pages/JoinPage'
@@ -55,6 +56,7 @@ export default function App() {
         <Route path="/faq" element={<FaqPage />} />
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/stop/:token" element={<StopUpdatesPage />} />
+        <Route path="/gift/:token" element={<GiftPage />} />
         <Route path="/t/:slug" element={<GuestTripPage />} />
         <Route
           path="/t/:slug/join"

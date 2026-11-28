@@ -26,8 +26,10 @@ const sum = (payments: Payment[], status: Payment['status'], arrived = true) =>
  * together), what arrived, what's waiting for the organizer, what was refunded, and what's left.
  */
 function moneyOf(g: Guest) {
+  // A spot given as a gift (issue #124) is money its giver put in, as an organizer's own part is.
+  const gift = g.terms?.giftCents ?? 0
   // An organizer going on their own trip: what they put in themselves is their price, already paid (issue #65).
-  const own = g.organizer ? (g.terms?.priceCents ?? 0) : 0
+  const own = (g.organizer ? (g.terms?.priceCents ?? 0) : 0) + gift
   const paid = sum(g.payments, 'confirmed') + own
   const waiting = sum(g.payments, 'reported', false)
   const refunded = sum(g.payments, 'refunded')
@@ -38,6 +40,7 @@ function moneyOf(g: Guest) {
     signed,
     adjusted,
     price,
+    gift,
     own,
     paid,
     waiting,
@@ -66,6 +69,7 @@ export function guestRows(trip: OrganizerTrip): Cell[][] {
       'Trip Status',
       'Total Price',
       'Credits and Charges',
+      'Gift',
       'Total Paid',
       'Total Pending Confirmation',
       'Total Refund',
@@ -78,6 +82,7 @@ export function guestRows(trip: OrganizerTrip): Cell[][] {
       statusOf(g),
       g.terms ? amount(m.signed) : null,
       g.terms ? amount(m.adjusted) : null,
+      g.terms ? amount(m.gift) : null,
       amount(m.paid),
       amount(m.waiting),
       amount(m.refunded),
@@ -226,6 +231,20 @@ export function MoneyCard({
         byMethod.set(name, (byMethod.get(name) ?? 0) + (p.receivedPaymentAmount ?? 0))
       }
   const methods = [...byMethod].sort((a, b) => b[1] - a[1])
+  // Gifted spots, by who gave them (the gift's "Gift from Simone"), with gift links nobody has claimed yet.
+  const gifts = new Map<string, { cents: number; who: string[] }>()
+  const giftLine = (giver: string) =>
+    gifts.get(giver) ?? gifts.set(giver, { cents: 0, who: [] }).get(giver)!
+  for (const { g, m } of rows)
+    if (m.gift > 0 && g.status !== 'declined') {
+      const from = g.adjustments.find((a) => a.kind === 'gift' && !a.removedAt)?.reason ?? ''
+      const line = giftLine(from.replace(/^Gift from /, '') || 'an organizer')
+      line.cents += m.gift
+      line.who.push(`${g.firstName} ${g.lastName}`.trim())
+    }
+  for (const x of trip.gifts)
+    if (!x.claimedAt) giftLine(x.giverName).who.push(`${x.name} (not claimed yet)`)
+  const gifted = [...gifts.values()].reduce((n, x) => n + x.cents, 0)
   const legend = (label: string, cents: number, swatch: string) => (
     <div className="flex items-center gap-2">
       <span aria-hidden="true" className={`h-3 w-3 shrink-0 rounded-full ${swatch}`} />
@@ -293,14 +312,34 @@ export function MoneyCard({
         <p className="mt-2 text-sm text-muted">
           Counts accepted guests: what they agreed to pay, with any credits and charges, and what
           came in toward it.
+          {gifts.size > 0 && ' A gifted spot counts as paid by whoever gave it.'}
         </p>
       </div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div
+        className={`grid grid-cols-2 gap-3 ${gifts.size > 0 ? 'sm:grid-cols-5' : 'sm:grid-cols-4'}`}
+      >
         {stat('Paid in full', `${paidUp} of ${accepted.length}`)}
         {stat('Waiting for you', money(totals.waiting))}
         {stat('All money in', money(totals.collected))}
+        {gifts.size > 0 && stat('Gifted', money(gifted))}
         {stat('Refunded', money(totals.refunded))}
       </div>
+      {gifts.size > 0 && (
+        <div>
+          <h3 className="mb-2 text-sm font-semibold text-muted">Gifted spots</h3>
+          <ul className="flex flex-col divide-y divide-rule">
+            {[...gifts].map(([giver, x]) => (
+              <li key={giver} className="flex items-center justify-between gap-3 py-2">
+                <div className="min-w-0">
+                  <div className="font-semibold">Gifted by {giver}</div>
+                  <div className="text-sm text-body">{x.who.join(' · ')}</div>
+                </div>
+                <div className="shrink-0 font-semibold">{money(x.cents)}</div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {methods.length > 0 && (
         <div>
           <h3 className="mb-2 text-sm font-semibold text-muted">Confirmed, by how it was paid</h3>

@@ -375,7 +375,10 @@ export function agreementTemplate(): { heading: string; body: string }[] {
     },
     ...rest.map((s) =>
       gifted[s.heading]
-        ? { ...s, body: `${s.body}\nWhen an organizer gives the spot as a gift, it reads: "${gifted[s.heading]}"` }
+        ? {
+            ...s,
+            body: `${s.body}\nWhen an organizer gives the spot as a gift, it reads: "${gifted[s.heading]}"`,
+          }
         : s
     ),
   ]

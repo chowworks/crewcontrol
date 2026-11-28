@@ -111,6 +111,21 @@ If the trip has rooms, pick yours in "I'm going too", or later with "Pick your r
     pages: ['editor:signups', 'control'],
   },
   {
+    key: 'gift-a-spot',
+    topic: 'signups',
+    question: 'Can I give someone their spot as a gift?',
+    answer: `Yes. On Trip Control, tap "Gift a spot" in Manage Guests. Pick the occasion, type their first name and a note, and tap "Wrap it up". You get a private link to text them.
+
+The link holds a spot right away. They unwrap the gift, sign in, fill in their details and sign the trip agreement, and they're accepted with nothing to pay. Their share counts as money you put in, so nobody else's price changes. The link works once.
+
+"Keep it a surprise" is on to start: the text preview shows a wrapped gift, never the trip. Untick it and the preview shows the trip. Tick "Only they can open it" and add their email if only that person should be able to claim it.
+
+Changed your mind before they claim it? Tap "Cancel gift" on its row and the spot opens again.
+
+Someone already on the trip? Open their Details and tap "Gift this spot". It covers what they have left to pay, and we email them the news. What they paid already stays paid.`,
+    pages: ['control'],
+  },
+  {
     key: 'whos-going-hidden',
     topic: 'tripPage',
     question: 'Can I keep “Who’s going” hidden?',

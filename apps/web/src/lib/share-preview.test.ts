@@ -1,7 +1,7 @@
-import type { PublicTrip } from '@cc/types'
+import type { PublicGift, PublicTrip } from '@cc/types'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { isPreviewBot, tripSharePage } from './share-preview'
+import { giftSharePage, isPreviewBot, tripSharePage } from './share-preview'
 
 const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8')
 const trip = {
@@ -58,5 +58,43 @@ describe('trip share preview', () => {
     const out = tripSharePage(html, { ...trip, photos: [] }, 'https://travel-hq.app/t/aruba')
     expect(meta(out, 'og:image')).toBe('https://travel-hq.app/share-image.png?v=1')
     expect(out).toContain('og:image:width')
+  })
+})
+
+describe('gift link preview', () => {
+  const gift: PublicGift = {
+    status: 'open',
+    name: 'Marcus',
+    giverName: 'Simone',
+    note: '',
+    occasion: 'birthday',
+    surprise: true,
+    emailLocked: false,
+    trip: {
+      slug: 'aruba',
+      name: 'Beach Week',
+      destination: 'Aruba',
+      startDate: '2028-03-02',
+      endDate: '2028-03-06',
+      coverUrl: 'https://photos.example.com/cover.jpg',
+    },
+  }
+  const url = 'https://travel-hq.app/gift/abc'
+
+  it('keeps a surprise: a wrapped gift and who it is from, never the trip', () => {
+    const out = giftSharePage(html, gift, url)
+    expect(meta(out, 'og:title')).toBe('Happy birthday, Marcus! Simone sent you a gift')
+    expect(meta(out, 'og:image')).toBe('https://travel-hq.app/share/gift-birthday.png')
+    expect(out).toContain('og:image:width')
+    expect(out).not.toContain('Beach Week')
+    expect(out).not.toContain('Aruba')
+    expect(out).not.toContain('cover.jpg')
+  })
+
+  it('shows the trip when it is not a surprise', () => {
+    const out = giftSharePage(html, { ...gift, surprise: false, occasion: 'just_because' }, url)
+    expect(meta(out, 'og:title')).toBe('Marcus, your spot on Beach Week is paid for')
+    expect(meta(out, 'og:description')).toBe('A gift from Simone.')
+    expect(meta(out, 'og:image')).toBe('https://photos.example.com/cover.jpg')
   })
 })

@@ -9,9 +9,9 @@ import {
   type MyGuest,
   type PublicTrip,
 } from '@cc/types'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Gift } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { Link, Navigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { AccountMenu } from '@/components/AccountMenu'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { CopyText } from '@/components/CopyText'
@@ -48,13 +48,15 @@ const day = (iso: string) =>
 
 export function JoinPage() {
   const { slug = '' } = useParams()
+  // Opened from a gift link (issue #124): signing claims that spot, with nothing to pay.
+  const gift = useSearchParams()[0].get('gift') ?? undefined
   const [view, setView] = useState<JoinView | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [joinAnyway, setJoinAnyway] = useState(false)
 
   useEffect(() => {
     api
-      .getJoin(slug)
+      .getJoin(slug, gift)
       .then((v) => {
         setView(v)
         document.title = `Join ${v.trip.name} · Travel HQ`
@@ -66,7 +68,7 @@ export function JoinPage() {
             : 'This page could not be loaded.'
         )
       )
-  }, [slug])
+  }, [slug, gift])
 
   if (error === 'not-found')
     return (
@@ -77,7 +79,8 @@ export function JoinPage() {
   const { trip, me, managed } = view
   // Someone on the trip has it all on the trip page (owner's decision, 2026-10-29); this page is for signing up.
   if (hasJoined(view) && !view.claimable) return <Navigate to={`/t/${trip.slug}`} replace />
-  // A save the date takes "I'm interested" on the trip page, never a signature (issue #47).
+  // A save the date takes "I'm interested" on the trip page, never a signature (issue #47). A gift link closes with
+  // these too (gift-link.ts), so the trip page is right for it as well.
   if (trip.saveTheDate && !view.claimable) return <Navigate to={`/t/${trip.slug}`} replace />
   // Nobody new once the trip has started (issue #88); the trip page says so.
   if (trip.signupsClosed && !view.claimable) return <Navigate to={`/t/${trip.slug}`} replace />
@@ -115,7 +118,16 @@ export function JoinPage() {
             ) : me ? (
               <MyPlace view={view} me={me} onChange={setView} />
             ) : (
-              <JoinForm view={view} onChange={setView} />
+              <>
+                {gift && !view.gift && (
+                  <p className="rounded-xl bg-royal-pale px-4 py-3 text-ink">
+                    The gift you opened can’t be claimed with this account. It may be for another
+                    email, or someone already claimed it. You can still join, and pay as everyone
+                    does.
+                  </p>
+                )}
+                <JoinForm view={view} onChange={setView} gift={view.gift ? gift : undefined} />
+              </>
             )}
           </section>
         )}
@@ -307,6 +319,7 @@ function JoinForm({
   onChange,
   onRefresh,
   fixed,
+  gift,
 }: {
   view: JoinView
   /** They joined, or signed someone up. */
@@ -314,8 +327,11 @@ function JoinForm({
   /** The page reloaded after the server refused (the trip changed): the form stays open with its error. */
   onRefresh?: (v: JoinView) => void
   fixed?: 'self' | 'behalf'
+  /** The secret of the gift link they came from, when they can claim it (view.gift says whose it is). */
+  gift?: string
 }) {
   const { trip, termsOfUse } = view
+  const gifted = Boolean(gift && view.gift)
   const termsAsked = !termsOfUse.accepted
   const { user } = useUser()
   const toast = useToast()
@@ -444,6 +460,7 @@ function JoinForm({
       agreementHash: agreement.textHash,
       ...(termsAsked ? { termsVersion: termsOfUse.version, termsAgreed: draft.termsAccepted } : {}),
       ...(behalf ? { onBehalf: true } : {}),
+      ...(gifted && !behalf ? { gift } : {}),
     }
     try {
       onChange(await api.join(trip.slug, body))
@@ -454,7 +471,7 @@ function JoinForm({
         // nothing is signed or accepted unseen.
         setError(err.message)
         api
-          .getJoin(trip.slug)
+          .getJoin(trip.slug, gifted ? gift : undefined)
           .then((v) => {
             setDraft((d) => ({
               ...d,
@@ -481,10 +498,17 @@ function JoinForm({
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       {!fixed && (
         <h2 className="text-xl font-extrabold">
-          {behalf ? 'Sign someone up' : trip.waitlisting ? 'Join the waitlist' : 'Join the trip'}
+          {behalf
+            ? 'Sign someone up'
+            : gifted
+              ? 'Claim your spot'
+              : trip.waitlisting
+                ? 'Join the waitlist'
+                : 'Join the trip'}
         </h2>
       )}
-      {!fixed && (
+      {gifted && view.gift && <GiftedSpot gift={view.gift} trip={trip} />}
+      {!fixed && !gifted && (
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1.5 text-sm font-semibold">Who are you signing up?</legend>
           <div className="grid gap-2.5 sm:grid-cols-2">
@@ -520,7 +544,7 @@ function JoinForm({
           </div>
         </fieldset>
       )}
-      {trip.waitlisting && !behalf && (
+      {trip.waitlisting && !behalf && !gifted && (
         <p className="rounded-xl bg-royal-pale px-4 py-3 text-ink">
           Every spot is spoken for. Sign to join the waitlist: {trip.organizerName} texts you if a
           spot opens, and you pay nothing until then.
@@ -543,7 +567,7 @@ function JoinForm({
         </p>
       )}
       {/* On the waitlist there's nothing to pay yet, so the usual "sign, then pay" line would mislead. */}
-      {!trip.waitlisting && !behalf && (
+      {!trip.waitlisting && !behalf && !gifted && (
         <p className="text-body">
           {trip.joinMode === 'accept_first'
             ? `Sign the trip agreement, and ${trip.organizerName} accepts the crew. Once you’re accepted, you make your first payment.`
@@ -792,9 +816,44 @@ function JoinForm({
         aria-disabled={busy}
         className={`${primary} ${busy ? 'opacity-60' : ''}`}
       >
-        {busy ? 'Signing…' : behalf ? 'Sign them up' : 'Sign'}
+        {busy ? 'Signing…' : behalf ? 'Sign them up' : gifted ? 'Sign and take my spot' : 'Sign'}
       </button>
     </form>
+  )
+}
+
+/** What a gifted spot costs the guest (issue #124): the price, the gift taking it off, and nothing to pay. */
+function GiftedSpot({ gift, trip }: { gift: NonNullable<JoinView['gift']>; trip: PublicTrip }) {
+  // Rooms priced apart: the price is the room's, so only the gift and the $0 show.
+  const price = roomsPricedApart(trip.rooms, trip.costPerPersonCents)
+    ? null
+    : trip.costPerPersonCents
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border border-rule p-4">
+      <h3 className="flex items-center gap-3 text-lg font-extrabold">
+        <span className="grid h-10 w-10 place-items-center rounded-full bg-royal-pale text-royal">
+          <Gift className="h-5 w-5" aria-hidden="true" />
+        </span>
+        Your spot
+      </h3>
+      {price !== null && (
+        <div className="flex items-baseline justify-between border-b border-rule pb-2">
+          <span className="text-body">Trip price</span>
+          <span className="text-body line-through">{money(price)}</span>
+        </div>
+      )}
+      <div className="flex items-baseline justify-between border-b border-rule pb-2">
+        <span className="text-body">Gift from {gift.giverName}</span>
+        <span className="text-body">{price !== null ? `−${money(price)}` : 'Covers it all'}</span>
+      </div>
+      <div className="flex items-baseline justify-between">
+        <span className="font-semibold">You pay</span>
+        <span className="text-2xl font-extrabold text-royal">$0</span>
+      </div>
+      <p className="rounded-xl bg-royal-pale px-4 py-3 text-ink">
+        No payment plan and no payment reminders. You’re accepted as soon as you sign.
+      </p>
+    </div>
   )
 }
 

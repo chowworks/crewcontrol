@@ -514,10 +514,10 @@ export class JoinService {
         (gifted
           ? `Your spot is a gift from ${view.gift!.giverName}, so there's nothing to pay. You're in: `
           : joined.me?.waitlistedAt
-          ? `The trip is full, so you're on the waitlist. ${trip.organizerName} will text you if a spot opens: `
+            ? `The trip is full, so you're on the waitlist. ${trip.organizerName} will text you if a spot opens: `
             : trip.joinMode === 'accept_first'
-            ? `Your copy, and how to pay ${trip.organizerName} once you're accepted: `
-            : `Your copy and how to pay ${trip.organizerName}: `) +
+              ? `Your copy, and how to pay ${trip.organizerName} once you're accepted: `
+              : `Your copy and how to pay ${trip.organizerName}: `) +
         `${webUrl()}/t/${slug}/join`
     )
     // The email has the trip's payment details for every guest; its wording shows them only to one who can pay.

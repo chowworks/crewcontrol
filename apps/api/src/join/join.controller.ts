@@ -98,7 +98,11 @@ export class PublicGiftsController {
     private readonly trips: TripsService
   ) {}
 
-  private readonly limit = new RateLimiter(60, 10 * 60 * 1000, 'Too many tries. Wait a few minutes.')
+  private readonly limit = new RateLimiter(
+    60,
+    10 * 60 * 1000,
+    'Too many tries. Wait a few minutes.'
+  )
 
   @Get(':token')
   async get(@Param('token') token: string, @Ip() ip: string) {

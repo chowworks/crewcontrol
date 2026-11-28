@@ -22,7 +22,9 @@ import {
   type EmailTemplateView,
   type Expense,
   type ExpenseInput,
+  type GiftInput,
   type GuestEvent,
+  type PublicGift,
   type GuestUpdate,
   type DismissReceiptReason,
   type MatchReceiptInput,
@@ -230,7 +232,8 @@ export const api = {
   getGuestHistory: (id: string, guestId: string, admin = false) =>
     request<GuestEvent[]>(`${tripBase(id, admin)}/guests/${guestId}/history`),
   // The join page: a signed-in guest's own place on a trip.
-  getJoin: (slug: string) => request<JoinView>(`/join/${slug}`),
+  getJoin: (slug: string, gift?: string) =>
+    request<JoinView>(`/join/${slug}${gift ? `?gift=${encodeURIComponent(gift)}` : ''}`),
   join: (slug: string, input: JoinInput) => request<JoinView>(`/join/${slug}`, json('POST', input)),
   // "That's me": a traveler takes over the place someone signed them up with.
   claim: (slug: string, input: ClaimInput) =>
@@ -266,6 +269,15 @@ export const api = {
     request<OrganizerTrip>(`/trips/${id}/guests/${guestId}/adjustments`, json('POST', input)),
   settleRoomPrice: (id: string, guestId: string, adjust: boolean) =>
     request<OrganizerTrip>(`/trips/${id}/guests/${guestId}/room-price`, json('POST', { adjust })),
+  // Spots given as gifts (issue #124): a private link that holds a spot, and covering someone already on the trip.
+  giveGift: (id: string, input: GiftInput) =>
+    request<OrganizerTrip>(`/trips/${id}/gifts`, json('POST', input)),
+  cancelGift: (id: string, giftId: string) =>
+    request<OrganizerTrip>(`/trips/${id}/gifts/${giftId}`, { method: 'DELETE' }),
+  giftGuest: (id: string, guestId: string) =>
+    request<OrganizerTrip>(`/trips/${id}/guests/${guestId}/gift`, json('POST', {})),
+  getPublicGift: (token: string) =>
+    request<PublicGift>(`/public/gifts/${encodeURIComponent(token)}`),
   removeAdjustment: (id: string, adjustmentId: string) =>
     request<OrganizerTrip>(`/trips/${id}/adjustments/${adjustmentId}`, { method: 'DELETE' }),
   // Trip Financials' vendor expenses; `admin` reads them through the Admin toolbox.

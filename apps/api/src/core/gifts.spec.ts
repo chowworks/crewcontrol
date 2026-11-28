@@ -25,7 +25,12 @@ suite('gift links', () => {
     })
     await insert(db, 'Trip', { id: 'U', slug: 'u', published: true, costPerPersonCents: 1000 })
     await insert(db, 'TripMember', { tripId: 'T', userId: 'org', role: 'owner' })
-    await insert(db, 'Guest', { id: 'G-in', tripId: 'T', email: 'in@example.com', status: 'approved' })
+    await insert(db, 'Guest', {
+      id: 'G-in',
+      tripId: 'T',
+      email: 'in@example.com',
+      status: 'approved',
+    })
   })
 
   /** Runs `sql` as signed-in person `user` on the restricted role; its rows, or the error message if refused. */
