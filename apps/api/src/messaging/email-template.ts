@@ -185,6 +185,17 @@ export interface EmailContext {
     /** The trip's Trip Control, where it's marked paid. */
     link: string
   }
+  /** In the email to the giver and the trip's owners when someone claims a gifted spot (issue #124). */
+  giftClaimed?: {
+    firstName: string
+    /** The person it was for, by the name they signed up with. */
+    guestName: string
+    /** Who gave it, by first name. */
+    giverName: string
+    tripName: string
+    /** The trip's Trip Control. */
+    link: string
+  }
   /** In the email to an organizer whose help question the admin answered (issue #66). */
   help?: {
     firstName: string
@@ -253,6 +264,7 @@ export type VariableGroup =
   | 'deletion'
   | 'alert'
   | 'vendor'
+  | 'giftClaimed'
   | 'help'
 
 export interface Variable {
@@ -381,6 +393,13 @@ export const VARIABLES: Record<VariableGroup, Variable[]> = {
     { path: 'vendor.when', label: 'How soon (“in 1 week”, “today”)' },
     { path: 'vendor.dueToday', label: 'Due today (yes or no)' },
     { path: 'vendor.link', label: 'Its Trip Control link' },
+  ],
+  giftClaimed: [
+    { path: 'giftClaimed.firstName', label: 'Organizer’s first name' },
+    { path: 'giftClaimed.guestName', label: 'Who claimed it' },
+    { path: 'giftClaimed.giverName', label: 'Who gave it' },
+    { path: 'giftClaimed.tripName', label: 'Trip name' },
+    { path: 'giftClaimed.link', label: 'Its Trip Control link' },
   ],
   help: [
     { path: 'help.firstName', label: 'Organizer’s first name' },
@@ -688,14 +707,16 @@ export function render(
                   : context.vendor
                     ? `You’re getting this because you help run ${Handlebars.escapeExpression(context.vendor.tripName)} on Travel HQ and this vendor payment has a due date. ` +
                       'Mark it paid, or take its due date off, and these reminders stop. Travel HQ never handles money: you pay the vendor directly.'
-                    : context.help
-                      ? 'You’re getting this because you asked Travel HQ a question from the Help button. Reply to this email to ask a follow-up.'
-                      : question
-                        ? question.answered
-                          ? `You’re getting this because you asked a question about ${question.trip} on Travel HQ.`
-                          : `You’re getting this because someone asked a question about ${question.trip}, which you run on Travel HQ. ` +
-                            'Reply to this email to answer them directly.'
-                        : 'Sent from the contact form on Travel HQ. Reply to answer them.'
+                    : context.giftClaimed
+                      ? `You’re getting this because you help run ${Handlebars.escapeExpression(context.giftClaimed.tripName)} on Travel HQ and a spot on it was given as a gift.`
+                      : context.help
+                        ? 'You’re getting this because you asked Travel HQ a question from the Help button. Reply to this email to ask a follow-up.'
+                        : question
+                          ? question.answered
+                            ? `You’re getting this because you asked a question about ${question.trip} on Travel HQ.`
+                            : `You’re getting this because someone asked a question about ${question.trip}, which you run on Travel HQ. ` +
+                              'Reply to this email to answer them directly.'
+                          : 'Sent from the contact form on Travel HQ. Reply to answer them.'
   return {
     subject,
     html: layout(body, footer, logoSrc),

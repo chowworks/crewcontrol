@@ -14,6 +14,7 @@ import type {
   TripGift,
   TripRoom,
 } from '@cc/types'
+import { giftsWaiting } from '@cc/types'
 import { ArrowLeft, Lightbulb, Pencil, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -41,6 +42,7 @@ import { RemindersCard } from './TripReminders'
 import { MoneyCard } from './TripMoney'
 import { useHasPlanner } from './RoomPlannerPage'
 import { PlannerRow } from './PlannerRow'
+import { GiftActionRow } from './TripGifts'
 import { useVendorDueRows } from './VendorDue'
 
 // The organizer's Trip Control panel: what needs doing on the trip (Actions), then its guests in line order. The trip's rooms, price and payment schedule are set in the
@@ -425,6 +427,10 @@ export function ControlPanelPage() {
             {...receiptHandlers}
             questionRows={[
               ...vendors.actionRows,
+              // A gift nobody claimed in a week (issue #124).
+              ...giftsWaiting(trip).map((g) => (
+                <GiftActionRow key={`gift-${g.id}`} gift={g} onCancel={cancelGift} />
+              )),
               ...interest.actionRows,
               ...changes.actionRows,
               ...questions.actionRows,

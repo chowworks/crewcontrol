@@ -122,6 +122,8 @@ The link holds a spot right away. They unwrap the gift, sign in, fill in their d
 
 Changed your mind before they claim it? Tap "Cancel gift" on its row and the spot opens again.
 
+When they claim it, we email you (and the trip's owners). If nobody claims it within a week, it shows up in Actions, and we email you, so you can send the link again or cancel it.
+
 Someone already on the trip? Open their Details and tap "Gift this spot". It covers what they have left to pay, and we email them the news. What they paid already stays paid.`,
     pages: ['control'],
   },

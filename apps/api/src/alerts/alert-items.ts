@@ -1,8 +1,9 @@
 import type { OrganizerTrip } from '../trips/trip-types'
-import { guestActions, waitlistSpotOpen } from '../trips/trip-types'
+import { giftsWaiting, guestActions, waitlistSpotOpen } from '../trips/trip-types'
 
 /** The kinds of Trip Control's Actions an organizer is emailed about. */
-export type AlertKind = 'payment' | 'accept' | 'refund' | 'email' | 'spot' | 'receipt' | 'change'
+export type AlertKind =
+  'payment' | 'accept' | 'refund' | 'email' | 'spot' | 'receipt' | 'change' | 'gift'
 
 export interface AlertItem {
   key: string
@@ -23,6 +24,9 @@ export function alertItems(trip: OrganizerTrip): AlertItem[] {
   if (waitlistSpotOpen(trip)) items.set(`${trip.id}-spot`, { key: `${trip.id}-spot`, kind: 'spot' })
   for (const r of trip.receipts.unmatched) items.set(r.id, { key: r.id, kind: 'receipt' })
   for (const id of trip.changeRequestsOpen) items.set(id, { key: id, kind: 'change' })
+  // A gift link nobody claimed in a week (issue #124): emailed once, when it joins the Actions.
+  for (const g of giftsWaiting(trip))
+    items.set(`gift-${g.id}`, { key: `gift-${g.id}`, kind: 'gift' })
   return [...items.values()]
 }
 
@@ -40,8 +44,21 @@ const WORDS: Record<AlertKind, [string, string]> = {
   spot: ['spot open to offer someone on the waitlist', 'spots open to offer the waitlist'],
   receipt: ['forwarded receipt to match', 'forwarded receipts to match'],
   change: ['trip change request', 'trip change requests'],
+  gift: [
+    'gift not claimed after a week (send the link again, or cancel it)',
+    'gifts not claimed after a week (send the links again, or cancel them)',
+  ],
 }
-const ORDER: AlertKind[] = ['payment', 'accept', 'refund', 'change', 'receipt', 'spot', 'email']
+const ORDER: AlertKind[] = [
+  'payment',
+  'accept',
+  'refund',
+  'change',
+  'receipt',
+  'spot',
+  'gift',
+  'email',
+]
 
 /** One trip's new things in a sentence: "2 payments to confirm, 1 guest to accept." */
 export function summary(items: AlertItem[]): string {

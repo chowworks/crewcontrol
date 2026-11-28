@@ -349,3 +349,53 @@ export function GiftRows({
     </ul>
   )
 }
+
+/**
+ * A gift nobody claimed in a week (issue #124, owner's decision 2026-11-28): a row in Trip Control's Actions with its
+ * two ways forward, sending the link again or cancelling it to open the spot.
+ */
+export function GiftActionRow({
+  gift: g,
+  onCancel,
+}: {
+  gift: TripGift
+  onCancel: (gift: TripGift) => Promise<boolean>
+}) {
+  const toast = useToast()
+  const [asking, setAsking] = useState(false)
+  return (
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-rule py-3 first:border-t-0">
+      <div className="min-w-0 flex-[1_1_200px]">
+        <div className="font-semibold">Gift for {g.name}</div>
+        <div className="text-sm text-body">
+          {g.giverName} wrapped it {day(g.createdAt)} and nobody has claimed it yet. It still holds
+          a spot. Send {g.name} the link again, or cancel it to open the spot.
+        </div>
+      </div>
+      <div className="ml-auto flex gap-2">
+        <button type="button" onClick={() => void copy(giftUrl(g.token), toast)} className={filled}>
+          Copy link
+        </button>
+        <button type="button" onClick={() => setAsking(true)} className={outlined}>
+          Cancel gift
+        </button>
+      </div>
+      {asking && (
+        <ConfirmDialog
+          title={`Cancel ${g.name}’s gift?`}
+          confirmLabel="Cancel gift"
+          onConfirm={() => {
+            setAsking(false)
+            void onCancel(g)
+          }}
+          onCancel={() => setAsking(false)}
+        >
+          <p>
+            The link stops working and the spot it held opens again. You can wrap a new one any
+            time.
+          </p>
+        </ConfirmDialog>
+      )}
+    </li>
+  )
+}

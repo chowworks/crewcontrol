@@ -1,17 +1,19 @@
 import { useUser } from '@clerk/clerk-react'
-import type { JoinView, PublicGift, PublicTrip } from '@cc/types'
-import { useEffect, useState } from 'react'
+import type { GiftOccasion, JoinView, PublicGift, PublicTrip } from '@cc/types'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { GuestFloorPlan, YoureIn } from '@/components/SharedFloorPlan'
 import { GiftBox } from '@/components/GiftArt'
 import { TileArt } from '@/components/TileArt'
 import { TripView } from '@/components/TripView'
+import { useToast } from '@/components/Toast'
 import { ApiError, api } from '@/lib/api'
+import { forgetGift, recallGift } from '@/lib/gift-memory'
 import { AnnouncementsSection } from './GuestAnnouncements'
 import { ChangeRequestsSection } from './GuestChangeRequests'
 import { InterestTile } from './GuestInterest'
 import { QuestionsSection } from './GuestQuestions'
-import { GiftedSpot, hasJoined, MyTripPanel } from './JoinPage'
+import { hasJoined, MyTripPanel } from './JoinPage'
 import { NotFoundPage } from './NotFoundPage'
 import { OrganizerRoom } from './OrganizerRoom'
 
@@ -23,9 +25,13 @@ export function GuestTripPage() {
   const userId = user?.id
   // Someone on the trip sees their place here, with what the organizers posted (owner's decision, 2026-10-29).
   const [view, setView] = useState<JoinView | null>(null)
-  // Opened from a gift link (issue #124): their spot is paid for, so the page says so instead of how to pay.
-  const token = useSearchParams()[0].get('gift')
+  // Opened from a gift link (issue #124), or again in the browser that opened one: their spot is paid for, so the page
+  // says so instead of how to pay. Someone who joined without it claims it here.
+  const token = useSearchParams()[0].get('gift') ?? recallGift(slug)
   const [gift, setGift] = useState<PublicGift | null>(null)
+  const [claiming, setClaiming] = useState(false)
+  const [claimError, setClaimError] = useState<string | null>(null)
+  const toast = useToast()
 
   useEffect(() => {
     setGift(null)
@@ -57,14 +63,14 @@ export function GuestTripPage() {
     if (!isSignedIn) return
     let live = true
     api
-      .getJoin(slug)
+      .getJoin(slug, token ?? undefined)
       .then((v) => live && setView(v))
       .catch(() => {})
     return () => {
       live = false
     }
     // Switching accounts in the same tab reads the new person's place (and sections) afresh.
-  }, [slug, isSignedIn, userId])
+  }, [slug, isSignedIn, userId, token])
 
   if (error === 'not-found')
     return (
@@ -81,6 +87,24 @@ export function GuestTripPage() {
     mine && view.floorPlan?.tiles.some((t) => t.room?.places.some((p) => p.you))
       ? view.floorPlan
       : null
+  // On the trip already but joined without the gift (issue #124): claiming it accepts them, with nothing to pay.
+  const unclaimed = mine && view.gift && token ? view.gift : null
+  async function claim() {
+    if (!token || claiming) return
+    setClaiming(true)
+    setClaimError(null)
+    try {
+      const v = await api.claimGift(slug, token)
+      setView(v)
+      forgetGift(slug)
+      api.getPublicTrip(slug).then(setTrip, () => {})
+      toast({ text: 'Your spot is claimed. You’re on the crew!' })
+    } catch (err) {
+      setClaimError(err instanceof ApiError ? err.message : 'It didn’t go through. Try again.')
+    } finally {
+      setClaiming(false)
+    }
+  }
   return (
     <TripView
       trip={trip}
@@ -112,7 +136,14 @@ export function GuestTripPage() {
           ? {
               place: (
                 <>
-                  <MyTripPanel view={view} onChange={setView} />
+                  {unclaimed && (
+                    <GiftTile gift={unclaimed} onClaim={claim} busy={claiming} error={claimError}>
+                      {unclaimed.giverName} covered your spot. Claim it and you’re on the crew, with
+                      nothing more to sign.
+                    </GiftTile>
+                  )}
+                  {/* Until they claim it, no payment steps: the spot is a gift (owner's decision, 2026-11-28). */}
+                  {!unclaimed && <MyTripPanel view={view} onChange={setView} />}
                   {/* Accepted guests ask the organizers for a change here (issue #82). */}
                   <ChangeRequestsSection slug={slug} organizer={trip.organizerName} />
                 </>
@@ -125,10 +156,9 @@ export function GuestTripPage() {
       sections={view?.sections ?? trip.sections}
       gift={
         gift && token && !mine ? (
-          <>
-            <GiftedSpot gift={gift} trip={trip} className="rounded-2xl bg-white p-6 shadow-card" />
-            <GiftTile gift={gift} join={`/t/${slug}/join?gift=${encodeURIComponent(token)}`} />
-          </>
+          <GiftTile gift={gift} join={`/t/${slug}/join?gift=${encodeURIComponent(token)}`}>
+            {gift.giverName} covered your spot. Sign the trip agreement and you’re on the crew.
+          </GiftTile>
         ) : undefined
       }
       questions={<QuestionsSection trip={trip} />}
@@ -137,29 +167,55 @@ export function GuestTripPage() {
   )
 }
 
-/** "Want in?" for the person a gift is for (issue #124): their name and the occasion, and Claim my spot. */
-function GiftTile({ gift, join }: { gift: PublicGift; join: string }) {
+/**
+ * "Want in?" for the person a gift is for (issue #124): their name and the occasion, and Claim my spot. Nothing about
+ * money (owner's decision, 2026-11-28): the spot is a gift. It opens the join page, or claims it for someone already
+ * on the trip.
+ */
+function GiftTile({
+  gift,
+  join,
+  onClaim,
+  busy = false,
+  error,
+  children,
+}: {
+  gift: { name: string; giverName: string; occasion: GiftOccasion }
+  join?: string
+  onClaim?: () => void
+  busy?: boolean
+  error?: string | null
+  children: ReactNode
+}) {
   const heading =
     gift.occasion === 'birthday'
       ? `Happy birthday, ${gift.name}!`
       : gift.occasion === 'celebration'
         ? `Time to celebrate, ${gift.name}!`
         : `This one’s for you, ${gift.name}!`
+  const button =
+    'mt-1 flex min-h-[50px] items-center justify-center rounded-xl bg-marigold px-5 text-[17px] font-semibold text-ink hover:brightness-95 disabled:opacity-60'
   return (
     <div className="relative overflow-hidden rounded-2xl bg-royal p-6 text-white shadow-card">
       <TileArt />
       <div className="relative flex flex-col gap-3">
+        {error && (
+          <p role="alert" className="rounded-lg bg-white px-3 py-2 font-semibold text-[#B42318]">
+            {error}
+          </p>
+        )}
         <GiftBox className="h-14 w-16" />
         <h2 className="font-display text-[28px] font-extrabold leading-tight">{heading}</h2>
-        <p className="text-[15px] text-white/85">
-          {gift.giverName} covered your spot. Sign the trip agreement and you’re on the crew.
-        </p>
-        <Link
-          to={join}
-          className="mt-1 flex min-h-[50px] items-center justify-center rounded-xl bg-marigold px-5 text-[17px] font-semibold text-ink hover:brightness-95"
-        >
-          Claim my spot
-        </Link>
+        <p className="text-[15px] text-white/85">{children}</p>
+        {join ? (
+          <Link to={join} className={button}>
+            Claim my spot
+          </Link>
+        ) : (
+          <button type="button" onClick={onClaim} disabled={busy} className={button}>
+            {busy ? 'Claiming…' : 'Claim my spot'}
+          </button>
+        )}
       </div>
     </div>
   )

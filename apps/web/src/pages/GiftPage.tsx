@@ -8,6 +8,7 @@ import { Balloons, Confetti, GiftBox } from '@/components/GiftArt'
 import { Logo } from '@/components/Logo'
 import { api, ApiError } from '@/lib/api'
 import { dateRange } from '@/lib/format'
+import { forgetGift, rememberGift } from '@/lib/gift-memory'
 
 const filled =
   'inline-flex min-h-[48px] items-center justify-center rounded-lg bg-royal px-5 font-semibold text-white hover:bg-royal-dark'
@@ -31,6 +32,8 @@ export function GiftPage() {
     api.getPublicGift(token).then(
       (g) => {
         setGift(g)
+        if (g.status === 'open') rememberGift(g.trip.slug, token)
+        else forgetGift(g.trip.slug)
         if (!g.surprise) setStage('open')
       },
       (err) => setMissing(err instanceof ApiError ? err.status === 404 : true)

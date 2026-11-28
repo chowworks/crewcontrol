@@ -29,6 +29,7 @@ import { ReceiptsAddress } from '@/components/ReceiptsAddress'
 import { adjustmentAmount } from './AdjustBalance'
 import { PaidBar, TravelersCard } from './TravelersCard'
 import { NotFoundPage } from './NotFoundPage'
+import { recallGift } from '@/lib/gift-memory'
 
 // The join page, /t/<slug>/join, opened from "I want to join" on the trip page. A signed-in guest fills in their
 // details and signs the trip agreement in one step, then sees how to pay the organizer and reports each payment they
@@ -49,7 +50,9 @@ const day = (iso: string) =>
 export function JoinPage() {
   const { slug = '' } = useParams()
   // Opened from a gift link (issue #124): signing claims that spot, with nothing to pay.
-  const gift = useSearchParams()[0].get('gift') ?? undefined
+  // Opened again without the link, the gift this browser opened for this trip still counts.
+  const fromLink = useSearchParams()[0].get('gift')
+  const gift = fromLink ?? recallGift(slug) ?? undefined
   const [view, setView] = useState<JoinView | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [joinAnyway, setJoinAnyway] = useState(false)
@@ -78,7 +81,14 @@ export function JoinPage() {
   if (!view) return <div className="min-h-screen bg-ground" aria-busy="true" />
   const { trip, me, managed } = view
   // Someone on the trip has it all on the trip page (owner's decision, 2026-10-29); this page is for signing up.
-  if (hasJoined(view) && !view.claimable) return <Navigate to={`/t/${trip.slug}`} replace />
+  // With a gift they can still claim, the trip page offers it (issue #124).
+  if (hasJoined(view) && !view.claimable)
+    return (
+      <Navigate
+        to={`/t/${trip.slug}${gift && view.gift ? `?gift=${encodeURIComponent(gift)}` : ''}`}
+        replace
+      />
+    )
   // A save the date takes "I'm interested" on the trip page, never a signature (issue #47). A gift link closes with
   // these too (gift-link.ts), so the trip page is right for it as well.
   if (trip.saveTheDate && !view.claimable) return <Navigate to={`/t/${trip.slug}`} replace />
@@ -119,7 +129,7 @@ export function JoinPage() {
               <MyPlace view={view} me={me} onChange={setView} />
             ) : (
               <>
-                {gift && !view.gift && (
+                {fromLink && !view.gift && (
                   <p className="rounded-xl bg-royal-pale px-4 py-3 text-ink">
                     The gift you opened can’t be claimed with this account. It may be for another
                     email, or someone already claimed it. You can still join, and pay as everyone
@@ -507,7 +517,7 @@ function JoinForm({
                 : 'Join the trip'}
         </h2>
       )}
-      {gifted && view.gift && <GiftedSpot gift={view.gift} trip={trip} />}
+      {gifted && view.gift && <GiftedSpot gift={view.gift} />}
       {!fixed && !gifted && (
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1.5 text-sm font-semibold">Who are you signing up?</legend>
@@ -822,45 +832,21 @@ function JoinForm({
   )
 }
 
-/** What a gifted spot costs the guest (issue #124): the price, the gift taking it off, and nothing to pay. */
-/** What a gifted spot costs them: the price, the gift and $0. Also on the trip page opened from a gift link. */
-export function GiftedSpot({
-  gift,
-  trip,
-  className = 'rounded-xl border border-rule p-4',
-}: {
-  gift: { giverName: string }
-  trip: PublicTrip
-  className?: string
-}) {
-  // Rooms priced apart: the price is the room's, so only the gift and the $0 show.
-  const price = roomsPricedApart(trip.rooms, trip.costPerPersonCents)
-    ? null
-    : trip.costPerPersonCents
+/**
+ * A gifted spot on the join page (issue #124): who it's from and that there's nothing to pay, never the amounts (owner's
+ * decision, 2026-11-28: a gift doesn't highlight money).
+ */
+function GiftedSpot({ gift }: { gift: { giverName: string } }) {
   return (
-    <div className={`flex flex-col gap-3 ${className}`}>
+    <div className="flex flex-col gap-3 rounded-xl border border-rule p-4">
       <h3 className="flex items-center gap-3 text-lg font-extrabold">
         <span className="grid h-10 w-10 place-items-center rounded-full bg-royal-pale text-royal">
           <Gift className="h-5 w-5" aria-hidden="true" />
         </span>
-        Your spot
+        Your spot is a gift from {gift.giverName}
       </h3>
-      {price !== null && (
-        <div className="flex items-baseline justify-between border-b border-rule pb-2">
-          <span className="text-body">Trip price</span>
-          <span className="text-body line-through">{money(price)}</span>
-        </div>
-      )}
-      <div className="flex items-baseline justify-between border-b border-rule pb-2">
-        <span className="text-body">Gift from {gift.giverName}</span>
-        <span className="text-body">{price !== null ? `−${money(price)}` : 'Covers it all'}</span>
-      </div>
-      <div className="flex items-baseline justify-between">
-        <span className="font-semibold">You pay</span>
-        <span className="text-2xl font-extrabold text-royal">$0</span>
-      </div>
       <p className="rounded-xl bg-royal-pale px-4 py-3 text-ink">
-        No payment plan and no payment reminders. You’re accepted as soon as you sign.
+        Nothing to pay, no payment plan and no reminders. You’re accepted as soon as you sign.
       </p>
     </div>
   )
@@ -1134,7 +1120,8 @@ function MyPlace({
           )}
         </div>
       )}
-      {(me.payments.length > 0 || me.adjustments.length > 0) && (
+      {/* A gifted spot with nothing they paid themselves shows no amounts (owner's decision, 2026-11-28). */}
+      {(me.payments.length > 0 || me.adjustments.some((a) => !allGift || a.kind !== 'gift')) && (
         <MyPayments payments={me.payments} adjustments={me.adjustments} organizer={o} />
       )}
 

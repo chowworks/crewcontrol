@@ -148,4 +148,25 @@ describe('organizer alert items', () => {
       '1 spot open to offer someone on the waitlist.'
     )
   })
+
+  it('names a gift nobody claimed in a week, not a newer or claimed one (issue #124)', () => {
+    const gift = (id: string, daysAgo: number, claimedAt: string | null = null) => ({
+      id,
+      token: `t-${id}`,
+      name: 'Marcus',
+      note: '',
+      occasion: 'birthday' as const,
+      surprise: true,
+      email: null,
+      giverName: 'Simone',
+      createdAt: new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000).toISOString(),
+      claimedAt,
+      guestId: null,
+    })
+    const t = trip([], { gifts: [gift('a', 8), gift('b', 2), gift('c', 9, at)] })
+    expect(alertItems(t)).toEqual([{ key: 'gift-a', kind: 'gift' }])
+    expect(summary(alertItems(t))).toBe(
+      '1 gift not claimed after a week (send the link again, or cancel it).'
+    )
+  })
 })

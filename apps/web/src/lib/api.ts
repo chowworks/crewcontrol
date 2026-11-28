@@ -238,6 +238,9 @@ export const api = {
   // "That's me": a traveler takes over the place someone signed them up with.
   claim: (slug: string, input: ClaimInput) =>
     request<JoinView>(`/join/${slug}/claim`, json('POST', input)),
+  // A gift link opened by someone already on the trip (issue #124): their place takes the gift.
+  claimGift: (slug: string, gift: string) =>
+    request<JoinView>(`/join/${slug}/gift`, json('POST', { gift })),
   reportPayment: (slug: string, report: PaymentReport) =>
     request<JoinView>(`/join/${slug}/payments`, json('POST', report)),
   decidePayment: (id: string, paymentId: string, decision: PaymentDecision) =>

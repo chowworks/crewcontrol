@@ -75,6 +75,21 @@ const webUrl = () => (process.env.FRONTEND_URL ?? 'http://localhost:5173').split
  * 20261023020000_join_and_agreements). Payment instructions reach a guest only here, once they've joined (and, on an
  * accept-first trip, once the organizer accepted them).
  */
+/** A place a gift can still go to: waiting to be accepted, signed, nothing paid, and no gift on it already. */
+function giftable(row: {
+  status: string
+  agreement: unknown
+  payments: { status: string }[]
+  adjustments: { kind: string }[]
+}): boolean {
+  return (
+    row.status === 'interested' &&
+    row.agreement !== null &&
+    !row.payments.some((p) => ['reported', 'confirmed'].includes(p.status)) &&
+    !row.adjustments.some((a) => a.kind === 'gift')
+  )
+}
+
 @Injectable()
 export class JoinService {
   constructor(
@@ -167,11 +182,15 @@ export class JoinService {
     }
     const tripId = await this.tripId(slug)
     // Opened from a gift link they can claim (issue #124): the agreements say the spot is a gift.
-    const gift = giftToken && !own ? await this.claimableGift(giftToken, tripId, caller) : null
+    // Already on the trip, still waiting and with nothing paid (they joined without the link), they can claim it too.
+    const gift =
+      giftToken && (!own || giftable(own))
+        ? await this.claimableGift(giftToken, tripId, caller)
+        : null
     const facts = {
       ...trip,
       organizers: await this.trips.organizerContacts(tripId),
-      giftFrom: gift?.giverName ?? null,
+      giftFrom: own ? null : (gift?.giverName ?? null),
     }
     // Sections for accepted guests only (issue #85) reach the caller once they, or a traveler they look after, are in.
     const accepted = rows.find((r) => r.status === 'approved')
@@ -299,6 +318,24 @@ export class JoinService {
       if (!termsOfUse.accepted) await this.terms.record(tx, caller.userId, ['use'], from)
     })
     if (!termsOfUse.accepted) this.terms.remember(caller.userId, ['use'])
+    return this.view(slug, caller)
+  }
+
+  /**
+   * A gift claimed by someone already on the trip (issue #124; owner's decision 2026-11-28, "I should never have to
+   * accept"): they joined without the gift link, so their place takes the gift now, accepted with nothing to pay.
+   */
+  async claimGift(slug: string, token: string, caller: Caller): Promise<JoinView> {
+    const view = await this.view(slug, caller, token)
+    if (!view.me || !view.gift)
+      throw new ConflictException(
+        'This gift can’t be claimed: it was used or cancelled, or it’s for someone else.'
+      )
+    const [row] = await this.prisma.$queryRaw<{ ok: boolean }[]>`
+      SELECT "claim_gift"(${token}, ${view.me.id}) AS ok`
+    if (!row?.ok) throw new ConflictException('This gift was claimed or cancelled.')
+    const name = `${view.me.firstName} ${view.me.lastName}`.trim()
+    await this.trips.sendGiftClaimed(token, name, view.trip.name, webUrl())
     return this.view(slug, caller)
   }
 
@@ -549,6 +586,8 @@ export class JoinService {
       },
       webUrl()
     )
+    // The giver and the trip's owners hear that the gift was claimed (owner's decision, 2026-11-28).
+    if (gifted) await this.trips.sendGiftClaimed(input.gift!, input.name, trip.name, webUrl())
     return joined
   }
 

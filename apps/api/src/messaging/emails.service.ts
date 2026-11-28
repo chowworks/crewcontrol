@@ -38,6 +38,7 @@ const GROUP_NAMES: Record<VariableGroup, string> = {
   deletion: 'Trip deleted',
   alert: 'What needs them',
   vendor: 'Vendor payment',
+  giftClaimed: 'Gift claimed',
   help: 'Help question',
 }
 
@@ -331,6 +332,22 @@ export class EmailsService {
         `The "vendor_reminder" email failed: ${err instanceof Error ? err.message : 'unknown'}`
       )
       return false
+    }
+  }
+
+  /** To the giver and the trip's owners when someone claims a gifted spot (issue #124). Logged, never thrown. */
+  async sendGiftClaimed(
+    giftClaimed: NonNullable<EmailContext['giftClaimed']>,
+    to: string,
+    tripId: string
+  ): Promise<void> {
+    try {
+      const email = render(await this.template(this.kindOf('gift_claimed')), { giftClaimed })
+      await this.deliver('gift_claimed', { to, ...email }, { id: tripId })
+    } catch (err) {
+      this.logger.error(
+        `The "gift_claimed" email failed: ${err instanceof Error ? err.message : 'unknown'}`
+      )
     }
   }
 
