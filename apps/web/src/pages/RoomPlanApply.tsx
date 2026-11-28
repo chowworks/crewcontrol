@@ -238,22 +238,26 @@ export function ApplyRoomsDialog({
 export function ShareFloorPlanDialog({
   shared,
   names: wasNames,
+  open: wasOpen,
   onShare,
   onClose,
 }: {
   /** Whether it's on the trip page already: sharing again updates it. */
   shared: boolean
   names: boolean
-  onShare: (names: boolean) => Promise<string | null>
+  /** Whether the trip page shows the plan itself now, not a button. */
+  open: boolean
+  onShare: (names: boolean, open: boolean) => Promise<string | null>
   onClose: () => void
 }) {
   const [names, setNames] = useState(shared && wasNames)
+  const [open, setOpen] = useState(shared && wasOpen)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   async function share() {
     setBusy(true)
-    setError(await onShare(names))
+    setError(await onShare(names, open))
     setBusy(false)
   }
 
@@ -283,6 +287,22 @@ export function ShareFloorPlanDialog({
             {names
               ? 'Only accepted guests see names. Apply rooms first if anyone on the plan still needs to move.'
               : 'Nobody sees names, accepted guests included.'}
+          </span>
+        </div>
+        <div className="flex flex-col gap-1">
+          <label className="flex min-h-[44px] items-center gap-3">
+            <input
+              type="checkbox"
+              checked={open}
+              onChange={(e) => setOpen(e.target.checked)}
+              className="h-5 w-5 accent-royal"
+            />
+            Show the plan right on the trip page
+          </label>
+          <span className="pl-8 text-sm text-muted">
+            {open
+              ? 'It sits under Rooms, so guests see it without tapping anything.'
+              : 'Guests tap “View full floor plan” under Rooms to see it.'}
           </span>
         </div>
         <div className="flex flex-wrap justify-end gap-3">

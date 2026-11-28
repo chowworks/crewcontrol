@@ -1410,6 +1410,17 @@ export function vendorPaymentsDue(
   return trip.expensesDue.filter((e) => !e.paidOn && e.dueOn !== null && e.dueOn <= until)
 }
 
+/** How many days a gift link waits unclaimed before it joins the Actions (issue #124, owner's decision 2026-11-28). */
+export const GIFT_REMINDER_DAYS = 7
+
+/** Gift links nobody has claimed in GIFT_REMINDER_DAYS: each is one of Trip Control's Actions, oldest first. */
+export function giftsWaiting(trip: Pick<OrganizerTrip, 'gifts'>, now = new Date()): TripGift[] {
+  const before = now.getTime() - GIFT_REMINDER_DAYS * 24 * 60 * 60 * 1000
+  return trip.gifts
+    .filter((g) => !g.claimedAt && new Date(g.createdAt).getTime() <= before)
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+}
+
 /** Everything that needs the organizer on a trip: the red count beside Actions. */
 export const tripActionCount = (trip: OrganizerTrip): number =>
   new Set(trip.guests.flatMap((g) => guestActions(g, trip).map((a) => a.key))).size +
@@ -1417,7 +1428,8 @@ export const tripActionCount = (trip: OrganizerTrip): number =>
   trip.receipts.unmatched.length +
   trip.questionsWaiting +
   trip.changeRequestsOpen.length +
-  vendorPaymentsDue(trip).length
+  vendorPaymentsDue(trip).length +
+  giftsWaiting(trip).length
 
 /** The red count in the account menu: each trip or trip page that needs the signed-in person, and how many things. */
 export interface MyActions {
@@ -2274,6 +2286,8 @@ export interface RoomPlan {
   sharedAt: string | null
   /** Whether accepted guests see who sleeps where on the shared plan; false: everyone sees it with no names. */
   sharedNames: boolean
+  /** Whether the trip page shows the shared plan itself, not a button that opens it (owner's decision, 2026-11-28). */
+  sharedOpen: boolean
 }
 
 /**
@@ -2285,6 +2299,8 @@ export interface SharedRoomPlan {
   sharedAt: string
   sections: PlanSection[]
   tiles: SharedPlanTile[]
+  /** Shown on the trip page itself, under Rooms, instead of behind "View full floor plan" (owner's decision, 2026-11-28). */
+  open: boolean
 }
 
 export interface SharedPlanTile {

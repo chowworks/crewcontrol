@@ -87,6 +87,8 @@ The colours show who's who: filled purple for accepted guests, a purple outline 
 
 Tick "Show accepted guests who sleeps where" to also show names, to accepted guests only: the same button shows them the plan with names, accepted guests by first name and last initial, anyone else on a bed as "Taken". That needs everyone on the plan in their room already, so apply rooms first if anyone still needs to move. Applying rooms with "Show the floor plan on the trip page" ticked shares it too.
 
+Tick "Show the plan right on the trip page" and the plan sits under Rooms itself, so guests see it without tapping a button.
+
 Guests only see your changes when you share or apply rooms again. "Stop sharing" on the room planner takes it off the trip page right away.`,
     pages: ['planner'],
   },
@@ -118,9 +120,11 @@ If the trip has rooms, pick yours in "I'm going too", or later with "Pick your r
 
 The link holds a spot right away. They unwrap the gift, sign in, fill in their details and sign the trip agreement, and they're accepted with nothing to pay. Their share counts as money you put in, so nobody else's price changes. The link works once.
 
-"Keep it a surprise" is on to start: the text preview shows a wrapped gift, never the trip. Untick it and the preview shows the trip. Tick "Only they can open it" and add their email if only that person should be able to claim it.
+The text preview never gives the trip away: it says "You've received a Travel HQ gift" over a wrapped gift. "Keep it a surprise" is on to start, so they unwrap it to see the trip; untick it and the link opens straight onto the trip. Tick "Only they can open it" and add their email if only that person should be able to claim it.
 
 Changed your mind before they claim it? Tap "Cancel gift" on its row and the spot opens again.
+
+When they claim it, we email you (and the trip's owners). If nobody claims it within a week, it shows up in Actions, and we email you, so you can send the link again or cancel it.
 
 Someone already on the trip? Open their Details and tap "Gift this spot". It covers what they have left to pay, and we email them the news. What they paid already stays paid.`,
     pages: ['control'],

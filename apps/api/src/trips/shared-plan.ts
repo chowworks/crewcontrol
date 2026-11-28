@@ -22,12 +22,15 @@ export interface SharedPlanCopy {
   spots: { roomId: string; index: number; guestId: string | null }[]
   /** False when the organizer shared it with no names for anyone (owner's decision, 2026-11-28): no spots kept. */
   names?: false
+  /** True when the trip page shows the plan itself, not a button (owner's decision, 2026-11-28). */
+  open?: true
 }
 
 export function sharedCopy(
   layout: RoomPlanLayout,
   rooms: { id: string; name: string; capacity: number; bedTypes: string[] }[],
-  names = true
+  names = true,
+  open = false
 ): SharedPlanCopy {
   const onPlan = rooms.filter((r) => layout.tiles.some((t) => t.roomId === r.id))
   return {
@@ -47,6 +50,7 @@ export function sharedCopy(
       ? layout.spots.map((s) => ({ roomId: s.roomId, index: s.index, guestId: s.guestId }))
       : [],
     ...(names ? {} : { names: false as const }),
+    ...(open ? { open: true as const } : {}),
   }
 }
 
@@ -63,6 +67,7 @@ export function guestPlan(
   const names = new Map(accepted.map((g) => [g.id, shortName(g.firstName, g.lastName)]))
   return {
     sharedAt: sharedAt.toISOString(),
+    open: copy.open === true,
     sections: copy.sections,
     tiles: copy.tiles.flatMap((t): SharedPlanTile[] => {
       const base = { id: t.id, sectionId: t.sectionId, x: t.x, y: t.y, w: t.w, h: t.h }

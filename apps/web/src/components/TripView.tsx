@@ -34,6 +34,7 @@ export function TripView({
   floorPlan,
   youreIn,
   myRoom,
+  gift,
 }: {
   trip: PublicTrip
   preview?: boolean
@@ -56,6 +57,11 @@ export function TripView({
   youreIn?: ReactNode
   /** Under Rooms, for an organizer going on their own trip: their room, and picking or changing it. */
   myRoom?: ReactNode
+  /**
+   * Opened from a gift link not yet claimed (issue #124): their spot is paid for, so this replaces the price and
+   * "Want in?", and no payment words show.
+   */
+  gift?: ReactNode
 }) {
   const cover = trip.photos[0]
   // Once sign-ups close, nobody is still joining (issue #88).
@@ -141,6 +147,8 @@ export function TripView({
                   : `This trip started ${shortDate(trip.startDate)}.`}
               </p>
             </div>
+          ) : gift ? (
+            gift
           ) : (
             <>
               <div className="flex flex-col gap-3.5 rounded-2xl bg-white p-6 shadow-card">

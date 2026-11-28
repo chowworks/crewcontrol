@@ -661,6 +661,45 @@ export class TripsService {
     return members.flatMap((m) => people.get(m.userId) ?? []).filter((p) => p.email)
   }
 
+  /**
+   * When someone claims a gifted spot (issue #124), the giver and the trip's owners hear about it by email. Trusted
+   * work, because the guest who claimed it may not read the gift or the trip's members.
+   */
+  async sendGiftClaimed(token: string, guestName: string, tripName: string, web: string) {
+    const found = await runAsSystem(async () => {
+      const gift = await this.prisma.guestInvite.findUnique({
+        where: { token },
+        select: { tripId: true, giverName: true, createdByUserId: true },
+      })
+      if (!gift) return null
+      const owners = await this.prisma.tripMember.findMany({
+        where: { tripId: gift.tripId, role: 'owner' },
+        select: { userId: true },
+      })
+      return { gift, ids: [...new Set([gift.createdByUserId, ...owners.map((o) => o.userId)])] }
+    })
+    if (!found) return
+    const people = await this.clerk.people(found.ids)
+    const sent = new Set<string>()
+    for (const id of found.ids) {
+      const p = people.get(id)
+      const to = p?.email.trim().toLowerCase()
+      if (!p || !to || sent.has(to)) continue
+      sent.add(to)
+      await this.emails.sendGiftClaimed(
+        {
+          firstName: p.name.split(' ')[0] || 'there',
+          guestName,
+          giverName: found.gift.giverName,
+          tripName,
+          link: `${web}/organize/${found.gift.tripId}/control`,
+        },
+        to,
+        found.gift.tripId
+      )
+    }
+  }
+
   /** The agreement one guest signed, exactly as they saw it, with when and from where. */
   async guestAgreement(
     id: string,

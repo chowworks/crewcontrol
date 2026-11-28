@@ -195,8 +195,8 @@ export const api = {
       `/trips/${id}/room-plan/apply`,
       json('POST', { email, draftAt, share })
     ),
-  shareRoomPlan: (id: string, draftAt: string, names = true) =>
-    request<RoomPlan>(`/trips/${id}/room-plan/share`, json('POST', { draftAt, names })),
+  shareRoomPlan: (id: string, draftAt: string, names = true, open = false) =>
+    request<RoomPlan>(`/trips/${id}/room-plan/share`, json('POST', { draftAt, names, open })),
   unshareRoomPlan: (id: string) =>
     request<RoomPlan>(`/trips/${id}/room-plan/share`, { method: 'DELETE' }),
   // An organizer going on their own trip, and not after all (issue #53).
@@ -238,6 +238,9 @@ export const api = {
   // "That's me": a traveler takes over the place someone signed them up with.
   claim: (slug: string, input: ClaimInput) =>
     request<JoinView>(`/join/${slug}/claim`, json('POST', input)),
+  // A gift link opened by someone already on the trip (issue #124): their place takes the gift.
+  claimGift: (slug: string, gift: string) =>
+    request<JoinView>(`/join/${slug}/gift`, json('POST', { gift })),
   reportPayment: (slug: string, report: PaymentReport) =>
     request<JoinView>(`/join/${slug}/payments`, json('POST', report)),
   decidePayment: (id: string, paymentId: string, decision: PaymentDecision) =>

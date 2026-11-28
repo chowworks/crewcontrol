@@ -91,6 +91,7 @@ export class RoomPlanService {
       updatedAt: row?.updatedAt.toISOString() ?? null,
       sharedAt: row?.sharedAt?.toISOString() ?? null,
       sharedNames: (row?.shared as { names?: false } | null)?.names !== false,
+      sharedOpen: (row?.shared as { open?: true } | null)?.open === true,
     }
   }
 
@@ -207,7 +208,13 @@ export class RoomPlanService {
       })
     // Guests see the plan as applied now, or no plan when the organizer stopped sharing it.
     // Applying keeps the way it was shared: with no names stays with no names.
-    if (share) await this.keepShared(tripId, draft.layout, !draft.sharedAt || draft.sharedNames)
+    if (share)
+      await this.keepShared(
+        tripId,
+        draft.layout,
+        !draft.sharedAt || draft.sharedNames,
+        draft.sharedOpen
+      )
     else if (draft.sharedAt) await this.unshare(tripId, caller)
     const { emailed, unsettled } = result
     return {
@@ -225,7 +232,7 @@ export class RoomPlanService {
    */
   async share(
     tripId: string,
-    { draftAt, names }: { draftAt: string; names: boolean },
+    { draftAt, names, open }: { draftAt: string; names: boolean; open: boolean },
     caller: Caller
   ): Promise<RoomPlan> {
     await this.requireFeature(tripId, caller)
@@ -237,7 +244,7 @@ export class RoomPlanService {
       throw new BadRequestException(
         'To show names, apply rooms first: some guests are in other rooms on the plan.'
       )
-    await this.keepShared(tripId, draft.layout, names)
+    await this.keepShared(tripId, draft.layout, names, open)
     return this.draft(tripId)
   }
 
@@ -251,7 +258,12 @@ export class RoomPlanService {
     return this.draft(tripId)
   }
 
-  private async keepShared(tripId: string, layout: RoomPlanLayout, names: boolean): Promise<void> {
+  private async keepShared(
+    tripId: string,
+    layout: RoomPlanLayout,
+    names: boolean,
+    open: boolean
+  ): Promise<void> {
     const rooms = await this.prisma.room.findMany({
       where: { tripId },
       select: { id: true, name: true, capacity: true, bedTypes: true },
@@ -259,7 +271,7 @@ export class RoomPlanService {
     await this.prisma.roomPlan.update({
       where: { tripId },
       data: {
-        shared: sharedCopy(layout, rooms, names) as unknown as Prisma.InputJsonValue,
+        shared: sharedCopy(layout, rooms, names, open) as unknown as Prisma.InputJsonValue,
         sharedAt: new Date(),
       },
     })

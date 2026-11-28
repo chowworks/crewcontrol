@@ -77,6 +77,16 @@ export function GuestFloorPlan({
 }) {
   const [open, setOpen] = useState(false)
   const mine = plan.tiles.some((t) => t.room?.places.some((p) => p.you))
+  // The organizer chose to show it on the page itself (owner's decision, 2026-11-28): no button to tap.
+  if (plan.open)
+    return (
+      <div className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-card sm:p-5">
+        <h3 className="text-lg font-extrabold">Floor plan</h3>
+        {mine && <p className="text-sm text-muted">Your spot has a gold ring.</p>}
+        <ZoomablePlan plan={plan} anonymous={anonymous} />
+        <Plug />
+      </div>
+    )
   return (
     <>
       <button
@@ -90,16 +100,24 @@ export function GuestFloorPlan({
         <Dialog title="Floor plan" wide onClose={() => setOpen(false)}>
           {mine && <p className="mb-3 text-sm text-muted">Your spot has a gold ring.</p>}
           <ZoomablePlan plan={plan} anonymous={anonymous} />
-          {/* A plug for the paid room planner (owner's ask, 2026-11-28). */}
-          <p className="mt-4 rounded-xl bg-royal-pale px-4 py-3 text-sm">
-            Your organizer drew this with Travel HQ’s room planner, a paid feature for organizers.{' '}
-            <Link to="/" className="font-semibold text-royal underline">
-              Plan your own trip
-            </Link>
-          </p>
+          <div className="mt-4">
+            <Plug />
+          </div>
         </Dialog>
       )}
     </>
+  )
+}
+
+/** A plug for the paid room planner (owner's ask, 2026-11-28). */
+function Plug() {
+  return (
+    <p className="rounded-xl bg-royal-pale px-4 py-3 text-sm">
+      Your organizer drew this with Travel HQ’s room planner, a paid feature for organizers.{' '}
+      <Link to="/" className="font-semibold text-royal underline">
+        Plan your own trip
+      </Link>
+    </p>
   )
 }
 

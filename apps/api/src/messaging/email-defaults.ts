@@ -98,6 +98,17 @@ ${plan('Your')}
 <p><a href="{{trip.pageLink}}" style="display:inline-block;background:#5A2D91;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px;">Open your trip page</a></p>`,
   },
   {
+    kind: 'gift_claimed',
+    name: 'Gift claimed',
+    when: 'To the organizer who gave a spot as a gift, and the trip’s owners, when the person it was for signs through the gift link.',
+    groups: ['giftClaimed'],
+    subject: '{{giftClaimed.guestName}} claimed their gift: {{giftClaimed.tripName}}',
+    body: `<p>Hi {{giftClaimed.firstName}},</p>
+<p>{{giftClaimed.guestName}} opened the gift from {{giftClaimed.giverName}} and signed the trip agreement for <strong>{{giftClaimed.tripName}}</strong>. They’re accepted, with nothing to pay.</p>
+<p>The gift counts as money {{giftClaimed.giverName}} put in, on Trip Financials.</p>
+<p><a href="{{giftClaimed.link}}" style="display:inline-block;background:#5A2D91;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px;">Open Trip Control</a></p>`,
+  },
+  {
     kind: 'room_assigned',
     name: 'Your room',
     when: 'To each guest the room planner moves, when the organizer applies the plan and ticks “Email the guests their new room”.',
@@ -553,6 +564,13 @@ export function sampleContext(guest: PreviewGuest): Required<EmailContext> {
       dueDate: 'Feb 10, 2028',
       when: 'in 1 week',
       dueToday: false,
+      link: 'https://travel-hq.app/organize/sample/control',
+    },
+    giftClaimed: {
+      firstName: 'Nia',
+      guestName: 'Marcus Reed',
+      giverName: 'Nia',
+      tripName: 'Aruba Crew Getaway 2028',
       link: 'https://travel-hq.app/organize/sample/control',
     },
     help: {

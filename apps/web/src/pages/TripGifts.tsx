@@ -141,9 +141,8 @@ function GiftDialog({
         <div className="flex flex-col gap-4">
           <GiftBox className="mx-auto h-28 w-32" />
           <p className="text-body">
-            {wrapped.surprise
-              ? 'Text them this link. The preview shows a wrapped gift, never the trip, so it stays a surprise.'
-              : 'Text them this link. The preview shows the trip with a gift tag.'}
+            Text them this link. The preview says “You’ve received a Travel HQ gift” over a wrapped
+            gift, never the trip.
           </p>
           <p className="break-all rounded-xl bg-royal-pale px-4 py-3 font-semibold text-royal">
             {url.replace(/^https?:\/\//, '')}
@@ -243,8 +242,8 @@ function GiftDialog({
             Keep it a surprise
           </label>
           <p className="pl-8 text-sm text-muted">
-            The text preview and the first screen show a wrapped gift. Untick it and the preview
-            shows the trip, and the link opens straight onto it.
+            They unwrap the gift to see the trip. Untick it and the link opens straight onto the
+            trip. Either way, the text preview is a wrapped gift.
           </p>
         </div>
         <div>
@@ -347,5 +346,55 @@ export function GiftRows({
         </ConfirmDialog>
       )}
     </ul>
+  )
+}
+
+/**
+ * A gift nobody claimed in a week (issue #124, owner's decision 2026-11-28): a row in Trip Control's Actions with its
+ * two ways forward, sending the link again or cancelling it to open the spot.
+ */
+export function GiftActionRow({
+  gift: g,
+  onCancel,
+}: {
+  gift: TripGift
+  onCancel: (gift: TripGift) => Promise<boolean>
+}) {
+  const toast = useToast()
+  const [asking, setAsking] = useState(false)
+  return (
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-rule py-3 first:border-t-0">
+      <div className="min-w-0 flex-[1_1_200px]">
+        <div className="font-semibold">Gift for {g.name}</div>
+        <div className="text-sm text-body">
+          {g.giverName} wrapped it {day(g.createdAt)} and nobody has claimed it yet. It still holds
+          a spot. Send {g.name} the link again, or cancel it to open the spot.
+        </div>
+      </div>
+      <div className="ml-auto flex gap-2">
+        <button type="button" onClick={() => void copy(giftUrl(g.token), toast)} className={filled}>
+          Copy link
+        </button>
+        <button type="button" onClick={() => setAsking(true)} className={outlined}>
+          Cancel gift
+        </button>
+      </div>
+      {asking && (
+        <ConfirmDialog
+          title={`Cancel ${g.name}’s gift?`}
+          confirmLabel="Cancel gift"
+          onConfirm={() => {
+            setAsking(false)
+            void onCancel(g)
+          }}
+          onCancel={() => setAsking(false)}
+        >
+          <p>
+            The link stops working and the spot it held opens again. You can wrap a new one any
+            time.
+          </p>
+        </ConfirmDialog>
+      )}
+    </li>
   )
 }

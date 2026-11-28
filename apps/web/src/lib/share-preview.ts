@@ -69,14 +69,11 @@ function withTags(html: string, title: string, tags: Record<string, string>, pho
  * cover with the gift in its title.
  */
 export function giftSharePage(html: string, gift: PublicGift, pageUrl: string): string {
-  const title = gift.surprise
-    ? `${gift.occasion === 'birthday' ? `Happy birthday, ${gift.name}! ` : ''}${gift.giverName} sent you a gift`
-    : `${gift.name}, your spot on ${gift.trip.name} is paid for`
-  const description = gift.surprise
-    ? 'Open it to see what’s inside.'
-    : `A gift from ${gift.giverName}.`
-  const photo = !gift.surprise && gift.trip.coverUrl
-  const image = photo || new URL(`/share/gift-${gift.occasion}.png`, pageUrl).href
+  // Every gift's preview is the wrapped gift (owner's decision, 2026-11-28), surprise or not: never the trip's name
+  // or photo, and the occasion only in the picture's wrapping.
+  const title = 'You’ve received a Travel HQ gift'
+  const description = 'Open it to see what’s inside.'
+  const image = new URL(`/share/gift-${gift.occasion}.png`, pageUrl).href
   return withTags(
     html,
     title,
@@ -87,9 +84,9 @@ export function giftSharePage(html: string, gift: PublicGift, pageUrl: string): 
       'twitter:title': title,
       'twitter:description': description,
       'og:image': image,
-      'og:image:alt': gift.surprise ? 'A wrapped gift' : gift.trip.name,
+      'og:image:alt': 'A wrapped gift',
       'twitter:image': image,
     },
-    !!photo
+    false
   )
 }

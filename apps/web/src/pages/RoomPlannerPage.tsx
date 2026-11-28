@@ -65,6 +65,8 @@ export function RoomPlannerPage() {
   const [sharedAt, setSharedAt] = useState<string | null>(null)
   // Whether accepted guests see who sleeps where on it, or everyone sees it with no names.
   const [sharedNames, setSharedNames] = useState(true)
+  // Whether the trip page shows the plan itself, not a button that opens it.
+  const [sharedOpen, setSharedOpen] = useState(false)
   // Share on trip page is open, for the draft saved at this time.
   const [sharing, setSharing] = useState<string | null>(null)
   const [stopping, setStopping] = useState(false)
@@ -98,6 +100,7 @@ export function RoomPlannerPage() {
           setUpdatedAt(plan.updatedAt)
           setSharedAt(plan.sharedAt)
           setSharedNames(plan.sharedNames)
+          setSharedOpen(plan.sharedOpen)
         } catch (err) {
           if (err instanceof ApiError && err.status === 403) setLocked(true)
           else throw err
@@ -189,6 +192,7 @@ export function RoomPlannerPage() {
       setUpdatedAt(plan.updatedAt)
       setSharedAt(plan.sharedAt)
       setSharedNames(plan.sharedNames)
+      setSharedOpen(plan.sharedOpen)
       setDirty(false)
       setMoves(null)
       window.dispatchEvent(new Event('cc:actions-changed'))
@@ -220,9 +224,10 @@ export function RoomPlannerPage() {
   async function share(): Promise<string | null> {
     if (!moves) return null
     try {
-      const plan = await api.shareRoomPlan(id, moves.draftAt)
+      const plan = await api.shareRoomPlan(id, moves.draftAt, true, sharedOpen)
       setSharedAt(plan.sharedAt)
       setSharedNames(plan.sharedNames)
+      setSharedOpen(plan.sharedOpen)
       setMoves(null)
       toast({ text: 'The floor plan is on the trip page.' })
       return null
@@ -237,12 +242,13 @@ export function RoomPlannerPage() {
   }
 
   /** Share: the plan as drawn, with names for accepted guests only when asked. */
-  async function shareOnPage(names: boolean): Promise<string | null> {
+  async function shareOnPage(names: boolean, open: boolean): Promise<string | null> {
     if (!sharing) return null
     try {
-      const plan = await api.shareRoomPlan(id, sharing, names)
+      const plan = await api.shareRoomPlan(id, sharing, names, open)
       setSharedAt(plan.sharedAt)
       setSharedNames(plan.sharedNames)
+      setSharedOpen(plan.sharedOpen)
       setSharing(null)
       toast({
         text: names
@@ -418,6 +424,7 @@ export function RoomPlannerPage() {
         <ShareFloorPlanDialog
           shared={!!sharedAt}
           names={sharedNames}
+          open={sharedOpen}
           onShare={shareOnPage}
           onClose={() => setSharing(null)}
         />

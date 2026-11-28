@@ -160,6 +160,12 @@ describe('toPublicTrip', () => {
     expect(JSON.stringify(view)).not.toContain('organizerGoingAt')
   })
 
+  it('counts a spot a gift link holds as going, since it is paid for (issue #124)', () => {
+    // Two accepted guests and one gift not yet claimed: the trip page says 3 going.
+    const view = toPublicTrip({ ...trip, guests, spotsTaken: 3 })
+    expect(view.goingCount).toBe(3)
+  })
+
   it('carries no agreement or signature', () => {
     const json = JSON.stringify(toPublicTrip({ ...trip, guests }))
     expect(json).not.toMatch(/agreement|signed|typedName|textHash/i)

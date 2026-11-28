@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -67,6 +68,16 @@ export class JoinController {
     const input = parseClaim(body)
     this.limit.hit(`${slug}|${caller.userId}`)
     return this.join.claim(slug, input, caller, { ip: ip ?? '', userAgent: userAgent ?? '' })
+  }
+
+  // A gift link opened by someone already on the trip (issue #124): their place takes the gift.
+  @Post(':slug/gift')
+  claimGift(@Param('slug') slug: string, @Body() body: unknown, @CurrentCaller() caller: Caller) {
+    const token = (body as { gift?: unknown } | null)?.gift
+    if (typeof token !== 'string' || token.length < 10 || token.length > 200)
+      throw new BadRequestException('Which gift?')
+    this.limit.hit(`${slug}|${caller.userId}`)
+    return this.join.claimGift(slug, token, caller)
   }
 
   @Post(':slug/payments')
