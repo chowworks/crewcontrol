@@ -83,7 +83,9 @@ describe('gift link preview', () => {
 
   it('keeps a surprise: a wrapped gift and who it is from, never the trip', () => {
     const out = giftSharePage(html, gift, url)
-    expect(meta(out, 'og:title')).toBe('Happy birthday, Marcus! Simone sent you a gift')
+    expect(meta(out, 'og:title')).toBe('You’ve received a Travel HQ gift')
+    expect(meta(out, 'og:description')).toBe('Open it to see what’s inside.')
+    expect(out).not.toContain('Simone')
     expect(meta(out, 'og:image')).toBe('https://travel-hq.app/share/gift-birthday.png')
     expect(out).toContain('og:image:width')
     expect(out).not.toContain('Beach Week')
@@ -91,10 +93,11 @@ describe('gift link preview', () => {
     expect(out).not.toContain('cover.jpg')
   })
 
-  it('shows the trip when it is not a surprise', () => {
+  it('shows the wrapped gift when it is not a surprise too', () => {
     const out = giftSharePage(html, { ...gift, surprise: false, occasion: 'just_because' }, url)
-    expect(meta(out, 'og:title')).toBe('Marcus, your spot on Beach Week is paid for')
-    expect(meta(out, 'og:description')).toBe('A gift from Simone.')
-    expect(meta(out, 'og:image')).toBe('https://photos.example.com/cover.jpg')
+    expect(meta(out, 'og:title')).toBe('You’ve received a Travel HQ gift')
+    expect(meta(out, 'og:image')).toBe('https://travel-hq.app/share/gift-just_because.png')
+    expect(out).not.toContain('Beach Week')
+    expect(out).not.toContain('cover.jpg')
   })
 })

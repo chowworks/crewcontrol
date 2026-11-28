@@ -57,6 +57,15 @@ describe('the floor plan shared with guests', () => {
     expect(copy.names).toBeUndefined()
   })
 
+  it('says when the trip page shows the plan itself, for guests and the public page', () => {
+    const open = sharedCopy(layout, rooms, true, true)
+    expect(open.open).toBe(true)
+    expect(copy.open).toBeUndefined()
+    expect(guestPlan(open, new Date(), [], []).open).toBe(true)
+    expect(publicPlan(open, new Date()).open).toBe(true)
+    expect(publicPlan(copy, new Date()).open).toBe(false)
+  })
+
   it('names accepted guests only, marks the reader, and shows everyone else as taken', () => {
     const plan = guestPlan(
       copy,

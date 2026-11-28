@@ -131,10 +131,19 @@ export function parseApplyRoomPlan(raw: unknown): ApplyRoomPlanInput {
   }
 }
 
-export function parseShareRoomPlan(raw: unknown): { draftAt: string; names: boolean } {
-  if (!raw || typeof raw !== 'object') fail('Expected { draftAt, names }')
+export function parseShareRoomPlan(raw: unknown): {
+  draftAt: string
+  names: boolean
+  open: boolean
+} {
+  if (!raw || typeof raw !== 'object') fail('Expected { draftAt, names, open }')
   const body = raw as Body
   if (body.names !== undefined && typeof body.names !== 'boolean')
     fail('names must be true or false')
-  return { draftAt: text(body, 'draftAt', 40), names: body.names !== false }
+  if (body.open !== undefined && typeof body.open !== 'boolean') fail('open must be true or false')
+  return {
+    draftAt: text(body, 'draftAt', 40),
+    names: body.names !== false,
+    open: body.open === true,
+  }
 }

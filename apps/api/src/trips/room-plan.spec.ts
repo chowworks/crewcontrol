@@ -132,8 +132,18 @@ describe('parseRoomPlanLayout', () => {
 
   it('reads a share without moves', () => {
     const draftAt = '2026-11-20T18:42:00.000Z'
-    expect(parseShareRoomPlan({ draftAt })).toEqual({ draftAt, names: true })
-    expect(parseShareRoomPlan({ draftAt, names: false })).toEqual({ draftAt, names: false })
+    expect(parseShareRoomPlan({ draftAt })).toEqual({ draftAt, names: true, open: false })
+    expect(parseShareRoomPlan({ draftAt, names: false })).toEqual({
+      draftAt,
+      names: false,
+      open: false,
+    })
+    expect(parseShareRoomPlan({ draftAt, open: true })).toEqual({
+      draftAt,
+      names: true,
+      open: true,
+    })
+    expect(() => parseShareRoomPlan({ draftAt, open: 'yes' })).toThrow(BadRequestException)
     expect(() => parseShareRoomPlan({ draftAt, names: 'no' })).toThrow(BadRequestException)
     expect(() => parseShareRoomPlan({})).toThrow(BadRequestException)
   })

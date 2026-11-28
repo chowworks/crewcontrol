@@ -2284,6 +2284,8 @@ export interface RoomPlan {
   sharedAt: string | null
   /** Whether accepted guests see who sleeps where on the shared plan; false: everyone sees it with no names. */
   sharedNames: boolean
+  /** Whether the trip page shows the shared plan itself, not a button that opens it (owner's decision, 2026-11-28). */
+  sharedOpen: boolean
 }
 
 /**
@@ -2295,6 +2297,8 @@ export interface SharedRoomPlan {
   sharedAt: string
   sections: PlanSection[]
   tiles: SharedPlanTile[]
+  /** Shown on the trip page itself, under Rooms, instead of behind "View full floor plan" (owner's decision, 2026-11-28). */
+  open: boolean
 }
 
 export interface SharedPlanTile {
