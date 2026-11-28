@@ -13,6 +13,7 @@ const terms = {
   paidCents: 0,
   pendingCents: 0,
   adjustmentCents: 0,
+  giftCents: 0,
   balanceCents: 1000,
   schedule: [],
 }
@@ -69,6 +70,7 @@ const trip = (guests: Guest[], extra: Partial<OrganizerTrip> = {}) =>
     questionsWaiting: 0,
     changeRequestsOpen: [],
     expensesDue: [],
+    gifts: [],
     ...extra,
   }) as OrganizerTrip
 

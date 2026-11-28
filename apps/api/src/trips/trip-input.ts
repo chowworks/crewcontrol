@@ -28,6 +28,9 @@ import {
   PAYMENT_METHOD_KINDS,
   REMIND_DAYS,
   type BalanceAdjustmentInput,
+  type GiftInput,
+  type GiftOccasion,
+  GIFT_OCCASIONS,
   type DismissReceiptReason,
   type MatchReceiptInput,
   type ExpenseInput,
@@ -412,6 +415,33 @@ export function parseJoin(raw: unknown): JoinInput {
     agreementHash,
     ...(termsVersion === undefined ? {} : { termsVersion, termsAgreed: true }),
     ...(onBehalf ? { onBehalf: true } : {}),
+    ...(typeof body.gift === 'string' && GIFT_TOKEN.test(body.gift) ? { gift: body.gift } : {}),
+  }
+}
+
+/** A gift link's secret: letters, digits, - and _ (newGiftToken). */
+export const GIFT_TOKEN = /^[A-Za-z0-9_-]{16,64}$/
+
+/** An organizer giving a spot as a gift (issue #124): who it's for, a note, the occasion, and who may claim it. */
+export function parseGift(raw: unknown): GiftInput {
+  if (!raw || typeof raw !== 'object') fail('Send the gift as JSON')
+  const body = raw as Body
+  const name = text(body, 'name', 60)
+  const note = body.note === undefined ? '' : text(body, 'note', 500, false)
+  if (!GIFT_OCCASIONS.includes(body.occasion as GiftOccasion))
+    fail('occasion must be birthday, celebration or just_because')
+  const surprise = bool(body, 'surprise')
+  let email: string | null = null
+  if (body.email !== null && body.email !== undefined && body.email !== '') {
+    email = text(body, 'email', 254)
+    if (!EMAIL.test(email)) fail('Enter an email address')
+  }
+  return {
+    name,
+    note,
+    occasion: body.occasion as GiftOccasion,
+    surprise,
+    email: email?.toLowerCase() ?? null,
   }
 }
 

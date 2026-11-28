@@ -34,6 +34,7 @@ const context: GuestEmailContext = {
     room: '',
     signedBy: '',
     signedByFirstName: '',
+    giftFrom: '',
   },
   paymentDetails: {
     methods: [{ name: 'Zelle', handle: '(555) 010-0199' }],
@@ -43,6 +44,7 @@ const context: GuestEmailContext = {
     receiptToForward: 'Zelle email from your bank',
     price: '$1,200',
     adjustments: '',
+    gift: '',
     total: '$1,200',
     firstPayment: '$400',
     firstDue: 'Nov 15, 2027',

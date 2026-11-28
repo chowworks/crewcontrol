@@ -21,6 +21,7 @@ import { ClerkService } from '../auth/clerk.service'
 import { AdminOnly, CurrentCaller, SignedInGuard } from '../auth/signed-in.guard'
 import {
   parseAdjustment,
+  parseGift,
   parseExpense,
   parseOrganizerGoing,
   parseGuestUpdate,
@@ -203,6 +204,31 @@ export class TripsController {
     if (typeof adjust !== 'boolean')
       throw new BadRequestException('Say whether to adjust the balance')
     return this.trips.settleRoomPrice(id, guestId, adjust, caller)
+  }
+
+  // A spot given as a gift (issue #124): a private link that holds a spot; cancelling one opens the spot again.
+  @Post(':id/gifts')
+  giveGift(@Param('id') id: string, @Body() body: unknown, @CurrentCaller() caller: Caller) {
+    return this.trips.giveGift(id, parseGift(body), caller)
+  }
+
+  @Delete(':id/gifts/:giftId')
+  cancelGift(
+    @Param('id') id: string,
+    @Param('giftId') giftId: string,
+    @CurrentCaller() caller: Caller
+  ) {
+    return this.trips.cancelGift(id, giftId, caller)
+  }
+
+  // "Gift this spot" for someone already on the trip: a gift covers what they have left to pay.
+  @Post(':id/guests/:guestId/gift')
+  giftGuest(
+    @Param('id') id: string,
+    @Param('guestId') guestId: string,
+    @CurrentCaller() caller: Caller
+  ) {
+    return this.trips.giftGuest(id, guestId, caller)
   }
 
   @Delete(':id/adjustments/:adjustmentId')

@@ -5,6 +5,7 @@ import type {
   ForwardedReceipt as ForwardedReceiptRow,
   PayerAddress as PayerAddressRow,
   Guest as GuestRow,
+  GuestInvite as GiftRow,
   Payment as PaymentRow,
   Room as RoomRow,
   Trip as TripRow,
@@ -34,6 +35,7 @@ import {
   type PublicTrip,
   type RefundPolicy,
   type SignedAgreement,
+  type TripGift,
   type TripHighlight,
   type TripKeyDate,
   type SharedRoomPlan,
@@ -73,7 +75,24 @@ type TripWithGuests = TripRow & {
   changeRequests?: { id: string }[]
   /** The vendor expenses still owed that have a due date, when the query asked for them (issue #116). */
   expenses?: ExpenseRow[]
+  /** The gifts not cancelled, newest first, when the query asked for them (issue #124). */
+  gifts?: GiftRow[]
 }
+
+/** A gift link as the trip's organizers see it (issue #124). */
+export const toTripGift = (row: GiftRow): TripGift => ({
+  id: row.id,
+  token: row.token,
+  name: row.name,
+  note: row.note,
+  occasion: row.occasion as TripGift['occasion'],
+  surprise: row.surprise,
+  email: row.email,
+  giverName: row.giverName,
+  createdAt: row.createdAt.toISOString(),
+  claimedAt: row.claimedAt?.toISOString() ?? null,
+  guestId: row.guestId,
+})
 
 /** A trip's receipts address and the forwarded receipts waiting for an organizer. */
 export function receiptsOf(
@@ -445,6 +464,7 @@ export function toOrganizerTrip(
     changeRequestsOpen: (row.changeRequests ?? []).map((r) => r.id),
     expensesDue: (row.expenses ?? []).map(toExpense),
     myGuestId: (callerUserId && row.guests.find((g) => g.userId === callerUserId)?.id) || null,
+    gifts: (row.gifts ?? []).filter((g) => !g.cancelledAt).map(toTripGift),
   }
 }
 

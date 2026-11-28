@@ -48,6 +48,8 @@ export interface EmailContext {
     /** Who signed them up, when it was someone else (a parent, a friend); "" when they signed themselves. */
     signedBy: string
     signedByFirstName: string
+    /** Who gave them their spot as a gift (issue #124), by first name; "" when nobody did. */
+    giftFrom: string
   }
   /** Always there for a guest who signed; an email shows them only when it means to (guest.canPay). */
   paymentDetails?: {
@@ -61,6 +63,8 @@ export interface EmailContext {
     receiptToForward: string
     price: string
     adjustments: string
+    /** What a gift covers of their price (issue #124), like "$1,200"; "" when none. */
+    gift: string
     total: string
     firstPayment: string
     /** The first payment's due date ("Nov 6, 2026"), or "" when it has none. */
@@ -302,6 +306,7 @@ export const VARIABLES: Record<VariableGroup, Variable[]> = {
     { path: 'guest.room', label: 'Room' },
     { path: 'guest.signedBy', label: 'Who signed them up (empty when they did)' },
     { path: 'guest.signedByFirstName', label: 'First name of who signed them up' },
+    { path: 'guest.giftFrom', label: 'Who gave them their spot as a gift (empty when nobody did)' },
   ],
   reminder: [
     { path: 'reminder.label', label: 'What happens' },
@@ -436,7 +441,8 @@ export const VARIABLES: Record<VariableGroup, Variable[]> = {
       path: 'paymentDetails.adjustments',
       label: 'Credits and charges (like −$50, empty when none)',
     },
-    { path: 'paymentDetails.total', label: 'Price with credits and charges' },
+    { path: 'paymentDetails.gift', label: 'What a gift covers (like $1,200, empty when none)' },
+    { path: 'paymentDetails.total', label: 'Price with credits, charges and any gift' },
     {
       path: 'paymentDetails.firstPayment',
       label: 'First payment (the deposit, when there is one)',

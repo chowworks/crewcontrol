@@ -34,6 +34,7 @@ import {
   roomsPricedApart,
   type ClaimInput,
   type JoinInput,
+  type GiftOccasion,
   type JoinView,
   type SharedRoomPlan,
   type MyActions,
@@ -51,6 +52,7 @@ import {
   TEMPLATE_VERSION,
   termsOf,
 } from './agreement'
+import { findGift } from './gift-link'
 import { canPay, owed } from './guest-pay'
 import { sendText } from './send-text'
 
@@ -87,7 +89,7 @@ export class JoinService {
    * #11). A traveler someone else signed up with one of the caller's emails is offered to them (`claimable`); it
    * becomes theirs only when they say it's them (`claim`).
    */
-  async view(slug: string, caller: Caller): Promise<JoinView> {
+  async view(slug: string, caller: Caller, giftToken?: string): Promise<JoinView> {
     const trip = await runAsPublic(() => this.trips.getPublic(slug))
     const include = {
       agreement: true,
@@ -163,7 +165,13 @@ export class JoinService {
       }
     }
     const tripId = await this.tripId(slug)
-    const facts = { ...trip, organizers: await this.trips.organizerContacts(tripId) }
+    // Opened from a gift link they can claim (issue #124): the agreements say the spot is a gift.
+    const gift = giftToken && !own ? await this.claimableGift(giftToken, tripId, caller) : null
+    const facts = {
+      ...trip,
+      organizers: await this.trips.organizerContacts(tripId),
+      giftFrom: gift?.giverName ?? null,
+    }
     // Sections for accepted guests only (issue #85) reach the caller once they, or a traveler they look after, are in.
     const accepted = rows.find((r) => r.status === 'approved')
     return {
@@ -216,7 +224,20 @@ export class JoinService {
             rows.map((r) => r.id)
           )
         : null,
+      gift: gift && { giverName: gift.giverName, name: gift.name, occasion: gift.occasion },
     }
+  }
+
+  /**
+   * The gift behind a gift link (issue #124), when the caller can claim it on this trip: not claimed or cancelled, and,
+   * when the giver named an email, the caller signed in with it. null otherwise.
+   */
+  private async claimableGift(token: string, tripId: string, caller: Caller) {
+    const gift = await findGift(this.prisma, token)
+    if (!gift || gift.tripId !== tripId || gift.claimedAt || gift.cancelledAt) return null
+    if (gift.email && !(await this.clerk.verifiedEmails(caller.userId)).includes(gift.email))
+      return null
+    return { ...gift, occasion: gift.occasion as GiftOccasion }
   }
 
   /**
@@ -287,9 +308,14 @@ export class JoinService {
     caller: Caller,
     from: { ip: string; userAgent: string }
   ): Promise<JoinView> {
-    const view = await this.view(slug, caller)
+    const view = await this.view(slug, caller, input.gift)
     const { trip, me, termsOfUse } = view
     const onBehalf = Boolean(input.onBehalf)
+    // A gift is claimed by the person it's for, signing for themselves (issue #124).
+    if (input.gift && (onBehalf || !view.gift))
+      throw new ConflictException(
+        'This gift can’t be claimed: it was used or cancelled, or it’s for someone else.'
+      )
     // The room they pick sets their price and plan, when it's priced apart from the trip (issue #30).
     const room = trip.rooms.find((r) => r.id === input.roomId)
     // "Room to myself": only while the room offers it and every place in it is free.
@@ -349,6 +375,7 @@ export class JoinService {
     const signedText = onBehalf
       ? fillAgreementNames(agreement.text, input.typedName, input.name)
       : agreement.text
+    let guestId = ''
     try {
       await roomFull(() =>
         this.prisma.$transaction(async (tx) => {
@@ -394,6 +421,7 @@ export class JoinService {
             },
           })
           if (!termsOfUse.accepted) await this.terms.record(tx, caller.userId, ['use'], from)
+          guestId = guest.id
         })
       )
       if (!termsOfUse.accepted) this.terms.remember(caller.userId, ['use'])
@@ -429,6 +457,15 @@ export class JoinService {
       }
       throw err
     }
+    // The gift they came from: accepted, with its price covered. Taken by someone else in the meantime, they stay
+    // signed up as anyone else would be.
+    const gifted =
+      view.gift !== null &&
+      input.gift !== undefined &&
+      (
+        await this.prisma.$queryRaw<{ ok: boolean }[]>`
+          SELECT "claim_gift"(${input.gift}, ${guestId}) AS ok`
+      )[0]?.ok === true
     // The copy of record (the guest's join page keeps it too): a text (mocked) and the "joined" email, whose wording
     // the admin edits on the Emails page. Neither failing undoes the join.
     const joined = await this.view(slug, caller)
@@ -474,9 +511,11 @@ export class JoinService {
     await sendText(
       input.phone,
       `You signed the trip agreement for ${trip.name}. ` +
-        (joined.me?.waitlistedAt
+        (gifted
+          ? `Your spot is a gift from ${view.gift!.giverName}, so there's nothing to pay. You're in: `
+          : joined.me?.waitlistedAt
           ? `The trip is full, so you're on the waitlist. ${trip.organizerName} will text you if a spot opens: `
-          : trip.joinMode === 'accept_first'
+            : trip.joinMode === 'accept_first'
             ? `Your copy, and how to pay ${trip.organizerName} once you're accepted: `
             : `Your copy and how to pay ${trip.organizerName}: `) +
         `${webUrl()}/t/${slug}/join`
@@ -493,7 +532,7 @@ export class JoinService {
       })
     )?.trip
     await this.emails.sendToGuest(
-      'joined',
+      gifted ? 'gift_joined' : 'joined',
       joined,
       {
         email: input.email,
@@ -502,6 +541,7 @@ export class JoinService {
         paymentInstructions: pays?.paymentInstructions ?? '',
         receiptsEmail: pays ? forwardTo(pays.receiptsAddress) : null,
         replyTo: (await this.trips.organizerContact(tripId))?.email || undefined,
+        ...(gifted ? { giftFrom: view.gift!.giverName } : {}),
       },
       webUrl()
     )

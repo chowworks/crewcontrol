@@ -76,6 +76,28 @@ ${plan('Your')}
 <p>Your payment plan, your payments and your copy of the agreement are there.</p>`,
   },
   {
+    kind: 'gift_joined',
+    name: 'Signed for a gifted spot',
+    when: 'To a guest right after they sign through a gift link: their spot is a gift, so they’re in with nothing to pay.',
+    groups: ['trip', 'guest', 'paymentDetails'],
+    subject: 'You’re going: {{trip.name}}',
+    body: `<p>Hi {{guest.firstName}},</p>
+<p>You signed the trip agreement for <strong>{{trip.name}}</strong>, {{trip.dates}}. Your spot is a gift from {{guest.giftFrom}}{{#if paymentDetails.gift}} ({{paymentDetails.gift}}){{/if}}, so there’s nothing to pay. You’re going!</p>
+<p><a href="{{trip.pageLink}}" style="display:inline-block;background:#5A2D91;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px;">Open your trip page</a></p>
+<p>Your copy of the agreement is there too.</p>`,
+  },
+  {
+    kind: 'gift_given',
+    name: 'Spot given as a gift',
+    when: 'To a guest already on the trip when an organizer gives them what they have left to pay as a gift.',
+    groups: ['trip', 'guest', 'paymentDetails'],
+    subject: '{{guest.giftFrom}} covered your spot on {{trip.name}}',
+    body: `<p>Hi {{guest.firstName}},</p>
+<p>Good news: {{guest.giftFrom}} is giving you your spot on <strong>{{trip.name}}</strong>, {{trip.dates}}, as a gift{{#if paymentDetails.gift}}. It covers {{paymentDetails.gift}}{{/if}}, so you have nothing left to pay.</p>
+<p>What you already paid stays recorded on your trip page.</p>
+<p><a href="{{trip.pageLink}}" style="display:inline-block;background:#5A2D91;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px;">Open your trip page</a></p>`,
+  },
+  {
     kind: 'room_assigned',
     name: 'Your room',
     when: 'To each guest the room planner moves, when the organizer applies the plan and ticks “Email the guests their new room”.',
@@ -400,6 +422,26 @@ export function sampleFor(k: EmailKind, guest: PreviewGuest): EmailContext {
       answer: '',
       link: 'https://travel-hq.app/organize/sample/control',
     }
+  // The gift emails (issue #124): Nia covered Dana's spot.
+  if (k.kind.startsWith('gift_')) {
+    if (groups.guest)
+      groups.guest = {
+        ...groups.guest,
+        giftFrom: 'Nia',
+        status: 'Accepted',
+        accepted: true,
+        canPay: true,
+        waitlisted: false,
+      }
+    if (groups.paymentDetails)
+      groups.paymentDetails = {
+        ...groups.paymentDetails,
+        gift: '$1,200',
+        total: '$0',
+        left: '$0',
+        dueNow: '$0',
+      }
+  }
   // Only the emails about someone signing a traveler up name who signed.
   if (groups.guest && k.kind.startsWith('signed_up_'))
     groups.guest = { ...groups.guest, signedBy: 'Marcus Reyes', signedByFirstName: 'Marcus' }
@@ -443,6 +485,7 @@ export function sampleContext(guest: PreviewGuest): Required<EmailContext> {
       room: '',
       signedBy: '',
       signedByFirstName: '',
+      giftFrom: '',
     },
     reminder: {
       label: 'Book your flight',
@@ -559,6 +602,7 @@ export function sampleContext(guest: PreviewGuest): Required<EmailContext> {
       receiptToForward: 'Zelle or Cash App email',
       price: '$1,200',
       adjustments: '',
+      gift: '',
       total: '$1,200',
       firstPayment: '$400',
       firstDue: 'Nov 15, 2027',

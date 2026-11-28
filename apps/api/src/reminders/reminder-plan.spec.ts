@@ -12,6 +12,7 @@ const terms = (over: Partial<GuestTerms> = {}): GuestTerms => ({
   paidCents: 0,
   pendingCents: 0,
   adjustmentCents: 0,
+  giftCents: 0,
   balanceCents: 1200,
   schedule: paymentPlan(1200, 3, 600, ['2027-01-01', '2027-02-01', '2027-03-01']),
   ...over,

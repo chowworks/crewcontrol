@@ -233,7 +233,12 @@ export interface GuestTerms {
   pendingCents: number
   /** The organizer's adjustments that still count: charges less credits (below zero when credits are more). */
   adjustmentCents: number
-  /** What is left to pay: the price, plus the adjustments, less the payments the organizer has confirmed. */
+  /**
+   * What an organizer gave as a gift toward their spot (issue #124): it covers that much of the price, counted as money
+   * the giver put in, not as money off the trip. 0 when nobody did.
+   */
+  giftCents: number
+  /** What is left to pay: the price, plus the adjustments, less the gift and the payments the organizer confirmed. */
   balanceCents: number
   /**
    * The payment plan they signed, one line per installment: its amount and, when the trip had set them, its due date.
@@ -289,7 +294,8 @@ export function paymentPlan(
  */
 export interface BalanceAdjustment {
   id: string
-  kind: 'credit' | 'charge'
+  /** 'gift': an organizer covering the spot as a gift (issue #124); its reason says who from ("Gift from Simone"). */
+  kind: 'credit' | 'charge' | 'gift'
   amountCents: number
   reason: string
   createdAt: string
@@ -303,8 +309,72 @@ export interface BalanceAdjustmentInput {
   reason: string
 }
 
-/** What a guest owes in all: their signed price with the adjustments that count. */
-export const totalDueCents = (terms: GuestTerms): number => terms.priceCents + terms.adjustmentCents
+/** What a guest owes in all: their signed price with the adjustments that count, less a gift toward it. */
+export const totalDueCents = (terms: GuestTerms): number =>
+  terms.priceCents + terms.adjustmentCents - terms.giftCents
+
+/** Why a gift is given (issue #124): it sets the wrapping and the words the person who gets it sees. */
+export type GiftOccasion = 'birthday' | 'celebration' | 'just_because'
+export const GIFT_OCCASIONS: GiftOccasion[] = ['birthday', 'celebration', 'just_because']
+
+/**
+ * A spot an organizer gave someone as a gift (issue #124): a private link, used once. It holds a spot from the moment
+ * it's made; whoever signs in through it and signs the agreement is accepted, with the spot's price covered.
+ */
+export interface TripGift {
+  id: string
+  /** The secret in the link, travel-hq.app/gift/<token>. */
+  token: string
+  /** Who it's for, by first name: it goes on the gift. */
+  name: string
+  /** The giver's note, shown when it's opened. */
+  note: string
+  occasion: GiftOccasion
+  /** The text preview and the first screen show a wrapped gift, never the trip. */
+  surprise: boolean
+  /** Only someone signed in with this email can claim it; null for anyone with the link. */
+  email: string | null
+  /** The organizer who gave it, by first name. */
+  giverName: string
+  createdAt: string
+  /** When it was claimed, and the guest who claimed it; null while it still holds a spot. */
+  claimedAt: string | null
+  guestId: string | null
+}
+
+/** An organizer giving a spot as a gift. */
+export interface GiftInput {
+  name: string
+  note: string
+  occasion: GiftOccasion
+  surprise: boolean
+  email: string | null
+}
+
+/** A gift link as the person who opens it sees it, before signing in. Never the giver's email or anyone else's. */
+export interface PublicGift {
+  /** 'claimed': already used. 'closed': cancelled, or the trip no longer takes sign-ups. */
+  status: 'open' | 'claimed' | 'closed'
+  name: string
+  giverName: string
+  note: string
+  occasion: GiftOccasion
+  surprise: boolean
+  /** It can be claimed only with one email (never shown here). */
+  emailLocked: boolean
+  trip: {
+    slug: string
+    name: string
+    destination: string
+    startDate: string
+    endDate: string
+    coverUrl: string | null
+  }
+}
+
+/** Gift links that still hold a spot: made, not claimed. */
+export const openGifts = (trip: Pick<OrganizerTrip, 'gifts'>): number =>
+  trip.gifts.filter((g) => !g.claimedAt).length
 
 /**
  * A guest's signed plan with its due dates: the ones their agreement quoted, or, when it quoted none, the trip's
@@ -782,6 +852,8 @@ export interface OrganizerTrip extends TripInput {
   expensesDue: Expense[]
   /** The guest row of the organizer looking at Trip Control, if they're on the trip (issue #53). */
   myGuestId: string | null
+  /** The spots given as gifts (issue #124), newest first: open ones hold a spot until they're claimed. */
+  gifts: TripGift[]
   updatedAt: string
 }
 
@@ -973,6 +1045,8 @@ export interface JoinInput {
    * traveler's behalf (`JoinView.agreementOnBehalf`).
    */
   onBehalf?: boolean
+  /** The secret of the gift link they came from (issue #124): signing claims that spot, with nothing to pay. */
+  gift?: string
 }
 
 /** Taking over the place someone signed you up with: the Terms of Use, when the join page asked for them. */
@@ -1085,6 +1159,11 @@ export interface JoinView {
   sections: TripSection[] | null
   /** The floor plan the organizer shared, when the caller (or a traveler they look after) is accepted; else null. */
   floorPlan: SharedRoomPlan | null
+  /**
+   * The gift the caller came to claim (issue #124), when the page was opened from a gift link they can claim: the
+   * agreements above are then worded for the gift. null otherwise.
+   */
+  gift: { giverName: string; name: string; occasion: GiftOccasion } | null
 }
 
 /** The organizer's changes to one guest from the Trip Control panel. */
@@ -1234,10 +1313,12 @@ export function waitlist(guests: Guest[]): Guest[] {
  */
 export function waitlisting(
   trip: { maxGuests: number | null; joinMode: JoinMode; waitlistBufferPercent: number },
-  guests: Guest[]
+  guests: Guest[],
+  /** Spots held by gift links not yet claimed (openGifts). */
+  held = 0
 ): boolean {
   if (trip.maxGuests === null) return false
-  const spotsLeft = trip.maxGuests - guests.filter((g) => g.status === 'approved').length
+  const spotsLeft = trip.maxGuests - held - guests.filter((g) => g.status === 'approved').length
   if (spotsLeft <= 0) return true
   if (trip.joinMode === 'accept_first') return false
   const inLine = guests.filter(
@@ -1246,10 +1327,13 @@ export function waitlisting(
   return inLine >= spotsLeft + Math.ceil((spotsLeft * trip.waitlistBufferPercent) / 100)
 }
 
-/** Every spot is taken (accepted guests at the limit). */
+/** Spots taken: accepted guests, and gift links that hold a spot until they're claimed (issue #124). */
+export const spotsTaken = (trip: Pick<OrganizerTrip, 'guests' | 'gifts'>): number =>
+  trip.guests.filter((g) => g.status === 'approved').length + openGifts(trip)
+
+/** Every spot is taken (spotsTaken at the limit). */
 export const tripFull = (trip: OrganizerTrip): boolean =>
-  trip.maxGuests !== null &&
-  trip.guests.filter((g) => g.status === 'approved').length >= trip.maxGuests
+  trip.maxGuests !== null && spotsTaken(trip) >= trip.maxGuests
 
 /** What the organizer does next for one guest, if anything: the trip's own steps, then an email problem. */
 export function guestActions(g: Guest, trip: OrganizerTrip): GuestAction[] {
@@ -1301,7 +1385,7 @@ function tripSteps(g: Guest, trip: OrganizerTrip): GuestAction[] {
 export function waitlistSpotOpen(trip: OrganizerTrip): boolean {
   if (waitlist(trip.guests).length === 0 || tripFull(trip)) return false
   if (trip.joinMode === 'accept_first' || trip.maxGuests === null) return true
-  const spotsLeft = trip.maxGuests - trip.guests.filter((g) => g.status === 'approved').length
+  const spotsLeft = trip.maxGuests - spotsTaken(trip)
   const inLine = trip.guests.filter(
     (g) => g.status === 'interested' && !g.refundSentAt && (!g.waitlistedAt || g.offeredAt)
   ).length

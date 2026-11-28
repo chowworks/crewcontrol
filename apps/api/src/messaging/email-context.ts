@@ -52,6 +52,8 @@ export interface GuestFacts {
   replyTo?: string
   /** The name typed by whoever signed this traveler up, when it wasn't the traveler (issue #46). */
   signedBy?: string
+  /** Who gave them their spot as a gift (issue #124), by first name. */
+  giftFrom?: string
 }
 
 /**
@@ -128,6 +130,7 @@ export function guestEmailContext(
       room: trip.rooms.find((r) => r.id === me.roomId)?.name ?? '',
       signedBy: facts.signedBy?.trim() ?? '',
       signedByFirstName: facts.signedBy?.trim().split(/\s+/)[0] ?? '',
+      giftFrom: facts.giftFrom?.trim() ?? '',
     },
     paymentDetails:
       terms && left
@@ -149,6 +152,7 @@ export function guestEmailContext(
               terms.adjustmentCents === 0
                 ? ''
                 : `${terms.adjustmentCents < 0 ? '−' : '+'}${money(Math.abs(terms.adjustmentCents))}`,
+            gift: terms.giftCents > 0 ? money(terms.giftCents) : '',
             total: money(totalDueCents(terms)),
             firstPayment: money(terms.firstInstallmentCents),
             firstDue: plan[0]?.dueOn ? day(plan[0].dueOn) : '',

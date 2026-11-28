@@ -30,6 +30,7 @@ import {
 import { forwardTo } from '../receipts/receipts-config'
 import { reportedTwin } from '../receipts/place-receipt'
 import { agreementPreview, money } from '../join/agreement'
+import { newGiftToken } from '../join/gift-link'
 import { sendText } from '../join/send-text'
 import { EmailsService } from '../messaging/emails.service'
 import {
@@ -46,6 +47,7 @@ import type {
   AgreementPreview,
   BalanceAdjustmentInput,
   BedType,
+  GiftInput,
   GuestEvent,
   Guest,
   GuestUpdate,
@@ -75,8 +77,11 @@ import {
   paymentPlan,
   ROOMS_PRICED_APART,
   roomsPricedApart,
+  openGifts,
   totalDueCents,
   tripActionCount,
+  tripFull,
+  tripStarted,
   PAID_FEATURES,
 } from './trip-types'
 
@@ -115,6 +120,8 @@ export const withGuests = {
     where: { paidOn: null, dueOn: { not: null } },
     orderBy: [{ dueOn: 'asc' }, { createdAt: 'asc' }],
   },
+  // The gifts given (issue #124): open ones hold a spot.
+  gifts: { where: { cancelledAt: null }, orderBy: { createdAt: 'desc' } },
 } satisfies Prisma.TripInclude
 
 function data(input: TripInput) {
@@ -1083,7 +1090,12 @@ export class TripsService {
   }
 
   /** An email to a guest about a step on their trip, built from Trip Control's data as their join page would show it. */
-  private async sendGuestEmail(kind: string, trip: OrganizerTrip, guestId: string): Promise<void> {
+  private async sendGuestEmail(
+    kind: string,
+    trip: OrganizerTrip,
+    guestId: string,
+    extra: { giftFrom?: string } = {}
+  ): Promise<void> {
     const me = trip.guests.find((g) => g.id === guestId)
     if (!me) return
     const room = me.roomId
@@ -1102,6 +1114,7 @@ export class TripsService {
         paymentInstructions: trip.paymentInstructions,
         receiptsEmail: forwardTo(trip.receipts.address),
         replyTo: (await this.organizerContact(trip.id))?.email || undefined,
+        ...extra,
       },
       (process.env.FRONTEND_URL ?? 'http://localhost:5173').split(',')[0].trim()
     )
@@ -1405,6 +1418,74 @@ export class TripsService {
     return this.get(id, caller)
   }
 
+  /**
+   * Gives a spot as a gift (issue #124): a private link, used once, that holds a spot until it's claimed or cancelled.
+   * The trip must take sign-ups and have a spot free. The gift carries the giver's first name, from sign-in.
+   */
+  async giveGift(id: string, input: GiftInput, caller: Caller): Promise<OrganizerTrip> {
+    const trip = await this.get(id, caller)
+    if (!trip.published) throw new BadRequestException('Publish the trip before you give a spot')
+    if (trip.saveTheDate)
+      throw new BadRequestException('Open sign-ups before you give a spot: this is a save the date')
+    if (tripStarted(trip)) throw new BadRequestException('Sign-ups closed when the trip started')
+    if (tripFull(trip)) throw new ConflictException('Every spot is taken')
+    const giverName = (await this.clerk.contact(caller.userId)).name.trim().split(/\s+/)[0]
+    await this.prisma.guestInvite.create({
+      data: {
+        tripId: id,
+        token: newGiftToken(),
+        ...input,
+        giverName: giverName || trip.organizerName,
+        createdByUserId: caller.userId,
+      },
+    })
+    return this.get(id, caller)
+  }
+
+  /** Cancels a gift nobody claimed yet: its link stops working and its spot opens. Already gone: nothing to do. */
+  async cancelGift(id: string, giftId: string, caller: Caller): Promise<OrganizerTrip> {
+    await this.get(id, caller)
+    await this.prisma.guestInvite.updateMany({
+      where: { id: giftId, tripId: id, claimedAt: null, cancelledAt: null },
+      data: { cancelledAt: new Date(), cancelledByUserId: caller.userId },
+    })
+    return this.get(id, caller)
+  }
+
+  /**
+   * "Gift this spot" for someone already on the trip (issue #124): a gift covers what they have left to pay, in the
+   * giver's name, and they're emailed the news. What they paid already stays paid; nothing moves.
+   */
+  async giftGuest(id: string, guestId: string, caller: Caller): Promise<OrganizerTrip> {
+    const trip = await this.get(id, caller)
+    const guest = trip.guests.find((g) => g.id === guestId)
+    if (!guest) throw new NotFoundException('Guest not found')
+    if (guest.status === 'declined')
+      throw new BadRequestException(`${guest.firstName} was turned down`)
+    if (guest.organizer) throw new BadRequestException('Organizers going on the trip owe nothing')
+    if (!guest.terms)
+      throw new BadRequestException(`${guest.firstName} hasn’t signed the trip agreement`)
+    const left = totalDueCents(guest.terms) - guest.terms.paidCents - guest.terms.pendingCents
+    if (left <= 0) throw new BadRequestException(`${guest.firstName} has nothing left to pay`)
+    const giverName =
+      (await this.clerk.contact(caller.userId)).name.trim().split(/\s+/)[0] || trip.organizerName
+    await this.leftToPay(guest, () =>
+      this.prisma.balanceAdjustment.create({
+        data: {
+          tripId: id,
+          guestId,
+          kind: 'gift',
+          amountCents: left,
+          reason: `Gift from ${giverName}`,
+          createdByUserId: caller.userId,
+        },
+      })
+    )
+    const after = await this.get(id, caller)
+    await this.sendGuestEmail('gift_given', after, guestId, { giftFrom: giverName })
+    return after
+  }
+
   /** The database checks the balance again with the guest's row locked: a payment reported a moment ago counts. */
   private async leftToPay(guest: Guest, write: () => Promise<unknown>): Promise<void> {
     try {
@@ -1701,11 +1782,13 @@ function withCounts(
   )
 }
 
-/** Spots left for this guest: the limit less the other guests accepted. */
+/** Spots left for this guest: the limit less the other guests accepted and the spots gift links hold. */
 function spotsLeft(trip: OrganizerTrip, guestId: string): number {
   return trip.maxGuests === null
     ? Infinity
-    : trip.maxGuests - trip.guests.filter((g) => g.status === 'approved' && g.id !== guestId).length
+    : trip.maxGuests -
+        openGifts(trip) -
+        trip.guests.filter((g) => g.status === 'approved' && g.id !== guestId).length
 }
 
 /**
