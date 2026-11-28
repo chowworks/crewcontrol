@@ -4,6 +4,8 @@ import { useEffect, useId, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '@/lib/api'
 import { Dialog } from './Dialog'
+import { FormattingExamples } from './RichText'
+import { OPEN_HELP } from '@/lib/help'
 import { useToastShowing } from './Toast'
 
 // Organizer help (issue #66, owner's pick 2026-11-01): a floating Help button at the bottom right of every organizer
@@ -63,6 +65,7 @@ function Item({ entry, open: startOpen = false }: { entry: HelpEntry; open?: boo
       {open && (
         <div id={id}>
           <Answer text={entry.answer} />
+          {entry.key === 'trip-text-formatting' && <FormattingExamples />}
         </div>
       )}
     </li>
@@ -280,13 +283,6 @@ function HelpPanel({ page, tripId, focus }: { page: HelpPage; tripId?: string; f
       </div>
     </div>
   )
-}
-
-const OPEN_HELP = 'travelhq:open-help'
-
-/** Opens the page's Help at one answer, unfolded first (a link beside a box, such as "Formatting help"). */
-export function openHelpAt(key: string) {
-  window.dispatchEvent(new CustomEvent(OPEN_HELP, { detail: key }))
 }
 
 /**

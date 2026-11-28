@@ -1,6 +1,6 @@
 import { Fragment } from 'react'
 import { parseRichText, type Inline } from '@cc/types'
-import { openHelpAt } from './HelpButton'
+import { openHelpAt } from '@/lib/help'
 
 /**
  * An organizer's own trip text with its formatting (parseRichText in @cc/types): paragraphs with their line breaks kept, lists,
@@ -84,6 +84,39 @@ function Spans({ spans, dark }: { spans: Inline[]; dark: boolean }) {
         )
       )}
     </>
+  )
+}
+
+// Each kind of formatting: what the organizer types, and beside it the way guests see it.
+const EXAMPLES: { what: string; typed: string }[] = [
+  { what: 'Bullets', typed: "What's included:\n- Your room\n- Saturday's dinner" },
+  { what: 'Numbered list', typed: '1. Pay your deposit\n2. Send your flight' },
+  { what: 'Bold', typed: 'Check-in is **2 PM Friday**' },
+  { what: 'Italic', typed: '*Optional:* the boat trip' },
+  { what: 'Link', typed: 'The menu is [on their site](https://example.com)' },
+  { what: 'New paragraph', typed: 'Leave an empty line.\n\nLike this.' },
+]
+
+/** Every kind of formatting, typed and as guests see it: under the formatting answer in Help. */
+export function FormattingExamples() {
+  return (
+    <div className="mb-3 flex flex-col gap-3 rounded-xl bg-royal-pale px-4 py-3 text-sm text-ink">
+      {EXAMPLES.map((ex) => (
+        <div key={ex.what} className="grid gap-x-4 gap-y-1 sm:grid-cols-2">
+          <div className="font-semibold sm:col-span-2">{ex.what}</div>
+          <div className="flex flex-col">
+            <span className="text-muted">You type</span>
+            <code className="whitespace-pre-wrap break-words font-mono text-[13px]">
+              {ex.typed}
+            </code>
+          </div>
+          <div className="flex flex-col">
+            <span className="text-muted">Guests see</span>
+            <RichText text={ex.typed} className="text-[15px] text-body" />
+          </div>
+        </div>
+      ))}
+    </div>
   )
 }
 
