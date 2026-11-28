@@ -87,6 +87,8 @@ The colours show who's who: filled purple for accepted guests, a purple outline 
 
 Tick "Show accepted guests who sleeps where" to also show names, to accepted guests only: the same button shows them the plan with names, accepted guests by first name and last initial, anyone else on a bed as "Taken". That needs everyone on the plan in their room already, so apply rooms first if anyone still needs to move. Applying rooms with "Show the floor plan on the trip page" ticked shares it too.
 
+Tick "Show the plan right on the trip page" and the plan sits under Rooms itself, so guests see it without tapping a button.
+
 Guests only see your changes when you share or apply rooms again. "Stop sharing" on the room planner takes it off the trip page right away.`,
     pages: ['planner'],
   },
