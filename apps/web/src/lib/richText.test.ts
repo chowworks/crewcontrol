@@ -11,17 +11,18 @@ describe('parseRichText', () => {
     expect(blocks).toEqual([
       {
         kind: 'paragraph',
+        tight: false,
         lines: [[text('The plan:')], [text('🥂 Friday: dinner')], [text('🛏 Sunday: check-out')]],
       },
-      { kind: 'paragraph', lines: [[text('See you there')]] },
+      { kind: 'paragraph', tight: false, lines: [[text('See you there')]] },
     ])
   })
 
   it('turns lines that start with a dash or a number into lists', () => {
     expect(parseRichText('Bring:\n- sunscreen\n* a hat\n\n2. Pay\n3. Pack')).toEqual([
-      { kind: 'paragraph', lines: [[text('Bring:')]] },
-      { kind: 'bullets', items: [[text('sunscreen')], [text('a hat')]] },
-      { kind: 'numbers', start: 2, items: [[text('Pay')], [text('Pack')]] },
+      { kind: 'paragraph', tight: false, lines: [[text('Bring:')]] },
+      { kind: 'bullets', tight: true, items: [[text('sunscreen')], [text('a hat')]] },
+      { kind: 'numbers', tight: false, start: 2, items: [[text('Pay')], [text('Pack')]] },
     ])
   })
 
@@ -29,6 +30,7 @@ describe('parseRichText', () => {
     expect(parseRichText('# Not a heading\n<b>hi</b>\n-no space\n2027.')).toEqual([
       {
         kind: 'paragraph',
+        tight: false,
         lines: [
           [text('# Not a heading')],
           [text('<b>hi</b>')],

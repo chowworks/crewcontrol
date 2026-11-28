@@ -309,7 +309,7 @@ describe('render', () => {
       },
     })
     expect(out.html).toContain(
-      '<p style="margin:0;">Bring:</p><ul style="margin:12px 0 0;padding-left:24px;"><li><strong>sunscreen</strong></li><li>a &lt;b&gt;hat&lt;/b&gt;</li></ul>'
+      '<p style="margin:0;">Bring:</p><ul style="margin:4px 0 0;padding-left:24px;"><li><strong>sunscreen</strong></li><li>a &lt;b&gt;hat&lt;/b&gt;</li></ul>'
     )
     expect(out.html).toContain(
       '<a href="https://example.com/menu" style="color:#5A2D91;font-weight:600;">here</a>'

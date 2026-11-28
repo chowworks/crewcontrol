@@ -25,7 +25,7 @@ function spans(list: Inline[]): string {
 export function richTextEmailHtml(text: string): string {
   return parseRichText(text)
     .map((b, n) => {
-      const margin = n === 0 ? 'margin:0;' : 'margin:12px 0 0;'
+      const margin = n === 0 ? 'margin:0;' : b.tight ? 'margin:4px 0 0;' : 'margin:12px 0 0;'
       const items = (list: Inline[][]) => list.map((i) => `<li>${spans(i)}</li>`).join('')
       return b.kind === 'paragraph'
         ? `<p style="${margin}">${b.lines.map(spans).join('<br>')}</p>`

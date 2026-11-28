@@ -2,7 +2,7 @@ import { Fragment } from 'react'
 import { parseRichText, type Inline } from '@cc/types'
 
 /**
- * An organizer's own trip text with its formatting (lib/richText.ts): paragraphs with their line breaks kept, lists,
+ * An organizer's own trip text with its formatting (parseRichText in @cc/types): paragraphs with their line breaks kept, lists,
  * bold, italic and links. Drawn as elements, never as HTML.
  */
 export function RichText({
@@ -17,10 +17,12 @@ export function RichText({
 }) {
   const marker = dark ? 'marker:text-white' : 'marker:text-royal'
   return (
-    <div className={`flex flex-col gap-[1lh] break-words ${className}`}>
-      {parseRichText(text).map((block, i) =>
-        block.kind === 'paragraph' ? (
-          <p key={i}>
+    <div className={`flex flex-col break-words ${className}`}>
+      {parseRichText(text).map((block, i) => {
+        // A blank line before it leaves a line's space; a list right under its first line sits close.
+        const space = i === 0 ? '' : block.tight ? 'mt-1' : 'mt-[1lh]'
+        return block.kind === 'paragraph' ? (
+          <p key={i} className={space}>
             {block.lines.map((line, j) => (
               <Fragment key={j}>
                 {j > 0 && <br />}
@@ -29,7 +31,7 @@ export function RichText({
             ))}
           </p>
         ) : block.kind === 'bullets' ? (
-          <ul key={i} className={`flex list-disc flex-col gap-1 pl-6 ${marker}`}>
+          <ul key={i} className={`flex list-disc flex-col gap-1 pl-6 ${marker} ${space}`}>
             {block.items.map((item, j) => (
               <li key={j}>
                 <Spans spans={item} dark={dark} />
@@ -40,7 +42,7 @@ export function RichText({
           <ol
             key={i}
             start={block.start}
-            className={`flex list-decimal flex-col gap-1 pl-6 ${marker}`}
+            className={`flex list-decimal flex-col gap-1 pl-6 ${marker} ${space}`}
           >
             {block.items.map((item, j) => (
               <li key={j}>
@@ -49,7 +51,7 @@ export function RichText({
             ))}
           </ol>
         )
-      )}
+      })}
     </div>
   )
 }

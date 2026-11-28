@@ -2290,10 +2290,12 @@ export type Inline =
   | { kind: 'italic'; children: Inline[] }
   | { kind: 'link'; href: string; children: Inline[] }
 
-export type RichBlock =
+/** `tight`: it follows the block before with no blank line between (a list right under "Bring:"). */
+export type RichBlock = { tight: boolean } & (
   | { kind: 'paragraph'; lines: Inline[][] }
   | { kind: 'bullets'; items: Inline[][] }
   | { kind: 'numbers'; start: number; items: Inline[][] }
+)
 
 const BULLET = /^\s*[-*•]\s+(.*)$/
 const NUMBER = /^\s*(\d{1,3})[.)]\s+(.*)$/
@@ -2306,16 +2308,20 @@ export function parseRichText(text: string): RichBlock[] {
     const bullet = BULLET.exec(line)
     const number = bullet ? null : NUMBER.exec(line)
     if (bullet) {
-      if (last?.kind !== 'bullets') blocks.push((last = { kind: 'bullets', items: [] }))
+      if (last?.kind !== 'bullets')
+        blocks.push((last = { kind: 'bullets', tight: !!last, items: [] }))
       last.items.push(parseInline(bullet[1]))
     } else if (number) {
       if (last?.kind !== 'numbers')
-        blocks.push((last = { kind: 'numbers', start: Number(number[1]), items: [] }))
+        blocks.push(
+          (last = { kind: 'numbers', tight: !!last, start: Number(number[1]), items: [] })
+        )
       last.items.push(parseInline(number[2]))
     } else if (!line.trim()) {
       last = undefined
     } else {
-      if (last?.kind !== 'paragraph') blocks.push((last = { kind: 'paragraph', lines: [] }))
+      if (last?.kind !== 'paragraph')
+        blocks.push((last = { kind: 'paragraph', tight: !!last, lines: [] }))
       last.lines.push(parseInline(line))
     }
   }
