@@ -31,6 +31,9 @@ export interface PreviewFacts {
   photos: TripPhoto[]
 }
 
+/** The picture's look: bumped when the drawing changes, so each trip's next save redraws it (2: emoji drawn). */
+const LOOK = 'look-2'
+
 /**
  * A short fingerprint of what the picture shows, kept in its name: a save that changes none of it keeps the picture
  * it has. A cover's signed link changes with every read, so only its address without the query counts.
@@ -38,6 +41,7 @@ export interface PreviewFacts {
 export function previewVersion(trip: PreviewFacts): string {
   const cover = (trip.photos[0]?.url ?? '').split('?')[0]
   const text = [
+    LOOK,
     trip.name,
     trip.destination,
     trip.startDate,
@@ -227,6 +231,27 @@ export function photoData(bytes: Buffer, contentType: string): string | null {
   return PHOTO_TYPES.test(type) ? `data:${type};base64,${bytes.toString('base64')}` : null
 }
 
+/**
+ * An emoji as a Twemoji picture (@twemoji/svg, bundled, so drawing fetches nothing): the fonts have no emoji, so
+ * satori asks for each one it meets. Twemoji names a file by its code points, leaving out the U+FE0F variation
+ * selector unless the emoji joins others (U+200D). An emoji newer than the set stays a box. Twemoji's pictures are
+ * CC-BY 4.0, Twitter, Inc and other contributors.
+ */
+export function emojiData(segment: string): string {
+  const points = [...segment].map((c) => c.codePointAt(0)!.toString(16))
+  const names = [points.filter((p) => p !== 'fe0f').join('-'), points.join('-')]
+  if (points.includes('200d')) names.reverse()
+  for (const name of names) {
+    try {
+      const svg = readFileSync(require.resolve(`@twemoji/svg/${name}.svg`))
+      return `data:image/svg+xml;base64,${svg.toString('base64')}`
+    } catch {
+      // Not this spelling; try the next.
+    }
+  }
+  return ''
+}
+
 /** The picture as a JPEG. */
 export async function drawPreview(trip: PreviewFacts, cover: string | null): Promise<Buffer> {
   const { fonts } = await ready()
@@ -234,6 +259,7 @@ export async function drawPreview(trip: PreviewFacts, cover: string | null): Pro
     width: PREVIEW_WIDTH,
     height: PREVIEW_HEIGHT,
     fonts,
+    loadAdditionalAsset: async (code, segment) => (code === 'emoji' ? emojiData(segment) : []),
   })
   const drawn = new Resvg(svg).render()
   const { data } = encode({ data: drawn.pixels, width: drawn.width, height: drawn.height }, 82)
