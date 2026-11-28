@@ -2273,3 +2273,80 @@ export interface RoomPlanApplyResult {
   /** Guests whose room price change couldn't go onto their balance (Trip Control asks about it). */
   needsLook: string[]
 }
+
+/**
+ * The little formatting organizers can use in their own text ("About the trip", sections and announcements): lines that start
+ * with "- " or "1. " become lists, **bold**, *italic* and [a link](https://…). Every line break stays as typed, so
+ * text written before formatting existed looks the same. Nothing else is read as formatting (no headings, pictures or
+ * HTML), and the result is plain data that the page
+ * (components/RichText.tsx) and announcement emails (messaging/rich-text-email.ts) draw themselves, never raw HTML.
+ */
+
+export type Inline =
+  | { kind: 'text'; text: string }
+  | { kind: 'bold'; children: Inline[] }
+  | { kind: 'italic'; children: Inline[] }
+  | { kind: 'link'; href: string; children: Inline[] }
+
+export type RichBlock =
+  | { kind: 'paragraph'; lines: Inline[][] }
+  | { kind: 'bullets'; items: Inline[][] }
+  | { kind: 'numbers'; start: number; items: Inline[][] }
+
+const BULLET = /^\s*[-*•]\s+(.*)$/
+const NUMBER = /^\s*(\d{1,3})[.)]\s+(.*)$/
+
+/** The text's paragraphs and lists, in order. Blank lines separate paragraphs. */
+export function parseRichText(text: string): RichBlock[] {
+  const blocks: RichBlock[] = []
+  let last: RichBlock | undefined
+  for (const line of text.replace(/\r\n?/g, '\n').split('\n')) {
+    const bullet = BULLET.exec(line)
+    const number = bullet ? null : NUMBER.exec(line)
+    if (bullet) {
+      if (last?.kind !== 'bullets') blocks.push((last = { kind: 'bullets', items: [] }))
+      last.items.push(parseInline(bullet[1]))
+    } else if (number) {
+      if (last?.kind !== 'numbers')
+        blocks.push((last = { kind: 'numbers', start: Number(number[1]), items: [] }))
+      last.items.push(parseInline(number[2]))
+    } else if (!line.trim()) {
+      last = undefined
+    } else {
+      if (last?.kind !== 'paragraph') blocks.push((last = { kind: 'paragraph', lines: [] }))
+      last.lines.push(parseInline(line))
+    }
+  }
+  return blocks
+}
+
+// A link, then **bold**, then *italic*. Bold and italic need a character other than a space just inside each star,
+// so "5* hotel and 4* resort" stays as typed.
+const INLINE =
+  /\[([^\]\n]+)\]\(([^)\s]+)\)|\*\*(?=\S)(.+?)(?<=\S)\*\*|\*(?=[^\s*])(.+?)(?<=[^\s*])\*/
+
+/** Only web, email and phone links; anything else stays as the text it was typed as. */
+export function safeHref(href: string): string | null {
+  return /^(https?:\/\/|mailto:|tel:)/i.test(href) ? href : null
+}
+
+export function parseInline(text: string): Inline[] {
+  const out: Inline[] = []
+  let rest = text
+  for (let m = INLINE.exec(rest); m; m = INLINE.exec(rest)) {
+    if (m.index > 0) out.push({ kind: 'text', text: rest.slice(0, m.index) })
+    const [whole, label, href, bold, italic] = m
+    if (label !== undefined) {
+      const safe = safeHref(href)
+      out.push(
+        safe
+          ? { kind: 'link', href: safe, children: parseInline(label) }
+          : { kind: 'text', text: whole }
+      )
+    } else if (bold !== undefined) out.push({ kind: 'bold', children: parseInline(bold) })
+    else out.push({ kind: 'italic', children: parseInline(italic) })
+    rest = rest.slice(m.index + whole.length)
+  }
+  if (rest) out.push({ kind: 'text', text: rest })
+  return out
+}

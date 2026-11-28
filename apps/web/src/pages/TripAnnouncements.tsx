@@ -11,6 +11,7 @@ import { AnnouncementList } from '@/components/Announcements'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Dialog } from '@/components/Dialog'
 import { Dropdown } from '@/components/Dropdown'
+import { FormattingHint } from '@/components/RichText'
 import { useToast } from '@/components/Toast'
 import { api, ApiError } from '@/lib/api'
 import { IconCircle } from './TripGuests'
@@ -232,6 +233,7 @@ function PostDialog({
             value={body}
             onChange={(e) => setBody(e.target.value)}
           />
+          <FormattingHint />
           {tried && problems.body && (
             <span className="font-semibold text-[#B42318]">{problems.body}</span>
           )}
