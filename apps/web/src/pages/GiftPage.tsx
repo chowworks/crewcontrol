@@ -134,7 +134,7 @@ export function GiftPage() {
             <Link to={join} className={filled}>
               Claim my spot
             </Link>
-            <Link to={`/t/${trip.slug}`} className={outlined}>
+            <Link to={`/t/${trip.slug}?gift=${encodeURIComponent(token)}`} className={outlined}>
               See the trip page
             </Link>
           </div>

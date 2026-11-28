@@ -823,13 +823,22 @@ function JoinForm({
 }
 
 /** What a gifted spot costs the guest (issue #124): the price, the gift taking it off, and nothing to pay. */
-function GiftedSpot({ gift, trip }: { gift: NonNullable<JoinView['gift']>; trip: PublicTrip }) {
+/** What a gifted spot costs them: the price, the gift and $0. Also on the trip page opened from a gift link. */
+export function GiftedSpot({
+  gift,
+  trip,
+  className = 'rounded-xl border border-rule p-4',
+}: {
+  gift: { giverName: string }
+  trip: PublicTrip
+  className?: string
+}) {
   // Rooms priced apart: the price is the room's, so only the gift and the $0 show.
   const price = roomsPricedApart(trip.rooms, trip.costPerPersonCents)
     ? null
     : trip.costPerPersonCents
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-rule p-4">
+    <div className={`flex flex-col gap-3 ${className}`}>
       <h3 className="flex items-center gap-3 text-lg font-extrabold">
         <span className="grid h-10 w-10 place-items-center rounded-full bg-royal-pale text-royal">
           <Gift className="h-5 w-5" aria-hidden="true" />

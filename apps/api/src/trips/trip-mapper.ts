@@ -217,7 +217,8 @@ export function toPublicTrip(
     })),
     // A section for accepted guests only never reaches the public page; they get it on their own (JoinView.sections).
     sections: sectionsOf(row).filter((s) => !s.acceptedOnly),
-    goingCount: approved.length,
+    // A spot a gift link holds counts as going: it's paid for, and taken as soon as they sign (issue #124).
+    goingCount: row.spotsTaken ?? approved.length,
     spotsTaken: row.spotsTaken ?? approved.length,
     waitlisting: row.waitlisting ?? false,
     saveTheDate: row.saveTheDate,

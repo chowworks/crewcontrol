@@ -1,15 +1,17 @@
 import { useUser } from '@clerk/clerk-react'
-import type { JoinView, PublicTrip } from '@cc/types'
+import type { JoinView, PublicGift, PublicTrip } from '@cc/types'
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { GuestFloorPlan, YoureIn } from '@/components/SharedFloorPlan'
+import { GiftBox } from '@/components/GiftArt'
+import { TileArt } from '@/components/TileArt'
 import { TripView } from '@/components/TripView'
 import { ApiError, api } from '@/lib/api'
 import { AnnouncementsSection } from './GuestAnnouncements'
 import { ChangeRequestsSection } from './GuestChangeRequests'
 import { InterestTile } from './GuestInterest'
 import { QuestionsSection } from './GuestQuestions'
-import { hasJoined, MyTripPanel } from './JoinPage'
+import { GiftedSpot, hasJoined, MyTripPanel } from './JoinPage'
 import { NotFoundPage } from './NotFoundPage'
 import { OrganizerRoom } from './OrganizerRoom'
 
@@ -21,6 +23,18 @@ export function GuestTripPage() {
   const userId = user?.id
   // Someone on the trip sees their place here, with what the organizers posted (owner's decision, 2026-10-29).
   const [view, setView] = useState<JoinView | null>(null)
+  // Opened from a gift link (issue #124): their spot is paid for, so the page says so instead of how to pay.
+  const token = useSearchParams()[0].get('gift')
+  const [gift, setGift] = useState<PublicGift | null>(null)
+
+  useEffect(() => {
+    setGift(null)
+    if (!token) return
+    api.getPublicGift(token).then(
+      (g) => g.status === 'open' && g.trip.slug === slug && setGift(g),
+      () => {}
+    )
+  }, [token, slug])
 
   useEffect(() => {
     api
@@ -109,8 +123,44 @@ export function GuestTripPage() {
       }
       // An accepted guest sees every section, those for accepted guests only included (issue #85).
       sections={view?.sections ?? trip.sections}
+      gift={
+        gift && token && !mine ? (
+          <>
+            <GiftedSpot gift={gift} trip={trip} className="rounded-2xl bg-white p-6 shadow-card" />
+            <GiftTile gift={gift} join={`/t/${slug}/join?gift=${encodeURIComponent(token)}`} />
+          </>
+        ) : undefined
+      }
       questions={<QuestionsSection trip={trip} />}
       interest={<InterestTile trip={trip} />}
     />
+  )
+}
+
+/** "Want in?" for the person a gift is for (issue #124): their name and the occasion, and Claim my spot. */
+function GiftTile({ gift, join }: { gift: PublicGift; join: string }) {
+  const heading =
+    gift.occasion === 'birthday'
+      ? `Happy birthday, ${gift.name}!`
+      : gift.occasion === 'celebration'
+        ? `Time to celebrate, ${gift.name}!`
+        : `This one’s for you, ${gift.name}!`
+  return (
+    <div className="relative overflow-hidden rounded-2xl bg-royal p-6 text-white shadow-card">
+      <TileArt />
+      <div className="relative flex flex-col gap-3">
+        <GiftBox className="h-14 w-16" />
+        <h2 className="font-display text-[28px] font-extrabold leading-tight">{heading}</h2>
+        <p className="text-[15px] text-white/85">
+          {gift.giverName} covered your spot. Sign the trip agreement and you’re on the crew.
+        </p>
+        <Link
+          to={join}
+          className="mt-1 flex min-h-[50px] items-center justify-center rounded-xl bg-marigold px-5 text-[17px] font-semibold text-ink hover:brightness-95"
+        >
+          Claim my spot
+        </Link>
+      </div>
+    </div>
   )
 }
