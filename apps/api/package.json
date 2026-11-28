@@ -32,6 +32,7 @@
     "@nestjs/platform-express": "^10.0.0",
     "@prisma/client": "^5.22.0",
     "@resvg/resvg-wasm": "^2.6.2",
+    "@twemoji/svg": "^15.0.0",
     "dotenv": "^17.4.1",
     "fflate": "^0.8.3",
     "handlebars": "^4.7.10",

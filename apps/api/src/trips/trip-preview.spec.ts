@@ -1,4 +1,10 @@
-import { drawPreview, previewIsCurrent, previewName, previewVersion } from './trip-preview'
+import {
+  drawPreview,
+  emojiData,
+  previewIsCurrent,
+  previewName,
+  previewVersion,
+} from './trip-preview'
 
 const trip = {
   name: 'Aruba Crew Getaway 2028',
@@ -38,5 +44,15 @@ describe('trip link preview picture', () => {
     const jpeg = await drawPreview(trip, null)
     expect(jpeg.subarray(0, 3)).toEqual(Buffer.from([0xff, 0xd8, 0xff]))
     expect(jpeg.length).toBeLessThan(300_000)
+  }, 20_000)
+
+  it('finds a picture for each emoji, however Twemoji spells its file', () => {
+    for (const emoji of ['🎉', '❤️', '☀', '👍🏽', '👨‍👩‍👧', '🏳️‍🌈'])
+      expect(emojiData(emoji)).toMatch(/^data:image\/svg\+xml;base64,/)
+  })
+
+  it('draws a name with emoji in it', async () => {
+    const jpeg = await drawPreview({ ...trip, name: "Derrell's Birthday Staycation 🎉" }, null)
+    expect(jpeg.subarray(0, 3)).toEqual(Buffer.from([0xff, 0xd8, 0xff]))
   }, 20_000)
 })
