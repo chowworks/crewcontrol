@@ -179,7 +179,7 @@ function Ask({ page, tripId, onBack }: { page: HelpPage; tripId?: string; onBack
   )
 }
 
-function HelpPanel({ page, tripId }: { page: HelpPage; tripId?: string }) {
+function HelpPanel({ page, tripId, focus }: { page: HelpPage; tripId?: string; focus?: string }) {
   const [entries, setEntries] = useState<HelpEntry[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
@@ -200,7 +200,12 @@ function HelpPanel({ page, tripId }: { page: HelpPage; tripId?: string }) {
     )
   if (!entries) return <p className="text-muted">Loading…</p>
 
-  const here = entries.filter((e) => e.pages.includes(page))
+  // Opened from a link beside a box ("Formatting help"): that answer first, unfolded.
+  const focused = focus ? entries.find((e) => e.key === focus) : undefined
+  const here = [
+    ...(focused ? [focused] : []),
+    ...entries.filter((e) => e.pages.includes(page) && e !== focused),
+  ]
   const found = query.trim() ? entries.filter((e) => matches(e, query)) : null
   const byTopic = (t: HelpTopic) => entries.filter((e) => e.topic === t)
 
@@ -244,7 +249,7 @@ function HelpPanel({ page, tripId }: { page: HelpPage; tripId?: string }) {
               </h3>
               <ul>
                 {here.map((e) => (
-                  <Item key={e.key} entry={e} />
+                  <Item key={e.key} entry={e} open={e === focused} />
                 ))}
               </ul>
             </section>
@@ -277,18 +282,37 @@ function HelpPanel({ page, tripId }: { page: HelpPage; tripId?: string }) {
   )
 }
 
+const OPEN_HELP = 'travelhq:open-help'
+
+/** Opens the page's Help at one answer, unfolded first (a link beside a box, such as "Formatting help"). */
+export function openHelpAt(key: string) {
+  window.dispatchEvent(new CustomEvent(OPEN_HELP, { detail: key }))
+}
+
 /**
  * The floating Help button and its dialog, for an organizer page. `page` picks the questions shown first. While a
  * toast is on screen the button moves up out of its way.
  */
 export function HelpButton({ page, tripId }: { page: HelpPage; tripId?: string }) {
   const [open, setOpen] = useState(false)
+  const [focus, setFocus] = useState<string | undefined>()
   const toastShowing = useToastShowing()
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      setFocus((e as CustomEvent<string>).detail)
+      setOpen(true)
+    }
+    window.addEventListener(OPEN_HELP, onOpen)
+    return () => window.removeEventListener(OPEN_HELP, onOpen)
+  }, [])
   return (
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setFocus(undefined)
+          setOpen(true)
+        }}
         className={`fixed right-4 z-40 inline-flex min-h-[52px] items-center gap-2 rounded-full bg-royal pl-3.5 pr-5 text-base font-bold text-white shadow-[0_8px_20px_rgba(63,30,102,0.35)] transition-[bottom] hover:bg-royal-dark focus:outline-none focus-visible:ring-4 focus-visible:ring-royal/40 motion-reduce:transition-none ${
           toastShowing
             ? 'bottom-[calc(6rem+env(safe-area-inset-bottom,0px))]'
@@ -300,7 +324,7 @@ export function HelpButton({ page, tripId }: { page: HelpPage; tripId?: string }
       </button>
       {open && (
         <Dialog title="Help" onClose={() => setOpen(false)}>
-          <HelpPanel page={page} tripId={tripId} />
+          <HelpPanel page={page} tripId={tripId} focus={focus} />
         </Dialog>
       )}
     </>

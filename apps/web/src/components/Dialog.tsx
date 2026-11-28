@@ -1,6 +1,9 @@
 import { X } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 
+// The dialogs open now, oldest first: only the newest answers Escape and Tab.
+const openDialogs: object[] = []
+
 /**
  * A focused task over a dimmed page (CLAUDE.md "Design rules"): closes on Escape, the close button or a click
  * outside, keeps focus inside, and gives focus back to what opened it. Full height on a phone.
@@ -34,7 +37,11 @@ export function Dialog({
       focusables().find((el) => el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') ??
       focusables()[0]
     )?.focus()
+    const me = {}
+    openDialogs.push(me)
     const onKey = (e: KeyboardEvent) => {
+      // A dialog opened over another (Help over a section) answers alone.
+      if (openDialogs[openDialogs.length - 1] !== me) return
       if (e.key === 'Escape') close.current()
       if (e.key !== 'Tab') return
       const list = focusables()
@@ -57,6 +64,7 @@ export function Dialog({
     const overflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => {
+      openDialogs.splice(openDialogs.indexOf(me), 1)
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = overflow
       // What opened it may be gone (an action row that was done): then nothing is focused, rather than the page top.

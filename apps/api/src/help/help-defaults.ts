@@ -154,9 +154,17 @@ A trip can have 50 photos in all, and that includes the photos in your sections.
     key: 'trip-text-formatting',
     topic: 'tripPage',
     question: 'Can I add bullets, bold or links to my trip text?',
-    answer: `Yes, in "About the trip", in your sections and in announcements. Start a line with a dash and a space (- ) for a bullet, or a number and a period (1. ) for a numbered list. Put two stars around words for bold (**like this**), one star for italic (*like this*), and write a link as [the words to tap](https://example.com).
+    answer: `Yes, in "About the trip", in your sections and in announcements. Type it like this:
 
-Your line breaks stay as you typed them, so a list of lines that start with emoji looks the same as before. Tap "See examples" under the box for each kind side by side, or Preview to see your trip the way guests will. Announcement emails show the same bullets, bold and links.`,
+- Your room   →  a bullet (a dash, then a space)
+1. Pay your deposit   →  a numbered list
+**2 PM Friday**   →  bold
+*Optional*   →  italic
+[the menu](https://example.com)   →  "the menu" as a link to that address
+
+Leave an empty line to start a new paragraph. Every other line break stays as you typed it, so lines that start with emoji look the same as before.
+
+Nothing else is formatting: # and other symbols show as typed. Links work for web, email and phone addresses and open in a new tab. Tap Preview to see your trip the way guests will. Announcement emails show the same bullets, bold and links.`,
     pages: ['editor:basics', 'editor:signups', 'control'],
   },
   {
