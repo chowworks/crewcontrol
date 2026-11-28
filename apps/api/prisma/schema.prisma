@@ -81,6 +81,7 @@ model Trip {
   guests              Guest[]
   members             TripMember[]
   invites             TripInvite[]
+  gifts               GuestInvite[]
   rooms               Room[]
   log                 TripLog[]
   agreements          AgreementSignature[]
@@ -175,6 +176,7 @@ model Guest {
   announcementsFor      AnnouncementRecipient[]
   announcementReplies   AnnouncementReply[]
   changeRequests        TripChangeRequest[]
+  giftsClaimed          GuestInvite[]
 
   @@unique([tripId, userId])
   @@unique([id, tripId])
@@ -457,6 +459,32 @@ model TripInvite {
 
   @@unique([tripId, email])
   @@index([email])
+}
+
+// A spot given as a gift (issue #124, migration 20261128020000_gifts): a private link, used once, that holds a spot
+// until it's claimed or cancelled. Claiming it (claim_gift) accepts the guest and covers their price with a 'gift' on
+// their balance. Members give and cancel them; the link's secret opens one through gift_by_token.
+model GuestInvite {
+  id                String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  tripId            String
+  token             String    @unique
+  name              String
+  note              String    @default("")
+  occasion          String    @default("just_because") // 'birthday' | 'celebration' | 'just_because'
+  surprise          Boolean   @default(true)
+  gift              Boolean   @default(true)
+  email             String? // lowercased
+  giverName         String
+  createdByUserId   String
+  createdAt         DateTime  @default(now())
+  guestId           String?
+  claimedAt         DateTime?
+  cancelledAt       DateTime?
+  cancelledByUserId String?
+  trip              Trip      @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  guest             Guest?    @relation(fields: [guestId], references: [id], onDelete: SetNull)
+
+  @@index([tripId])
 }
 
 model AccessLog {

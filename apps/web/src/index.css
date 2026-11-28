@@ -22,3 +22,57 @@
     @apply text-left;
   }
 }
+
+/* A gifted spot's unwrap (components/GiftArt.tsx, pages/GiftPage.tsx, issue #124): the lid pops off, the card rises in,
+   confetti falls and balloons bob. None of it moves for anyone who asked for less motion. */
+@layer utilities {
+  .gift-lid-off {
+    animation: gift-lid-off 0.6s ease-in forwards;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .gift-reveal {
+    animation: gift-reveal 0.5s ease-out both;
+  }
+  .gift-confetti {
+    animation: gift-confetti 2.4s ease-in both;
+  }
+  .gift-float {
+    animation: gift-float 4s ease-in-out infinite alternate;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .gift-lid-off,
+    .gift-reveal,
+    .gift-confetti,
+    .gift-float {
+      animation: none;
+    }
+  }
+}
+
+@keyframes gift-lid-off {
+  to {
+    transform: translate(40px, -120px) rotate(35deg);
+    opacity: 0;
+  }
+}
+@keyframes gift-reveal {
+  from {
+    transform: translateY(24px) scale(0.96);
+    opacity: 0;
+  }
+}
+@keyframes gift-confetti {
+  from {
+    translate: 0 -120px;
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+}
+@keyframes gift-float {
+  to {
+    translate: 0 -12px;
+  }
+}

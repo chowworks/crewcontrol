@@ -1,8 +1,22 @@
-import { Body, Controller, Get, Headers, Ip, Param, Post, UseGuards } from '@nestjs/common'
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  Ip,
+  NotFoundException,
+  Param,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common'
 import type { Caller } from '../auth/caller'
 import { CurrentCaller, SignedInGuard } from '../auth/signed-in.guard'
 import { RateLimiter } from '../core/rate-limit'
 import { parseClaim, parseJoin, parsePaymentReport } from '../trips/trip-input'
+import { PrismaService } from '../prisma/prisma.service'
+import { TripsService } from '../trips/trips.service'
+import { publicGift } from './gift-link'
 import { JoinService } from './join.service'
 
 // The join page's endpoints: a signed-in guest's own place on a trip (/t/<slug>/join on the web app).
@@ -18,9 +32,14 @@ export class JoinController {
     'Too many tries. Wait a few minutes.'
   )
 
+  // From a gift link (issue #124), ?gift=<secret>: the agreements are worded for the gift, when the caller can claim it.
   @Get(':slug')
-  view(@Param('slug') slug: string, @CurrentCaller() caller: Caller) {
-    return this.join.view(slug, caller)
+  view(
+    @Param('slug') slug: string,
+    @Query('gift') gift: string | undefined,
+    @CurrentCaller() caller: Caller
+  ) {
+    return this.join.view(slug, caller, typeof gift === 'string' ? gift : undefined)
   }
 
   @Post(':slug')
@@ -67,5 +86,29 @@ export class MeController {
   @Get('actions')
   actions(@CurrentCaller() caller: Caller) {
     return this.join.myActions(caller)
+  }
+}
+
+// A gift link opened before signing in (issue #124): who it's for and from, the note, and the trip. Found only by its
+// secret; tries are limited so nobody can guess one.
+@Controller('public/gifts')
+export class PublicGiftsController {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly trips: TripsService
+  ) {}
+
+  private readonly limit = new RateLimiter(
+    60,
+    10 * 60 * 1000,
+    'Too many tries. Wait a few minutes.'
+  )
+
+  @Get(':token')
+  async get(@Param('token') token: string, @Ip() ip: string) {
+    this.limit.hit(ip ?? '')
+    const gift = await publicGift(this.prisma, this.trips, token)
+    if (!gift) throw new NotFoundException('Gift not found')
+    return gift
   }
 }

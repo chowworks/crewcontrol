@@ -63,6 +63,7 @@ describe('nothingDue', () => {
       paidCents: 0,
       pendingCents: 0,
       adjustmentCents: 0,
+      giftCents: 0,
       balanceCents: 50000,
       ...more,
     }) as GuestTerms

@@ -26,6 +26,7 @@ const PUBLIC_CALL_SITES = [
   'interest/interest.service.ts', // "I'm interested" finds the published save the date by its link
   'contact/early-access.controller.ts', // the limited preview page's early access form, which needs no sign-in
   'join/join.service.ts', // the join page reads the published trip it shows a signed-in guest
+  'join/gift-link.ts', // a gift link opened by its secret (issue #124), and the published trip it opens onto
   'trips/trips.controller.ts', // the guest trip page and the homepage's sample trips
 ]
 

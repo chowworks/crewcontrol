@@ -33,6 +33,9 @@ export const APP_ROLE_FUNCTIONS: readonly string[] = [
   'trip_is_published(text)',
   // A traveler someone else signed up finding, and taking over, their own row when they sign in with that email.
   'claim_managed_guest(text,text[],boolean)',
+  // A gift link opened by its secret (issue #124), and the guest who signed through it claiming it.
+  'gift_by_token(text)',
+  'claim_gift(text,text)',
   // The Admin toolbox's going and interested counts (admin only, counts only).
   'admin_trip_counts()',
   // A line in the access log each time the admin opens a trip from the Admin toolbox.

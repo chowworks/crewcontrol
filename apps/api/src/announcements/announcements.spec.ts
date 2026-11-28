@@ -12,6 +12,7 @@ const terms = (paidCents: number): GuestTerms =>
     paidCents,
     pendingCents: 0,
     adjustmentCents: 0,
+    giftCents: 0,
     balanceCents: 1200 - paidCents,
     schedule: [],
   }) as unknown as GuestTerms

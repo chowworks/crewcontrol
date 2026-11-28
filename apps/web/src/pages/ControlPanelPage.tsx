@@ -2,6 +2,7 @@ import type {
   BalanceAdjustmentInput,
   DismissReceiptReason,
   ForwardedReceiptItem,
+  GiftInput,
   Guest,
   GuestUpdate,
   MatchReceiptInput,
@@ -10,6 +11,7 @@ import type {
   PaymentDecision,
   PaymentLog,
   SignedAgreement,
+  TripGift,
   TripRoom,
 } from '@cc/types'
 import { ArrowLeft, Lightbulb, Pencil, Users } from 'lucide-react'
@@ -315,6 +317,21 @@ export function ControlPanelPage() {
     if (saved) toast({ text: 'You gave up your spot.' })
     return saved
   }
+  // Gifting a spot (issue #124): a private link that holds one, cancelling it, and covering someone already on the trip.
+  // Its dialog says it's wrapped, in place of the form (no toast, which would cover Copy link on a phone).
+  function giveGift(input: GiftInput) {
+    return saveTrip(() => api.giveGift(id, input))
+  }
+  async function cancelGift(gift: TripGift) {
+    const saved = await save(() => api.cancelGift(id, gift.id))
+    if (saved) toast({ text: `${gift.name}’s gift is cancelled. Its spot is open again.` })
+    return saved
+  }
+  async function giftGuest(guest: Guest) {
+    const saved = await save(() => api.giftGuest(id, guest.id))
+    if (saved) toast({ text: `${guest.firstName}’s spot is covered. We emailed them.` })
+    return saved
+  }
   const handlers = {
     onRoomPrice: settleRoomPrice,
     onUpdate: updateGuest,
@@ -323,6 +340,7 @@ export function ControlPanelPage() {
     onAdjust: addAdjustment,
     onRemoveAdjustment: removeAdjustment,
     onForgetSender: forgetSender,
+    ...(admin ? {} : { onGiftGuest: giftGuest }),
   }
   const receiptHandlers = { onMatchReceipt: matchReceipt, onDismissReceipt: dismissReceipt }
   // Guests' questions (issue #13): the organizer's to answer, so not on the admin's read-only view.
@@ -442,7 +460,14 @@ export function ControlPanelPage() {
           rooms={rooms}
           {...handlers}
           error={guestError}
-          {...(admin ? {} : { onGoing: goingToo, onNotGoing: notGoing })}
+          {...(admin
+            ? {}
+            : {
+                onGoing: goingToo,
+                onNotGoing: notGoing,
+                onGiveGift: giveGift,
+                onCancelGift: cancelGift,
+              })}
         />
         {changes.card}
         {interest.card}

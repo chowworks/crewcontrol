@@ -1,8 +1,10 @@
 // A guest's Details dialog in Trip Control (owner's choice, 2026-10-26, "option B"): contact info in a purple panel,
 // what's paid on one line, then two tabs, Payments and Trip Status & Room.
 import type { Guest, Payment, TripRoom } from '@cc/types'
+import { Gift } from 'lucide-react'
 import { useState } from 'react'
 import { useAdminView } from '@/components/AdminView'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Dialog } from '@/components/Dialog'
 import { money } from '@/lib/format'
 import { shown, totalDueCents } from '@/lib/payments'
@@ -30,6 +32,7 @@ function useParts(props: DetailsProps) {
     onLogOpen,
     onAdjustOpen,
     onRemoveAdjustment,
+    onGiftGuest,
     onClose,
   } = props
   const admin = useAdminView()
@@ -63,6 +66,34 @@ function useParts(props: DetailsProps) {
       >
         Add a credit or charge
       </button>
+    ) : null
+  // "Gift this spot" (issue #124): an organizer covers what a guest who signed has left to pay, in their own name.
+  const [gifting, setGifting] = useState(false)
+  const left = g.terms ? totalDueCents(g.terms) - g.terms.paidCents - g.terms.pendingCents : 0
+  const giftButton =
+    !admin && onGiftGuest && g.status !== 'declined' && !g.organizer && g.terms && left > 0 ? (
+      <button type="button" onClick={() => setGifting(true)} className={outlined}>
+        <Gift className="mr-2 h-5 w-5" aria-hidden="true" />
+        Gift this spot
+      </button>
+    ) : null
+  const giftConfirm =
+    gifting && onGiftGuest ? (
+      <ConfirmDialog
+        title={`Gift ${g.firstName}’s spot?`}
+        confirmLabel="Gift this spot"
+        onConfirm={() => {
+          setGifting(false)
+          void onGiftGuest(g)
+        }}
+        onCancel={() => setGifting(false)}
+      >
+        <p>
+          You cover the {money(left)} {g.firstName} has left to pay, as a gift from you. It counts
+          as money you put in. What they paid already stays paid.
+        </p>
+        <p className="mt-2">We email {g.firstName} that their spot is covered.</p>
+      </ConfirmDialog>
     ) : null
   // One transaction history (owner's call, 2026-10-29): payments, credits and charges together, oldest first.
   const lines = [
@@ -167,7 +198,7 @@ function useParts(props: DetailsProps) {
       )}
     </div>
   )
-  return { logButton, adjustButton, list, room, records }
+  return { logButton, adjustButton, giftButton, giftConfirm, list, room, records }
 }
 
 /**
@@ -212,12 +243,15 @@ function PaidBar({
           Organizer, no agreement: what they owe is the charges added for their share.
         </p>
       ) : (
-        terms.adjustmentCents !== 0 && (
+        (terms.adjustmentCents !== 0 || terms.giftCents > 0) && (
           <p className="mt-1 text-sm text-muted">
-            Signed price {money(terms.priceCents)},{' '}
+            Signed price {money(terms.priceCents)}
             {terms.adjustmentCents < 0
-              ? `less ${money(-terms.adjustmentCents)} in credits.`
-              : `plus ${money(terms.adjustmentCents)} in charges.`}
+              ? `, less ${money(-terms.adjustmentCents)} in credits`
+              : terms.adjustmentCents > 0
+                ? `, plus ${money(terms.adjustmentCents)} in charges`
+                : ''}
+            {terms.giftCents > 0 && `, less ${money(terms.giftCents)} given as a gift`}.
           </p>
         )
       )}
@@ -227,7 +261,7 @@ function PaidBar({
 
 export function GuestDetails(props: DetailsProps) {
   const { g, trip, full, onUpdate, onClose, onManageOpen, onForgetSender, error } = props
-  const { logButton, adjustButton, list, room, records } = useParts(props)
+  const { logButton, adjustButton, giftButton, giftConfirm, list, room, records } = useParts(props)
   const admin = useAdminView()
   const [tab, setTab] = useState<'payments' | 'spot'>('payments')
   // Addresses an organizer said are this guest's when matching a receipt from them (issue #12).
@@ -298,12 +332,14 @@ export function GuestDetails(props: DetailsProps) {
         {tab === 'payments' && (
           <>
             {list}
-            {(logButton || adjustButton) && (
+            {(logButton || adjustButton || giftButton) && (
               <div className="flex flex-wrap gap-2">
                 {logButton}
                 {adjustButton}
+                {giftButton}
               </div>
             )}
+            {giftConfirm}
           </>
         )}
         {tab === 'spot' && (

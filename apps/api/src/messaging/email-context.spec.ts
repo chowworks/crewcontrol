@@ -42,6 +42,7 @@ const me = (over: Partial<MyGuest>): MyGuest =>
       paidCents: 10000,
       pendingCents: 0,
       adjustmentCents: 0,
+      giftCents: 0,
       balanceCents: 110000,
       schedule: [],
     },

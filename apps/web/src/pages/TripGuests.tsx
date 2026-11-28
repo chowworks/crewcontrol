@@ -5,11 +5,13 @@ import {
   confirmedCents,
   guestActions,
   roomsPricedApart,
+  spotsTaken,
   totalDueCents,
   waitlistSpotOpen,
   type BalanceAdjustmentInput,
   type DismissReceiptReason,
   type ForwardedReceiptItem,
+  type GiftInput,
   type Guest,
   type GuestEvent,
   type GuestUpdate,
@@ -18,6 +20,7 @@ import {
   type Payment,
   type PaymentDecision,
   type PaymentLog,
+  type TripGift,
   type TripRoom,
 } from '@cc/types'
 import {
@@ -43,6 +46,7 @@ import { AdjustBalance } from './AdjustBalance'
 import { NotReceivedReason, SignedCopy, UndoConfirm } from './ControlPanelPage'
 import { ReceiptActionRow, ReceiptProofButton } from './ForwardedReceipts'
 import { GuestDetails } from './GuestDetails'
+import { GiftButton, GiftRows, canGift, giftFrom } from './TripGifts'
 import {
   GoingButton,
   NotGoingButton,
@@ -107,13 +111,18 @@ interface Props {
   /** The organizer looking taking a spot on their own trip, and giving it back (issue #53); not for admins. */
   onGoing?: (input: OrganizerGoingInput) => Promise<boolean>
   onNotGoing?: () => Promise<boolean>
+  /** Gifting a spot (issue #124): a private link that holds one, and cancelling it; not for admins. */
+  onGiveGift?: (input: GiftInput) => Promise<OrganizerTrip | null>
+  onCancelGift?: (gift: TripGift) => Promise<boolean>
+  /** "Gift this spot" for someone already on the trip: covers what they have left to pay. */
+  onGiftGuest?: (guest: Guest) => Promise<boolean>
 }
 
-/** The line in order, and whether every spot is taken. */
+/** The line in order, and whether every spot is taken (gift links not yet claimed hold one each, issue #124). */
 function lineOf(trip: OrganizerTrip) {
   const line = signupOrder(trip.guests)
   const accepted = line.filter((x) => x.status === 'approved').length
-  return { line, accepted, full: trip.maxGuests !== null && accepted >= trip.maxGuests }
+  return { line, accepted, full: trip.maxGuests !== null && spotsTaken(trip) >= trip.maxGuests }
 }
 
 /** "Zelle · (555) 010-0177" → "Zelle": the handle is the organizer's own, so the action line leaves it out. */
@@ -128,6 +137,8 @@ function standing(g: Guest, trip: OrganizerTrip, full: boolean): string {
     return g.refundSentAt ? `Turned down · refunded ${day(g.refundSentAt)}` : 'Turned down'
   if (g.status === 'approved') {
     if (g.organizer) return 'Going'
+    if (g.terms && g.terms.giftCents > 0 && g.terms.balanceCents <= 0)
+      return 'Accepted · nothing to pay'
     if (g.spotPaidAt) return `Accepted · paid ${day(g.spotPaidAt)}`
     if (reported) return `Accepted · says they paid ${shortDate(reported.sentOn)}`
     if (paid) return `Accepted · ${money(paid)} paid so far`
@@ -245,15 +256,23 @@ function GuestRow({
               Organizer
             </span>
           )}
+          {giftFrom(g) && (
+            <span className="rounded-full bg-royal-pale px-2.5 py-0.5 text-xs font-semibold text-royal">
+              {giftFrom(g)}
+            </span>
+          )}
         </div>
         <div className="text-sm text-muted">
           {standing(g, trip, full)} · joined {day(g.createdAt)}
           {g.managedBy && ` · handled by ${g.managedBy.name}`}
         </div>
         {/* An organizer going owes nothing until a charge for their share is added. */}
-        {g.terms && g.status !== 'declined' && (!g.organizer || totalDueCents(g.terms) > 0) && (
-          <Paid terms={g.terms} />
-        )}
+        {/* Nor does a guest whose spot was a gift (issue #124). */}
+        {g.terms &&
+          g.status !== 'declined' &&
+          (!(g.organizer || g.terms.giftCents > 0) || totalDueCents(g.terms) > 0) && (
+            <Paid terms={g.terms} />
+          )}
       </div>
       <div className="ml-auto flex gap-2">
         {onNotGoing && <NotGoingButton onNotGoing={onNotGoing} />}
@@ -1171,10 +1190,12 @@ export function eventText(e: GuestEvent): string {
       return `Contact details changed: ${e.fields.join(', ')}`
     case 'credit_added':
     case 'charge_added':
+    case 'gift_added':
     case 'credit_removed':
-    case 'charge_removed': {
+    case 'charge_removed':
+    case 'gift_removed': {
       const [kind, step] = e.kind.split('_')
-      const word = kind === 'credit' ? 'Credit' : 'Charge'
+      const word = kind === 'credit' ? 'Credit' : kind === 'gift' ? 'Gift' : 'Charge'
       return `${word} of${amount} ${step}${e.reason ? `: ${e.reason}` : ''}`
     }
   }
@@ -1220,6 +1241,7 @@ function GuestHistory({
     k.startsWith('payment') ||
     k.startsWith('credit') ||
     k.startsWith('charge') ||
+    k.startsWith('gift') ||
     k === 'said_paid' ||
     k === 'accepted' ||
     k === 'turned_down' ||
@@ -1511,6 +1533,8 @@ export function GuestsCard(props: Props) {
   const waiting = waitlist(trip.guests).length
   const line = all.filter((x) => !(x.status === 'interested' && x.waitlistedAt && !x.offeredAt))
   const max = trip.maxGuests
+  const taken = spotsTaken(trip)
+  const held = taken - accepted
   // The organizer looking is going already (issue #53): as an organizer, or accepted as a guest.
   const mine = trip.guests.find((g) => g.id === trip.myGuestId)
   const going = mine?.status === 'approved'
@@ -1526,17 +1550,26 @@ export function GuestsCard(props: Props) {
           : trip.joinMode === 'pay_first'
             ? 'Accept each guest once they’ve signed and their payment arrived.'
             : 'Accept each guest once they’ve signed. Then they see how to pay you.'}{' '}
-        {max ? `${accepted} of ${max} spots taken.` : `${accepted} accepted. No limit set.`}
+        {max ? `${taken} of ${max} spots taken.` : `${accepted} accepted. No limit set.`}
+        {held > 0 && ` ${held} held by ${held === 1 ? 'a gift' : 'gifts'}.`}
       </p>
-      {props.onGoing && !going && (
-        <GoingButton
-          spotsLeft={max ? max - accepted : null}
-          rooms={roomsToPick(props.rooms, trip)}
-          byRoom={trip.options.costSplit === 'room'}
-          priced={roomsPricedApart(props.rooms, trip.costPerPersonCents)}
-          onGoing={props.onGoing}
-        />
+      {((props.onGoing && !going) || (props.onGiveGift && canGift(trip))) && (
+        <div className="flex flex-wrap gap-2">
+          {props.onGoing && !going && (
+            <GoingButton
+              spotsLeft={max ? max - taken : null}
+              rooms={roomsToPick(props.rooms, trip)}
+              byRoom={trip.options.costSplit === 'room'}
+              priced={roomsPricedApart(props.rooms, trip.costPerPersonCents)}
+              onGoing={props.onGoing}
+            />
+          )}
+          {props.onGiveGift && canGift(trip) && (
+            <GiftButton trip={trip} onGive={props.onGiveGift} error={props.error} />
+          )}
+        </div>
       )}
+      {props.onCancelGift && <GiftRows trip={trip} onCancel={props.onCancelGift} />}
       {waiting > 0 && (
         <button
           type="button"

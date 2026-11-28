@@ -17,7 +17,7 @@ import { AGREEMENT_SIGNER, AGREEMENT_TRAVELER, paymentPlan } from '../trips/trip
  * the wording only with a new TEMPLATE_VERSION, and only after a lawyer has reviewed it: this version has not been reviewed. A guest's signature keeps the text exactly as they saw it, so changing the
  * template never changes what anyone already signed.
  */
-export const TEMPLATE_VERSION = '2026-11-01'
+export const TEMPLATE_VERSION = '2026-11-28'
 
 /** The trip facts the agreement quotes. A trip row and the public trip both have them. */
 export interface AgreementFacts {
@@ -37,6 +37,8 @@ export interface AgreementFacts {
   paymentPlan: PlannedPayment[]
   joinMode: string
   refundPolicy: string
+  /** The organizer giving this spot as a gift (issue #124), by first name; the agreement then says so. */
+  giftFrom?: string | null
 }
 
 /** 120000 → "$1,200"; 120050 → "$1,200.50" (as the web app's money()). */
@@ -196,7 +198,19 @@ interface Fill {
   price: string
   spot: string
   refunds: string
+  /** Who gives the spot as a gift (issue #124), by first name; null when the guest pays for it. */
+  gift: string | null
 }
+
+/** Section 2 when the spot is a gift (issue #124): the giver covers the price, so the guest owes nothing toward it. */
+const giftPriceTerms = (price: string, giver: string, { o, O, v }: Who) =>
+  `${price}. ${giver} is giving you this spot as a gift and covers this price for you, so you owe nothing toward ` +
+  `it. ${O} can't raise your price after you sign. If you later choose something that costs extra and ${o} ` +
+  `${v('adds', 'add')} it to your balance, that part is yours to pay, the way ${o} ${v('tells', 'tell')} you.`
+
+/** Section 3 when the spot is a gift: the gift held it, so signing takes it. */
+const giftSpotTerms = (giver: string) =>
+  `${giver}'s gift holds your spot for you: you're accepted as soon as you sign.`
 
 /** The opening's words when someone signs for a traveler they look after (fillAgreementNames fills the names in). */
 const ON_BEHALF =
@@ -227,12 +241,13 @@ function sections(f: Fill): { heading: string; body: string }[] {
     },
     {
       heading: '2. Your price',
-      body:
-        `${f.price}. You pay ${o} directly, the way ${poss} payment instructions say. ${O} can't raise your price ` +
-        `after you sign. Travel HQ keeps a record of the payments you and ${o} report; when ${o} ` +
-        `${v('confirms', 'confirm')} a payment there, that is ${poss} receipt, not Travel HQ's.`,
+      body: f.gift
+        ? giftPriceTerms(f.price, f.gift, f.w)
+        : `${f.price}. You pay ${o} directly, the way ${poss} payment instructions say. ${O} can't raise your price ` +
+          `after you sign. Travel HQ keeps a record of the payments you and ${o} report; when ${o} ` +
+          `${v('confirms', 'confirm')} a payment there, that is ${poss} receipt, not Travel HQ's.`,
     },
-    { heading: '3. Your spot', body: f.spot },
+    { heading: '3. Your spot', body: f.gift ? giftSpotTerms(f.gift) : f.spot },
     { heading: `4. ${poss.charAt(0).toUpperCase() + poss.slice(1)} refund terms`, body: f.refunds },
     {
       heading: '5. If the trip changes or is cancelled',
@@ -269,6 +284,7 @@ export function agreementText(trip: AgreementFacts, onBehalf = false): string {
     price: `${money(trip.costPerPersonCents)} per person, ${plan}`,
     spot: spotTerms(w, trip.joinMode as JoinMode),
     refunds: refundTerms(w, trip.joinMode, trip.refundPolicy, first),
+    gift: trip.giftFrom?.trim() || null,
   }
   return [
     `Trip agreement between you and ${w.short}`,
@@ -320,6 +336,7 @@ export function agreementTemplate(): { heading: string; body: string }[] {
     onBehalf: '',
     trip: '[trip name], [destination], from [start date] to [end date]',
     price: '[price] per person, paid as your payment plan says',
+    gift: null,
     spot:
       'It depends on how your trip lets guests in:\n' +
       versions(
@@ -344,6 +361,11 @@ export function agreementTemplate(): { heading: string; body: string }[] {
   })
   const signer = (text: string) =>
     text.replaceAll(AGREEMENT_SIGNER, '[signer]').replaceAll(AGREEMENT_TRAVELER, '[traveler]')
+  const giver = '[organizer giving the gift]'
+  const gifted: Record<string, string> = {
+    '2. Your price': giftPriceTerms('[price] per person', giver, o),
+    '3. Your spot': giftSpotTerms(giver),
+  }
   return [
     {
       ...opening,
@@ -351,7 +373,14 @@ export function agreementTemplate(): { heading: string; body: string }[] {
         `${opening.body}\nWhen someone signs for a traveler they look after, it adds after its first sentence: ` +
         `"${signer(ON_BEHALF).trim()}"`,
     },
-    ...rest,
+    ...rest.map((s) =>
+      gifted[s.heading]
+        ? {
+            ...s,
+            body: `${s.body}\nWhen an organizer gives the spot as a gift, it reads: "${gifted[s.heading]}"`,
+          }
+        : s
+    ),
   ]
 }
 
@@ -421,9 +450,12 @@ export function termsOf(
   const sum = (status: Payment['status'], amount: (p: (typeof payments)[number]) => number) =>
     payments.filter((p) => p.status === status).reduce((n, p) => n + amount(p), 0)
   const paid = sum('confirmed', (p) => p.receivedPaymentAmount ?? 0)
-  const adjusted = adjustments
-    .filter((a) => !a.removedAt)
+  const counted = adjustments.filter((a) => !a.removedAt)
+  const adjusted = counted
+    .filter((a) => a.kind !== 'gift')
     .reduce((n, a) => n + (a.kind === 'charge' ? a.amountCents : -a.amountCents), 0)
+  // A gift covers part or all of the price (issue #124): off what's left to pay, but the giver's money, not a credit.
+  const gift = counted.filter((a) => a.kind === 'gift').reduce((n, a) => n + a.amountCents, 0)
   return {
     priceCents: sig.priceCents,
     installmentCount: sig.installmentCount,
@@ -431,11 +463,12 @@ export function termsOf(
     endDate: sig.endDate,
     refundTerms: sig.refundTerms,
     // A credit can leave less than the first installment to pay; then paying everything left holds the spot.
-    firstInstallmentCents: Math.min(first, sig.priceCents + adjusted),
+    firstInstallmentCents: Math.max(0, Math.min(first, sig.priceCents + adjusted - gift)),
     paidCents: paid,
     pendingCents: sum('reported', (p) => p.guestPaymentAmount),
     adjustmentCents: adjusted,
-    balanceCents: sig.priceCents + adjusted - paid,
+    giftCents: gift,
+    balanceCents: sig.priceCents + adjusted - gift - paid,
     schedule,
   }
 }
