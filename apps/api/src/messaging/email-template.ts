@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import Handlebars from 'handlebars'
+import { richTextEmailHtml } from './rich-text-email'
 
 /**
  * Emails Travel HQ sends, written by an admin as HTML with variables ({{trip.name}}, {{#each trip.keyDates}}…) and
@@ -632,7 +633,19 @@ export function render(
   // Every subject starts with "[Travel HQ] " (owner's decision, 2026-10-28), added here so no template can drop it.
   const filled = fill(template.subject, context, false).replace(/\s+/g, ' ').trim()
   const subject = filled.startsWith(SUBJECT_PREFIX) ? filled : `${SUBJECT_PREFIX}${filled}`
-  const body = fill(template.body, context)
+  // An announcement's text keeps its formatting (bold, lists, links) as HTML; everything the organizer typed is escaped.
+  const bodyContext = context.announcement
+    ? {
+        ...context,
+        announcement: {
+          ...context.announcement,
+          body: new Handlebars.SafeString(
+            richTextEmailHtml(context.announcement.body)
+          ) as unknown as string,
+        },
+      }
+    : context
+  const body = fill(template.body, bodyContext)
   const trip = context.trip && Handlebars.escapeExpression(context.trip.name)
   const organizer = context.trip && Handlebars.escapeExpression(context.trip.organizerName)
   const invite = context.invite && {

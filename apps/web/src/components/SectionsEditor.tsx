@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Dialog } from '@/components/Dialog'
 import { Lightbox } from '@/components/PhotoGallery'
+import { FormattingHint } from '@/components/RichText'
 import { PhotoList } from '@/components/PhotoList'
 import { field } from '@/components/EditorParts'
 import { api } from '@/lib/api'
@@ -288,6 +289,7 @@ function SectionDialog({
             placeholder="Write it the way you’d text the group."
             onChange={(e) => set({ body: e.target.value })}
           />
+          <FormattingHint />
         </label>
         <div className="flex flex-col gap-1.5">
           <span className="text-sm font-semibold">

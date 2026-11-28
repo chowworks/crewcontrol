@@ -166,6 +166,17 @@ A trip can have 50 photos in all, and that includes the photos in your sections.
     pages: ['editor:signups'],
   },
   {
+    key: 'trip-text-formatting',
+    topic: 'tripPage',
+    question: 'Can I add bullets, bold or links to my trip text?',
+    answer: `Yes, in "About the trip", in your sections and in announcements. Start a line with a dash and a space (- ) for a bullet, or a number and a period (1. ) for a numbered list. Put two stars around words for bold (**like this**), one star for italic (*like this*), and write a link as [the words to tap](https://example.com).
+
+Leave an empty line to start a new paragraph. Every other line break stays as you typed it, so lines that start with emoji look the same as before.
+
+Nothing else is formatting: # and other symbols show as typed. Links work for web, email and phone addresses and open in a new tab. Tap Preview to see your trip the way guests will. Announcement emails show the same bullets, bold and links.`,
+    pages: ['editor:basics', 'editor:signups', 'control'],
+  },
+  {
     key: 'guest-enters-payment',
     topic: 'payments',
     question: 'Can a guest enter a payment themselves?',

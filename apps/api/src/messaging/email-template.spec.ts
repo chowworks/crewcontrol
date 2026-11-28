@@ -300,6 +300,28 @@ describe('render', () => {
     expect(out.html).not.toContain('(555) 010-0199')
   })
 
+  it('shows an announcement’s bullets, bold and links in the email, with the rest of the text escaped', () => {
+    const k = emailKind('announcement')!
+    const sample = sampleFor(k, 'can_pay')
+    const out = render(k, {
+      ...sample,
+      announcement: {
+        from: 'Nia',
+        body: 'Bring:\n- **sunscreen**\n- a <b>hat</b>\n\nMenu: [here](https://example.com/menu) [bad](javascript:x)',
+      },
+    })
+    expect(out.html).toContain(
+      '<p style="margin:0;">Bring:</p><ul style="margin:4px 0 0;padding-left:24px;"><li><strong>sunscreen</strong></li><li>a &lt;b&gt;hat&lt;/b&gt;</li></ul>'
+    )
+    expect(out.html).toContain(
+      '<a href="https://example.com/menu" style="color:#5A2D91;font-weight:600;">here</a>'
+    )
+    expect(out.html).not.toContain('href="javascript')
+    expect(out.text).toContain('Bring:\n\n- sunscreen\n- a <b>hat</b>')
+    expect(out.text).toContain('Menu: here (https://example.com/menu) [bad](javascript:x)')
+    expect(out.subject).toBe('[Travel HQ] Nia posted an update for Aruba Crew Getaway 2028')
+  })
+
   it('gives the “Sign-ups are open” email a stop link, so stopping updates stops it too', () => {
     const k = emailKind('signups_open')!
     expect(render(k, sampleFor(k, 'can_pay')).html).toContain(

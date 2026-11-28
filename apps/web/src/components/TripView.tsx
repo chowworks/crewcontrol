@@ -14,6 +14,7 @@ import { Dialog } from './Dialog'
 import { PhotoGallery } from './PhotoGallery'
 import { SampleTripBadge } from './SampleTripBadge'
 import { TripSectionView } from './TripSectionView'
+import { RichText } from './RichText'
 
 const h2 = 'text-[26px] font-extrabold'
 
@@ -181,9 +182,7 @@ export function TripView({
           {trip.description && (
             <section className="flex flex-col gap-2.5">
               <h2 className={h2}>The trip</h2>
-              <p className="max-w-[62ch] whitespace-pre-line text-[17px] text-body">
-                {trip.description}
-              </p>
+              <RichText text={trip.description} className="max-w-[62ch] text-[17px] text-body" />
             </section>
           )}
 

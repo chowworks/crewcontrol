@@ -2,6 +2,7 @@ import { REPLY_MAX, type AnnouncementReplyView, type AnnouncementView } from '@c
 import { Trash2 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { ConfirmDialog } from './ConfirmDialog'
+import { RichText } from './RichText'
 
 // The posts and the replies under them (issue #12), as Trip Control and the join page both show them. Long lists
 // fold: the newest posts and the last replies show, with a button for the rest (owner's decision, 2026-10-29).
@@ -181,9 +182,7 @@ function Post({
           {p.authorName} · {postedAt(p.createdAt)}
         </span>
       </div>
-      <p className="whitespace-pre-wrap text-base leading-relaxed [overflow-wrap:anywhere]">
-        {p.body}
-      </p>
+      <RichText text={p.body} dark={t === DARK} className="text-base leading-relaxed" />
       {(meta || actions) && (
         <div className="flex flex-wrap items-center justify-between gap-2">
           {meta}

@@ -55,6 +55,7 @@ import { useToast } from '@/components/Toast'
 import { PaymentPlanCard, sharesProblem } from '@/components/PaymentPlanCard'
 import { RoomsEditor, roomProblem } from '@/components/RoomsEditor'
 import { SectionsEditor } from '@/components/SectionsEditor'
+import { FormattingHint } from '@/components/RichText'
 import { COST_SPLIT_LABELS, PricingStep } from '@/components/TripPricing'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { TripView } from '@/components/TripView'
@@ -631,6 +632,7 @@ export function EditTripPage() {
                       onChange={(e) => set('description', e.target.value)}
                       placeholder="What the trip is, in a few sentences."
                     />
+                    <FormattingHint />
                   </label>
                 </Card>
                 <Card title="Key dates">
