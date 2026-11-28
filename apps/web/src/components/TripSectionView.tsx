@@ -2,6 +2,7 @@ import type { TripSection } from '@cc/types'
 import { Lock } from 'lucide-react'
 import { useState } from 'react'
 import { Lightbox } from './PhotoGallery'
+import { RichText } from './RichText'
 
 /**
  * The photo grid by how many photos a section has (index), so it never ends on a gap: two across on a phone and up to
@@ -35,9 +36,7 @@ export function TripSectionView({ section }: { section: TripSection }) {
         </span>
       )}
       {section.body && (
-        <p className="max-w-[62ch] whitespace-pre-line break-words text-[17px] text-body">
-          {section.body}
-        </p>
+        <RichText text={section.body} className="max-w-[62ch] text-[17px] text-body" />
       )}
       {photos.length > 0 && (
         <div
