@@ -177,6 +177,10 @@ export function changeText(c: TripChange): string {
       return `removed a vendor cost: ${c.payee}, ${c.amount}`
     case 'interest_removed':
       return `took ${c.name} off the Interested list`
+    case 'guest_removed':
+      return c.giftReopened
+        ? `removed ${c.name} from the trip, and the gift they claimed is open again`
+        : `removed ${c.name} from the trip`
     case 'signups_opened':
       return c.emailed
         ? `launched sign-ups and emailed ${c.emailed} interested ${c.emailed === 1 ? 'person' : 'people'}`
