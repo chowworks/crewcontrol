@@ -1,4 +1,4 @@
-import { Fragment } from 'react'
+import { Fragment, useId, useState } from 'react'
 import { parseRichText, type Inline } from '@cc/types'
 
 /**
@@ -86,12 +86,60 @@ function Spans({ spans, dark }: { spans: Inline[]; dark: boolean }) {
   )
 }
 
-/** The one line under a box that takes formatting, saying how. */
+// Each kind of formatting: what the organizer types, drawn below it the way guests see it.
+const EXAMPLES: { what: string; typed: string }[] = [
+  { what: 'Bullets', typed: "What's included:\n- Your room\n- Saturday's dinner" },
+  { what: 'Numbered list', typed: '1. Pay your deposit\n2. Send your flight' },
+  { what: 'Bold', typed: 'Check-in is **2 PM Friday**' },
+  { what: 'Italic', typed: '*Optional:* the boat trip' },
+  { what: 'Link', typed: 'The menu is [on their site](https://example.com)' },
+  { what: 'New paragraph', typed: 'Leave an empty line.\n\nLike this.' },
+]
+
+/**
+ * The one line under a box that takes formatting, saying how, and "See examples", which unfolds every kind beside
+ * how guests see it. Nothing else is formatting, so outside guides (headings, pictures) would mislead.
+ */
 export function FormattingHint() {
+  const [open, setOpen] = useState(false)
+  const id = useId()
   return (
-    <span className="text-[13px] font-normal text-muted">
-      Start a line with - for a bullet or 1. for a numbered list. **bold**, *italic*, [link
-      text](https://…)
+    <span className="flex flex-col gap-2 text-[13px] font-normal text-muted">
+      <span>
+        Start a line with - for a bullet or 1. for a numbered list. **bold**, *italic*, [link
+        text](https://…).{' '}
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={(e) => {
+            e.preventDefault()
+            setOpen(!open)
+          }}
+          className="inline-flex min-h-[44px] items-center font-semibold text-royal underline underline-offset-2"
+        >
+          {open ? 'Hide examples' : 'See examples'}
+        </button>
+      </span>
+      {open && (
+        <span id={id} className="flex flex-col gap-3 rounded-xl bg-royal-pale px-4 py-3 text-ink">
+          {EXAMPLES.map((ex) => (
+            <span key={ex.what} className="grid gap-x-4 gap-y-1 sm:grid-cols-2">
+              <span className="font-semibold sm:col-span-2">{ex.what}</span>
+              <span className="flex flex-col">
+                <span className="text-muted">You type</span>
+                <code className="whitespace-pre-wrap break-words font-mono text-[13px]">
+                  {ex.typed}
+                </code>
+              </span>
+              <span className="flex flex-col">
+                <span className="text-muted">Guests see</span>
+                <RichText text={ex.typed} className="text-[15px] text-body" />
+              </span>
+            </span>
+          ))}
+        </span>
+      )}
     </span>
   )
 }
