@@ -69,4 +69,11 @@ describe('parseInline', () => {
       { kind: 'link', href: 'tel:+15555550100', children: [text('call')] },
     ])
   })
+
+  it('reads a line full of brackets quickly', () => {
+    const started = Date.now()
+    parseInline('['.repeat(20000) + '\\')
+    parseInline('[\\](' + '[!](!'.repeat(20000))
+    expect(Date.now() - started).toBeLessThan(500)
+  })
 })

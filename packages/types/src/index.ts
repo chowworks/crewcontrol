@@ -2327,9 +2327,10 @@ export function parseRichText(text: string): RichBlock[] {
 }
 
 // A link, then **bold**, then *italic*. Bold and italic need a character other than a space just inside each star,
-// so "5* hotel and 4* resort" stays as typed.
+// so "5* hotel and 4* resort" stays as typed. A link's words can't hold "[" and its address can't hold "(" or ")",
+// so a line full of brackets is read in one pass rather than rescanned from every "[".
 const INLINE =
-  /\[([^\]\n]+)\]\(([^)\s]+)\)|\*\*(?=\S)(.+?)(?<=\S)\*\*|\*(?=[^\s*])(.+?)(?<=[^\s*])\*/
+  /\[([^[\]\n]+)\]\(([^()\s]+)\)|\*\*(?=\S)(.+?)(?<=\S)\*\*|\*(?=[^\s*])(.+?)(?<=[^\s*])\*/
 
 /** Only web, email and phone links; anything else stays as the text it was typed as. */
 export function safeHref(href: string): string | null {
