@@ -230,6 +230,15 @@ Make the change yourself first, from the guest's Details (their room, a credit o
     pages: ['control'],
   },
   {
+    key: 'remove-guest',
+    topic: 'signups',
+    question: 'Can I remove someone who signed up by mistake?',
+    answer: `Yes, if no payment was ever recorded for them. Open their Details in Trip Control, go to Trip Status & Room, and tap "Remove from trip" at the bottom. They come off the trip completely: their sign-up, signed agreement and history are deleted, and they can sign up again later with the same account. If they claimed a gift, the gift opens again so its link works. We email them that they were removed. You can't undo it.
+
+Once a payment is recorded for someone (even one marked not received or refunded), tap Turn down instead. They stay on Trip Control as Turned down, so their payments stay on record.`,
+    pages: ['control'],
+  },
+  {
     key: 'vendor-reminders',
     topic: 'payments',
     question: 'Will Travel HQ remind me to pay the house, the resort or other vendors?',

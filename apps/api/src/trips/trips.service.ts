@@ -1128,6 +1128,42 @@ export class TripsService {
     return this.get(id, caller)
   }
 
+  /**
+   * Removing a guest added by mistake (issue #131; owner's decisions, 2026-11-28): only while no payment was ever
+   * recorded for them (said they sent, confirmed, not received or refunded), because removing them deletes their payment
+   * log too; otherwise the organizer turns them down. They go completely, with their signature (they were emailed a
+   * copy when they signed), history and room choice, so their account can join again. A gift they claimed is open
+   * again for its link, and they're emailed that they were removed. An organizer going on the trip gives the spot back
+   * with "Not going" instead.
+   */
+  async removeGuest(id: string, guestId: string, caller: Caller): Promise<OrganizerTrip> {
+    const trip = await this.get(id, caller)
+    const guest = trip.guests.find((g) => g.id === guestId)
+    if (!guest) throw new NotFoundException('Guest not found')
+    if (guest.organizer)
+      throw new BadRequestException(
+        `${guest.firstName} helps run this trip. They give their spot back with “Not going”.`
+      )
+    if (guest.payments.length > 0)
+      throw new BadRequestException(
+        `${guest.firstName} has payments recorded, so they can’t be removed. Turn them down instead.`
+      )
+    // Nobody may un-claim a gift as themselves (gift_only_cancelled, migration 20261128020000_gifts), so this is trusted
+    // work, once get() above found the caller among the trip's members. One step: the gift opens and the guest goes.
+    await runAsSystem(() =>
+      this.prisma.$transaction(async (tx) => {
+        await tx.guestInvite.updateMany({
+          where: { tripId: id, guestId },
+          data: { guestId: null, claimedAt: null },
+        })
+        await tx.guest.deleteMany({ where: { id: guestId, tripId: id } })
+      })
+    )
+    // Built from the trip as it was, since the guest is gone now.
+    await this.sendGuestEmail('guest_removed', trip, guestId)
+    return this.get(id, caller)
+  }
+
   /** An email to a guest about a step on their trip, built from Trip Control's data as their join page would show it. */
   private async sendGuestEmail(
     kind: string,
