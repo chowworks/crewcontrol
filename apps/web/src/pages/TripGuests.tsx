@@ -116,6 +116,8 @@ interface Props {
   onCancelGift?: (gift: TripGift) => Promise<boolean>
   /** "Gift this spot" for someone already on the trip: covers what they have left to pay. */
   onGiftGuest?: (guest: Guest) => Promise<boolean>
+  /** Takes a guest added by mistake off the trip completely (issue #131); not for admins. */
+  onRemoveGuest?: (guest: Guest) => Promise<boolean>
 }
 
 /** The line in order, and whether every spot is taken (gift links not yet claimed hold one each, issue #124). */

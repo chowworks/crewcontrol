@@ -90,7 +90,11 @@ function guest(id: string, extra: Record<string, unknown> = {}) {
 const paidGuest = (id: string, extra: Record<string, unknown> = {}, when = at) =>
   guest(id, { payments: [payment(`p-${id}`)], spotPaidAt: when, ...extra })
 
-function setup(trip: Record<string, unknown>, guests: ReturnType<typeof guest>[]) {
+function setup(
+  trip: Record<string, unknown>,
+  guests: ReturnType<typeof guest>[],
+  gifts: { guestId: string | null; claimedAt: Date | null }[] = []
+) {
   const writes: Record<string, unknown>[] = []
   const row = {
     id: 't1',
@@ -153,6 +157,11 @@ function setup(trip: Record<string, unknown>, guests: ReturnType<typeof guest>[]
         guests.push({ ...guest('new', { agreement: null }), ...data } as ReturnType<typeof guest>)
         return {}
       },
+      deleteMany: async ({ where }: { where: { id: string; tripId: string } }) => {
+        const i = guests.findIndex((g) => g.id === where.id && g.tripId === where.tripId)
+        if (i >= 0) guests.splice(i, 1)
+        return { count: i >= 0 ? 1 : 0 }
+      },
       delete: async ({ where }: { where: { id: string } }) => {
         guests.splice(
           guests.findIndex((g) => g.id === where.id),
@@ -192,6 +201,19 @@ function setup(trip: Record<string, unknown>, guests: ReturnType<typeof guest>[]
         const g = guests.find((x) => x.id === data.guestId)!
         g.payments.push({ ...payment(`p${g.payments.length}`), ...data } as PaymentRow)
         recount(g)
+        return {}
+      },
+    },
+    // Gifts claimed on the trip (issue #124): which guest claimed each.
+    guestInvite: {
+      updateMany: async ({
+        where,
+        data,
+      }: {
+        where: { tripId: string; guestId: string }
+        data: Record<string, unknown>
+      }) => {
+        for (const x of gifts) if (x.guestId === where.guestId) Object.assign(x, data)
         return {}
       },
     },
@@ -706,5 +728,42 @@ describe('an organizer going on their own trip (issue #53)', () => {
     await logged.service.notGoing('t1', caller)
     expect(logged.guests[0]).toMatchObject({ status: 'declined', roomId: null })
     await expect(logged.service.notGoing('t1', caller)).rejects.toThrow(BadRequestException)
+  })
+})
+
+// Removing a guest added by mistake (issue #131): only with no payment ever recorded, and they go completely.
+describe('removing a guest', () => {
+  it('removes a guest with no payments, opens a gift they claimed and emails them', async () => {
+    const gift = { guestId: 'oops', claimedAt: at }
+    const { service, guests, emails } = setup({}, [guest('oops'), guest('stays')], [gift])
+    const trip = await service.removeGuest('t1', 'oops', caller)
+    expect(guests.map((g) => g.id)).toEqual(['stays'])
+    expect(trip.guests.map((g) => g.id)).toEqual(['stays'])
+    expect(gift).toEqual({ guestId: null, claimedAt: null })
+    expect(emails.sendToGuest).toHaveBeenCalledWith(
+      'guest_removed',
+      expect.objectContaining({ me: expect.objectContaining({ id: 'oops' }) }),
+      expect.objectContaining({ email: 'oops@example.com' }),
+      expect.any(String)
+    )
+  })
+
+  it('refuses a guest with any payment recorded, even one not received or refunded', async () => {
+    for (const status of ['reported', 'confirmed', 'not_received', 'refunded']) {
+      const { service, guests, emails } = setup({}, [
+        guest('paid', { payments: [payment('p1', status)] }),
+      ])
+      await expect(service.removeGuest('t1', 'paid', caller)).rejects.toThrow(BadRequestException)
+      expect(guests).toHaveLength(1)
+      expect(emails.sendToGuest).not.toHaveBeenCalled()
+    }
+  })
+
+  it('refuses an organizer going on the trip, who uses Not going', async () => {
+    const { service, guests } = setup({}, [
+      guest('me', { userId: 'u1', status: 'approved', organizerGoingAt: at, agreement: null }),
+    ])
+    await expect(service.removeGuest('t1', 'me', caller)).rejects.toThrow(BadRequestException)
+    expect(guests).toHaveLength(1)
   })
 })

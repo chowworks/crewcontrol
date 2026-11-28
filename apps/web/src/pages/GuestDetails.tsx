@@ -260,7 +260,8 @@ function PaidBar({
 }
 
 export function GuestDetails(props: DetailsProps) {
-  const { g, trip, full, onUpdate, onClose, onManageOpen, onForgetSender, error } = props
+  const { g, trip, full, onUpdate, onClose, onManageOpen, onForgetSender, onRemoveGuest, error } =
+    props
   const { logButton, adjustButton, giftButton, giftConfirm, list, room, records } = useParts(props)
   const admin = useAdminView()
   const [tab, setTab] = useState<'payments' | 'spot'>('payments')
@@ -394,9 +395,71 @@ export function GuestDetails(props: DetailsProps) {
               </dl>
               {records}
             </section>
+            {/* Last on the tab: taking someone added by mistake off the trip (issue #131). An organizer going on the
+                trip gives their spot back with Not going instead. */}
+            {onRemoveGuest && !g.organizer && (
+              <section className="pt-4">
+                <h3 className="mb-1.5 text-sm font-semibold text-muted">Remove from trip</h3>
+                <RemoveGuest
+                  guest={g}
+                  gifted={trip.gifts.some((x) => x.guestId === g.id)}
+                  onRemove={onRemoveGuest}
+                />
+              </section>
+            )}
           </div>
         )}
       </div>
     </Dialog>
+  )
+}
+
+/**
+ * Removing a guest added by mistake (issue #131; owner's decisions, 2026-11-28) asks first, in a modal. Only while no
+ * payment was ever recorded for them, because their payment log goes with them; otherwise the line says to turn them
+ * down, before anyone presses anything.
+ */
+function RemoveGuest({
+  guest: g,
+  gifted,
+  onRemove,
+}: {
+  guest: Guest
+  /** They claimed a gift, which opens again for its link. */
+  gifted: boolean
+  onRemove: (guest: Guest) => Promise<boolean>
+}) {
+  const [asking, setAsking] = useState(false)
+  if (g.payments.length > 0)
+    return (
+      <p className="text-sm text-body">
+        {g.firstName} has payments recorded, so they can’t be removed. Turn them down instead.
+      </p>
+    )
+  return (
+    <>
+      <p className="mb-2 text-sm text-body">For a sign-up made by mistake or a test.</p>
+      <button type="button" onClick={() => setAsking(true)} className={outlined}>
+        Remove from trip
+      </button>
+      {asking && (
+        <ConfirmDialog
+          title={`Remove ${g.firstName} from the trip?`}
+          confirmLabel="Remove from trip"
+          onConfirm={() => {
+            setAsking(false)
+            void onRemove(g)
+          }}
+          onCancel={() => setAsking(false)}
+        >
+          <p>They come off the trip completely. You can’t undo this.</p>
+          <ul className="list-disc pl-5">
+            <li>Their sign-up, signed agreement and history are deleted.</li>
+            {gifted && <li>The gift they claimed opens again, so its link works.</li>}
+            <li>We email {g.firstName} that they were removed.</li>
+          </ul>
+        </ConfirmDialog>
+      )}
+    </>
   )
 }

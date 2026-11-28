@@ -154,6 +154,18 @@ ${plan('Your')}
 <p><a href="{{trip.pageLink}}" style="display:inline-block;background:#5A2D91;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px;">Open your trip page</a></p>`,
   },
   {
+    kind: 'guest_removed',
+    name: 'Removed from the trip',
+    when: 'To a guest the organizer removed from the trip, for a sign-up made by mistake (only when no payment was recorded).',
+    groups: ['trip', 'guest'],
+    subject: 'You’ve been removed from {{trip.name}}',
+    body: `<p>Hi {{guest.firstName}},</p>
+<p>{{trip.organizerName}} removed you from <strong>{{trip.name}}</strong>, {{trip.dates}}. You’re no longer signed up, and no spot is held for you.</p>
+<p>No payments were recorded for you, so there’s nothing to refund.</p>
+<p>If you think this was a mistake, reply to this email to sort it out with {{trip.organizerName}}.</p>
+<p><a href="{{trip.pageLink}}" style="display:inline-block;background:#5A2D91;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px;">Open the trip page</a></p>`,
+  },
+  {
     kind: 'signed_up_for',
     name: 'Signed someone else up',
     when: 'To someone who signs up a traveler they look after (a child, a friend), with their copy and, when they can pay now, how to pay.',

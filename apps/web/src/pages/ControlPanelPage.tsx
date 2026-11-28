@@ -334,6 +334,12 @@ export function ControlPanelPage() {
     if (saved) toast({ text: `${guest.firstName}’s spot is covered. We emailed them.` })
     return saved
   }
+  // A guest added by mistake, gone completely (issue #131). Their Details closes, since they're no longer on the trip.
+  async function removeGuest(guest: Guest) {
+    const saved = await save(() => api.removeGuest(id, guest.id))
+    if (saved) toast({ text: `${guest.firstName} was removed from the trip. We emailed them.` })
+    return saved
+  }
   const handlers = {
     onRoomPrice: settleRoomPrice,
     onUpdate: updateGuest,
@@ -342,7 +348,7 @@ export function ControlPanelPage() {
     onAdjust: addAdjustment,
     onRemoveAdjustment: removeAdjustment,
     onForgetSender: forgetSender,
-    ...(admin ? {} : { onGiftGuest: giftGuest }),
+    ...(admin ? {} : { onGiftGuest: giftGuest, onRemoveGuest: removeGuest }),
   }
   const receiptHandlers = { onMatchReceipt: matchReceipt, onDismissReceipt: dismissReceipt }
   // Guests' questions (issue #13): the organizer's to answer, so not on the admin's read-only view.

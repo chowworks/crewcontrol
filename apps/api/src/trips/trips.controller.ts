@@ -159,6 +159,16 @@ export class TripsController {
     return this.trips.updateGuest(id, guestId, parseGuestUpdate(body), caller)
   }
 
+  // A guest added by mistake, taken off the trip completely (issue #131): only when no money was ever recorded.
+  @Delete(':id/guests/:guestId')
+  removeGuest(
+    @Param('id') id: string,
+    @Param('guestId') guestId: string,
+    @CurrentCaller() caller: Caller
+  ) {
+    return this.trips.removeGuest(id, guestId, caller)
+  }
+
   // A reported payment: it arrived, it didn't, or undo that.
   @Patch(':id/payments/:paymentId')
   decidePayment(
