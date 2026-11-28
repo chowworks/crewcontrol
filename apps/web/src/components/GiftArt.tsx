@@ -38,11 +38,10 @@ export function GiftBox({ className = '', open = false }: { className?: string; 
 }
 
 const BALLOONS = [
-  { left: '6%', top: 30, color: 'bg-avatar-pink' },
-  { left: '16%', top: 90, color: 'bg-marigold' },
+  { left: '3%', top: 24, color: 'bg-avatar-pink' },
+  { left: '13%', top: 120, color: 'bg-marigold' },
   { left: '80%', top: 40, color: 'bg-avatar-lavender' },
-  { left: '90%', top: 110, color: 'bg-avatar-coral' },
-  { left: '72%', top: 150, color: 'bg-marigold' },
+  { left: '89%', top: 150, color: 'bg-avatar-coral' },
 ]
 
 /** Balloons floating at the sides, for a birthday. */
@@ -52,7 +51,7 @@ export function Balloons() {
       {BALLOONS.map((b, i) => (
         <span
           key={i}
-          className={`gift-float absolute h-14 w-11 rounded-full ${b.color} after:absolute after:left-1/2 after:top-14 after:h-16 after:w-px after:bg-white/60`}
+          className={`gift-float absolute h-14 w-11 rounded-[50%] ${b.color} after:absolute after:left-1/2 after:top-14 after:h-16 after:w-px after:bg-white/60`}
           style={{ left: b.left, top: b.top, animationDelay: `${i * 0.4}s` }}
         />
       ))}

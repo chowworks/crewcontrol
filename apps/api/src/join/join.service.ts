@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common'
 import { Prisma } from '@prisma/client'
@@ -457,14 +458,17 @@ export class JoinService {
       }
       throw err
     }
-    // The gift they came from: accepted, with its price covered. Taken by someone else in the meantime, they stay
-    // signed up as anyone else would be.
+    // The gift they came from: accepted, with its price covered. Taken by someone else in the meantime (or refused:
+    // the join is already saved, so it stands), they stay signed up as anyone else would be.
     const gifted =
       view.gift !== null &&
       input.gift !== undefined &&
       (
         await this.prisma.$queryRaw<{ ok: boolean }[]>`
-          SELECT "claim_gift"(${input.gift}, ${guestId}) AS ok`
+          SELECT "claim_gift"(${input.gift}, ${guestId}) AS ok`.catch((err: unknown) => {
+          new Logger(JoinService.name).error(`Gift not claimed on ${slug}: ${String(err)}`)
+          return []
+        })
       )[0]?.ok === true
     // The copy of record (the guest's join page keeps it too): a text (mocked) and the "joined" email, whose wording
     // the admin edits on the Emails page. Neither failing undoes the join.

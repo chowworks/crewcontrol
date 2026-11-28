@@ -940,6 +940,13 @@ function MyPlace({
   const paidCents = me.terms?.paidCents ?? 0
   const reported = me.payments.some((p) => p.status === 'reported')
   const sentAny = paidCents > 0 || reported
+  // A spot given as a gift with nothing left on it (issue #124): no payment steps at all.
+  const gift = me.adjustments.find((a) => a.kind === 'gift' && !a.removedAt)
+  const allGift =
+    me.status === 'approved' &&
+    gift !== undefined &&
+    me.terms !== null &&
+    totalDueCents(me.terms) <= 0
 
   const [title, line] =
     me.status === 'declined'
@@ -951,54 +958,56 @@ function MyPlace({
               ? `${o} didn’t take you on this trip and refunds everything you sent, in full.`
               : `${o} didn’t take you on this trip.`,
         ]
-      : me.status === 'approved'
-        ? // Once they're in, the card is about their payments (owner's decision, 2026-10-29); a line only when they act.
-          [
-            'Payment details',
-            // An organizer going on their own trip holds their spot already (issue #53).
-            trip.joinMode !== 'accept_first' || me.spotPaidAt || me.organizerTripId
-              ? ''
-              : reported
-                ? `Payment sent: ${o} will confirm it arrived.`
-                : `Now pay ${o} ${dueNow ? money(dueNow) : first}${firstDue} to hold your spot.`,
-          ]
-        : waiting
-          ? [
-              'You’re on the waitlist',
-              `${o} will text you if a spot opens. You pay nothing until then.`,
-            ]
-          : trip.joinMode === 'accept_first'
-            ? [
-                'Signed. Your copy is below',
-                `${o} accepts the crew next. Once you’re in, you’ll see how to pay.`,
-              ]
-            : me.refundSentAt
-              ? ['Payment refunded', `${o} sent your money back on ${day(me.refundSentAt)}.`]
-              : me.spotPaidAt
-                ? full
-                  ? [
-                      'The trip filled first',
-                      `${o} confirmed your payment and refunds you in full.`,
-                    ]
-                  : ['Payment confirmed', `${o} accepts the crew next. You’ll hear either way.`]
+      : allGift
+        ? ['Your spot is a gift', `${gift!.reason}. You have nothing to pay. See you there!`]
+        : me.status === 'approved'
+          ? // Once they're in, the card is about their payments (owner's decision, 2026-10-29); a line only when they act.
+            [
+              'Payment details',
+              // An organizer going on their own trip holds their spot already (issue #53).
+              trip.joinMode !== 'accept_first' || me.spotPaidAt || me.organizerTripId
+                ? ''
                 : reported
-                  ? ['Payment sent', `${o} will confirm it arrived.`]
-                  : paidCents > 0
+                  ? `Payment sent: ${o} will confirm it arrived.`
+                  : `Now pay ${o} ${dueNow ? money(dueNow) : first}${firstDue} to hold your spot.`,
+            ]
+          : waiting
+            ? [
+                'You’re on the waitlist',
+                `${o} will text you if a spot opens. You pay nothing until then.`,
+              ]
+            : trip.joinMode === 'accept_first'
+              ? [
+                  'Signed. Your copy is below',
+                  `${o} accepts the crew next. Once you’re in, you’ll see how to pay.`,
+                ]
+              : me.refundSentAt
+                ? ['Payment refunded', `${o} sent your money back on ${day(me.refundSentAt)}.`]
+                : me.spotPaidAt
+                  ? full
                     ? [
-                        'Part paid',
-                        `${o} confirmed ${money(paidCents)}. ${money(dueNow)} more saves your spot.`,
+                        'The trip filled first',
+                        `${o} confirmed your payment and refunds you in full.`,
                       ]
-                    : me.offeredAt
-                      ? ['A spot opened', `${o} offered you a spot. Pay ${first} to take it.`]
-                      : full
-                        ? [
-                            'The trip filled up',
-                            `Every spot is taken. ${o} will text you if one opens. Don’t send money until then.`,
-                          ]
-                        : [
-                            'Signed. Your copy is below',
-                            `Now pay ${o} ${first}${firstDue} to save your spot.`,
-                          ]
+                    : ['Payment confirmed', `${o} accepts the crew next. You’ll hear either way.`]
+                  : reported
+                    ? ['Payment sent', `${o} will confirm it arrived.`]
+                    : paidCents > 0
+                      ? [
+                          'Part paid',
+                          `${o} confirmed ${money(paidCents)}. ${money(dueNow)} more saves your spot.`,
+                        ]
+                      : me.offeredAt
+                        ? ['A spot opened', `${o} offered you a spot. Pay ${first} to take it.`]
+                        : full
+                          ? [
+                              'The trip filled up',
+                              `Every spot is taken. ${o} will text you if one opens. Don’t send money until then.`,
+                            ]
+                          : [
+                              'Signed. Your copy is below',
+                              `Now pay ${o} ${first}${firstDue} to save your spot.`,
+                            ]
 
   return (
     <div className="flex flex-col gap-4">
@@ -1008,7 +1017,7 @@ function MyPlace({
         </h2>
         {line && <p className="text-body">{line}</p>}
       </div>
-      {me.terms && me.status !== 'declined' && (
+      {me.terms && me.status !== 'declined' && !allGift && (
         <div className="flex flex-col gap-1.5">
           <PaidBar g={me} />
           <span className="text-sm text-body">
@@ -1022,7 +1031,7 @@ function MyPlace({
         </div>
       )}
 
-      {canPay && (me.paymentMethods.length > 0 || me.paymentInstructions) && (
+      {canPay && !allGift && (me.paymentMethods.length > 0 || me.paymentInstructions) && (
         <div className="rounded-xl bg-royal-pale px-4 py-3 text-ink">
           <p className="text-sm font-semibold">How to pay {o}</p>
           {me.paymentMethods.length > 0 && (
@@ -1057,7 +1066,7 @@ function MyPlace({
         </div>
       )}
       {/* Nothing left to pay: say so, rather than leave out "I've paid" with no word. */}
-      {canPay && left === 0 && me.terms && (
+      {canPay && left === 0 && me.terms && !allGift && (
         <p className="rounded-xl bg-royal-pale px-4 py-3 text-ink">{nothingDue([me.terms], o)}</p>
       )}
       {canPay && left > 0 && me.terms && (
@@ -1072,7 +1081,7 @@ function MyPlace({
       )}
       {/* The plan right after "I've paid", then what was paid (owner's decision, 2026-10-29). */}
       {/* Always shown, so a guest knows when each payment is due, or that no date is set (owner's ask, 2026-11-01). */}
-      {me.terms && me.status !== 'declined' && (
+      {me.terms && me.status !== 'declined' && !allGift && (
         <div className="flex flex-col gap-1 text-sm">
           <p className="flex justify-between text-muted">
             <span>

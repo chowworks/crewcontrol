@@ -318,10 +318,9 @@ export function ControlPanelPage() {
     return saved
   }
   // Gifting a spot (issue #124): a private link that holds one, cancelling it, and covering someone already on the trip.
-  async function giveGift(input: GiftInput) {
-    const saved = await saveTrip(() => api.giveGift(id, input))
-    if (saved) toast({ text: `${input.name}’s gift is wrapped. It holds a spot.` })
-    return saved
+  // Its dialog says it's wrapped, in place of the form (no toast, which would cover Copy link on a phone).
+  function giveGift(input: GiftInput) {
+    return saveTrip(() => api.giveGift(id, input))
   }
   async function cancelGift(gift: TripGift) {
     const saved = await save(() => api.cancelGift(id, gift.id))
