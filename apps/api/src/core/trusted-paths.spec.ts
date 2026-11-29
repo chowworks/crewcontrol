@@ -18,7 +18,7 @@ const TRUSTED_CALL_SITES = [
   'trips/payment-notices.service.ts', // the run that emails guests whose payment was marked not received reads every trip
   'trips/people.service.ts', // an invite turned into the membership of the person it was for, when they sign in
   'trips/trip-deletion.service.ts', // an owner restores a deleted trip (nobody's to read); the hourly run erases trips
-  'trips/trips.service.ts', // a new trip and its owner row, as one step; an owner's deleted trips on Your trips
+  'trips/trips.service.ts', // a new trip and its owner row, as one step; an owner's deleted trips on Your trips; a removed guest's claimed gift opened again
 ]
 const PUBLIC_CALL_SITES = [
   'announcements/announcements.service.ts', // the join page's Announcements find the published trip by its link

@@ -212,6 +212,8 @@ export const api = {
   notGoing: (id: string) => request<OrganizerTrip>(`/trips/${id}/going`, { method: 'DELETE' }),
   updateGuest: (id: string, guestId: string, update: GuestUpdate) =>
     request<OrganizerTrip>(`/trips/${id}/guests/${guestId}`, json('PATCH', update)),
+  removeGuest: (id: string, guestId: string) =>
+    request<OrganizerTrip>(`/trips/${id}/guests/${guestId}`, { method: 'DELETE' }),
   getAgreement: (id: string, admin = false) =>
     request<AgreementPreview>(`${tripBase(id, admin)}/agreement`),
   getGuestAgreement: (id: string, guestId: string, admin = false) =>
