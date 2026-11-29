@@ -73,8 +73,6 @@ export default defineRailway((ctx) => {
         EMAIL_FROM: preserve(),
         // The signing secret of this environment's Resend webhook (bounces and spam complaints), set by hand.
         RESEND_WEBHOOK_SECRET: preserve(),
-        // Seals guests' answers to requests (issue #18), as in dev: production's own key, set by hand.
-        REQUEST_ANSWERS_KEY: preserve(),
         // The key that seals guests' answers to requests (issue #18), 32 random bytes as base64, set by hand and kept
         // apart from the database. Each environment has its own. Unset, answers can't be saved or read.
         REQUEST_ANSWERS_KEY: preserve(),
@@ -125,6 +123,8 @@ export default defineRailway((ctx) => {
       // Forwarded receipts, as in dev: production's receiving subdomain and Full access key, set by hand.
       RECEIPTS_DOMAIN: preserve(),
       RESEND_RECEIVING_API_KEY: preserve(),
+      // Seals guests' answers to requests (issue #18), as in dev: production's own key, set by hand.
+      REQUEST_ANSWERS_KEY: preserve(),
       CLERK_SECRET_KEY: preserve(),
     },
   })

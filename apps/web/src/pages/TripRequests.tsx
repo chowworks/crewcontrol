@@ -99,7 +99,9 @@ export function useTripRequests(trip: OrganizerTrip | null): {
       .getRequests(trip.id)
       .then(setData)
       .catch((err) =>
-        setError(err instanceof ApiError ? err.message : 'Requests to guests could not be loaded.')
+        setError(
+          err instanceof ApiError ? err.message : 'Requested Guest Info could not be loaded.'
+        )
       )
   }, [trip])
 
@@ -109,16 +111,37 @@ export function useTripRequests(trip: OrganizerTrip | null): {
   const today = tripToday(trip.timeZone)
   const current = mode && 'id' in mode ? list.find((r) => r.id === mode.id) : undefined
 
-  /** Saves, toasts and refreshes the red count. Resolves to why it didn't save, or null once it did. */
-  async function change(step: () => Promise<TripRequest[]>, done: string, undo?: () => void) {
+  /**
+   * Saves, toasts and refreshes the red count. Resolves to why it didn't save, or null once it did. `done` can read the
+   * list as saved, so the toast says what the API did (a request may have gone out since the page loaded).
+   */
+  async function change(
+    step: () => Promise<TripRequest[]>,
+    done: string | ((saved: TripRequest[]) => string),
+    undo?: () => void
+  ) {
     try {
-      setData(await step())
-      toast({ text: done, ...(undo ? { action: { label: 'Undo', onClick: undo } } : {}) })
+      const saved = await step()
+      setData(saved)
+      setError(null)
+      toast({
+        text: typeof done === 'string' ? done : done(saved),
+        ...(undo ? { action: { label: 'Undo', onClick: undo } } : {}),
+      })
       window.dispatchEvent(new Event('cc:actions-changed'))
       return null
     } catch (err) {
       return err instanceof ApiError ? err.message : 'That didn’t save. Try again.'
     }
+  }
+
+  /** What went wrong, on the card's alert line, with the list read again: the page may be out of date. */
+  function failed(problem: string) {
+    setError(problem)
+    api
+      .getRequests(tripId)
+      .then(setData)
+      .catch(() => {})
   }
 
   async function setOpen(r: TripRequest, open: boolean) {
@@ -127,7 +150,7 @@ export function useTripRequests(trip: OrganizerTrip | null): {
       open ? `${r.title} is open again.` : `${r.title} is closed.`,
       () => void setOpen(r, !open)
     )
-    if (problem) toast({ text: problem })
+    if (problem) failed(problem)
   }
 
   async function download(r: TripRequest): Promise<string | null> {
@@ -208,7 +231,13 @@ export function useTripRequests(trip: OrganizerTrip | null): {
           onSave={async (input) => {
             const problem = await change(
               () => api.updateRequest(tripId, current.id, input),
-              current.status === 'scheduled' ? sentText(trip, input) : `Saved ${input.title}.`
+              (saved) => {
+                const now = saved.find((x) => x.id === current.id)
+                if (current.status !== 'scheduled' || !now) return `Saved ${input.title}.`
+                return now.status === 'scheduled'
+                  ? sentText(trip, input)
+                  : sentText(trip, { ...input, sendOn: '' })
+              }
             )
             if (!problem) setMode(null)
             return problem
@@ -256,10 +285,7 @@ export function useTripRequests(trip: OrganizerTrip | null): {
               toast({ text: `Reminded ${plural(res.reminded, 'guest', 'guests')} by email.` })
             } catch (err) {
               setMode(null)
-              toast({
-                text:
-                  err instanceof ApiError ? err.message : 'The reminder didn’t send. Try again.',
-              })
+              failed(err instanceof ApiError ? err.message : 'The reminder didn’t send. Try again.')
             }
           }}
         />
@@ -274,7 +300,7 @@ export function useTripRequests(trip: OrganizerTrip | null): {
               () => api.deleteRequest(tripId, current.id),
               `Deleted ${current.title}. It won’t go out.`
             )
-            if (problem) toast({ text: problem })
+            if (problem) failed(problem)
           }}
           onCancel={() => setMode(null)}
         >
@@ -291,7 +317,7 @@ export function useTripRequests(trip: OrganizerTrip | null): {
     <section className="flex flex-col gap-3 rounded-2xl bg-white p-5 shadow-card sm:p-6">
       <h2 className="flex items-center gap-3 text-xl font-extrabold">
         <IconCircle icon={ClipboardList} />
-        Requests to guests
+        Requested Guest Info
       </h2>
       <p className="text-body">
         Ask every guest the same questions, like pickup times or what they eat, and see who hasn’t
@@ -414,18 +440,36 @@ const blank = (): RequestQuestion => ({
 /** Every problem with the request, by field ("title", "due", or a question's id), before the button is pressed. */
 function editorProblems(
   input: RequestInput,
-  today: string,
-  isNew: boolean,
-  later: boolean
+  o: {
+    today: string
+    isNew: boolean
+    later: boolean
+    /** The day a scheduled request was saved with: kept as it is, it can stay today (it goes out this morning). */
+    savedSendOn: string | null
+    /** The last day it can go out: the day before its answers are deleted. */
+    lastSendOn: string
+    /** How many it asks, when pressing the button sends it now; null otherwise. */
+    asked: number | null
+  }
 ): Record<string, string> {
+  const { today, isNew, later } = o
   const p: Record<string, string> = {}
   if (!input.title.trim()) p.title = 'Give it a title.'
   else if (input.title.trim().length > REQUEST_TITLE_MAX)
     p.title = `Keep it to ${REQUEST_TITLE_MAX} characters.`
   if (input.note.trim().length > REQUEST_NOTE_MAX)
     p.note = `Keep it to ${REQUEST_NOTE_MAX.toLocaleString('en-US')} characters.`
+  if (o.asked === 0)
+    p.who =
+      input.audience === 'accepted'
+        ? 'Nobody is accepted on the trip yet.'
+        : 'Nobody has signed up yet.'
   if (later && !input.sendOn) p.send = 'Pick the day it goes out.'
-  else if (later && input.sendOn <= today) p.send = 'Pick a day after today, or send it now.'
+  else if (later && input.sendOn < today) p.send = 'Pick a day after today, or send it now.'
+  else if (later && input.sendOn === today && input.sendOn !== o.savedSendOn)
+    p.send = 'Pick a day after today, or send it now.'
+  else if (later && input.sendOn > o.lastSendOn)
+    p.send = `Pick a day before ${dayText(addDays(o.lastSendOn, 1), true)}, when its answers are deleted.`
   if (!input.dueDate) p.due = 'Pick the date to answer by.'
   else if (isNew && input.dueDate < today) p.due = 'Pick today or a later date.'
   else if (input.sendOn && input.dueDate < input.sendOn)
@@ -471,12 +515,10 @@ function EditorDialog({
   const [confirming, setConfirming] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  // A question someone already answered keeps how it's answered (the API refuses a change).
-  const answered = new Set(
-    (r?.guests ?? []).flatMap((g) => (g.answer ? Object.keys(g.answer.answers) : []))
-  )
+  // Once anyone has answered, every question already on it keeps how it's answered (the API refuses a change).
+  const anyAnswered = (r?.guests ?? []).some((g) => g.answer)
   const locked = (q: RequestQuestion) =>
-    (r?.questions ?? []).some((x) => x.id === q.id) && answered.has(q.id)
+    anyAnswered && (r?.questions ?? []).some((x) => x.id === q.id)
 
   const input: RequestInput = {
     title: title.trim(),
@@ -490,11 +532,19 @@ function EditorDialog({
       choices: q.kind === 'choice' ? q.choices.map((c) => c.trim()).filter(Boolean) : [],
     })),
   }
-  const problems = editorProblems(input, tripToday(trip.timeZone), isNew, later)
   // Pressing the button sends it to guests now: a new request, or a scheduled one switched to now.
   const sendsNow = canSchedule && !later
-  const count = Object.keys(problems).length
   const asked = audienceCount(trip, audience)
+  const lastSendOn = addDays(deleteOnOf(trip.endDate), -1)
+  const problems = editorProblems(input, {
+    today: tripToday(trip.timeZone),
+    isNew,
+    later,
+    savedSendOn: r?.sendOn ?? null,
+    lastSendOn,
+    asked: sendsNow ? asked : null,
+  })
+  const count = Object.keys(problems).length
   // A problem with what's typed shows at once; a blank field, once they try to send.
   const show = (key: string, typed: boolean) => (shown || typed ? problems[key] : undefined)
 
@@ -511,14 +561,6 @@ function EditorDialog({
     setShown(true)
     if (count || saving) return
     if (sendsNow && !confirming) {
-      if (asked === 0) {
-        setError(
-          audience === 'accepted'
-            ? 'Nobody is accepted on the trip yet.'
-            : 'Nobody has signed up yet.'
-        )
-        return
-      }
       setConfirming(true)
       return
     }
@@ -594,6 +636,7 @@ function EditorDialog({
                 },
               ]}
             />
+            {problems.who && <Problem text={problems.who} />}
           </div>
           {canSchedule && (
             <div className="flex flex-col gap-1.5">
@@ -620,6 +663,7 @@ function EditorDialog({
                 className={field}
                 value={sendOn}
                 min={addDays(tripToday(trip.timeZone), 1)}
+                max={lastSendOn}
                 onChange={(e) => setSendOn(e.target.value)}
                 aria-describedby="request-send-hint"
               />
@@ -663,7 +707,7 @@ function EditorDialog({
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pl-6">
                   {isLocked ? (
                     <span className="text-sm text-muted">
-                      {KIND[q.kind].label} · guests already answered it
+                      {KIND[q.kind].label} · locked, since guests have answered
                     </span>
                   ) : (
                     <Dropdown

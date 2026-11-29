@@ -65,12 +65,13 @@ ALTER TABLE "GuestRequestAnswer" ADD CONSTRAINT "GuestRequestAnswer_requestId_tr
 ALTER TABLE "GuestRequestAnswer" ADD CONSTRAINT "GuestRequestAnswer_guestId_tripId_fkey"
   FOREIGN KEY ("guestId", "tripId") REFERENCES "Guest"("id", "tripId") ON DELETE CASCADE ON UPDATE CASCADE;
 
--- The trip's members write and read its requests; a guest reads those of the trips they (or a traveler they look
--- after) joined. Who of them is asked is the API's to work out. No admin policy: not in the read-only view.
+-- The trip's members write and read its requests; a guest reads those sent to them (or a traveler they look after):
+-- not one still scheduled, and an accepted-only one only once accepted, as announcements (app_on_trip). The API
+-- also leaves out the waitlist. No admin policy: not in the read-only view.
 ALTER TABLE "GuestRequest" ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "tenant_read" ON "GuestRequest" FOR SELECT
   USING ("tripId" = ANY ((SELECT "app_trip_ids"())::TEXT[])
-         OR "tripId" = ANY ((SELECT "app_guest_trip_ids"())::TEXT[]));
+         OR ("status" <> 'scheduled' AND "app_on_trip"("tripId", "audience" = 'accepted')));
 CREATE POLICY "tenant_insert" ON "GuestRequest" FOR INSERT
   WITH CHECK ("tripId" = ANY ((SELECT "app_trip_ids"())::TEXT[]) AND "createdByUserId" = (SELECT "app_user_id"()));
 CREATE POLICY "tenant_update" ON "GuestRequest" FOR UPDATE
@@ -80,7 +81,7 @@ CREATE POLICY "tenant_delete" ON "GuestRequest" FOR DELETE
   USING ("tripId" = ANY ((SELECT "app_trip_ids"())::TEXT[]));
 
 -- Answers: the trip's members, and the guest (or who looks after them) for their own row, as themselves, while the
--- request is open. Only the trip's members (and the hourly run, as trusted work) delete them.
+-- request is open and asks them (not turned down; accepted, when it asks only accepted guests). Only the trip's members (and the hourly run, as trusted work) delete them.
 ALTER TABLE "GuestRequestAnswer" ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "tenant_read" ON "GuestRequestAnswer" FOR SELECT
   USING ("tripId" = ANY ((SELECT "app_trip_ids"())::TEXT[])
@@ -89,16 +90,20 @@ CREATE POLICY "tenant_insert" ON "GuestRequestAnswer" FOR INSERT
   WITH CHECK ("answeredByUserId" = (SELECT "app_user_id"())
               AND ("tripId" = ANY ((SELECT "app_trip_ids"())::TEXT[])
                    OR ("guestId" = ANY ((SELECT "app_guest_ids"())::TEXT[])
-                       AND EXISTS (SELECT 1 FROM "GuestRequest" r
-                                    WHERE r."id" = "GuestRequestAnswer"."requestId" AND r."status" = 'open'))));
+                       AND EXISTS (SELECT 1 FROM "GuestRequest" r JOIN "Guest" g ON g."id" = "GuestRequestAnswer"."guestId"
+                                    WHERE r."id" = "GuestRequestAnswer"."requestId" AND r."status" = 'open'
+                                      AND g."status" <> 'declined'
+                                      AND (r."audience" = 'joined' OR g."status" = 'approved')))));
 CREATE POLICY "tenant_update" ON "GuestRequestAnswer" FOR UPDATE
   USING ("tripId" = ANY ((SELECT "app_trip_ids"())::TEXT[])
          OR "guestId" = ANY ((SELECT "app_guest_ids"())::TEXT[]))
   WITH CHECK ("answeredByUserId" = (SELECT "app_user_id"())
               AND ("tripId" = ANY ((SELECT "app_trip_ids"())::TEXT[])
                    OR ("guestId" = ANY ((SELECT "app_guest_ids"())::TEXT[])
-                       AND EXISTS (SELECT 1 FROM "GuestRequest" r
-                                    WHERE r."id" = "GuestRequestAnswer"."requestId" AND r."status" = 'open'))));
+                       AND EXISTS (SELECT 1 FROM "GuestRequest" r JOIN "Guest" g ON g."id" = "GuestRequestAnswer"."guestId"
+                                    WHERE r."id" = "GuestRequestAnswer"."requestId" AND r."status" = 'open'
+                                      AND g."status" <> 'declined'
+                                      AND (r."audience" = 'joined' OR g."status" = 'approved')))));
 CREATE POLICY "tenant_delete" ON "GuestRequestAnswer" FOR DELETE
   USING ("tripId" = ANY ((SELECT "app_trip_ids"())::TEXT[]));
 

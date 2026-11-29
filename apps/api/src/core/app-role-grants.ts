@@ -44,7 +44,7 @@ export const APP_ROLE_FUNCTIONS: readonly string[] = [
   'log_refused_email(text,text,text,text,text,text,boolean)',
   // What an organizer (or the admin) changed, in the trip log.
   'log_trip_change(text,jsonb)',
-  // The hourly run's line that a request's answers were deleted, 30 days after the trip (trusted work only).
+  // The hourly run's line that a scheduled request went out, or that its answers were deleted (trusted work only).
   'log_request_run(text,text)',
   // Resend's webhook keeps each bounce, blocked send or spam complaint and marks its guests (trusted work only).
   'note_email_problem(text,text,text,text)',

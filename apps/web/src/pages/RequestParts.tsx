@@ -85,6 +85,8 @@ export function answerProblems(questions: RequestQuestion[], answers: RequestAns
     const v = (answers[q.id] ?? '').trim()
     if (q.kind === 'datetime' && v && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v))
       problems[q.id] = 'Pick a date and a time.'
+    // A choice the organizer has since reworded or removed no longer counts.
+    else if (q.kind === 'choice' && v && !q.choices.includes(v)) problems[q.id] = 'Pick one.'
     else if (!v && !q.optional)
       problems[q.id] =
         q.kind === 'choice'

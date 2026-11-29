@@ -28,20 +28,31 @@ export function useMyRequests(
   const toast = useToast()
   const [data, setData] = useState<MyRequest[] | null>(null)
   const [answering, setAnswering] = useState<Open | null>(null)
+  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     setData(null)
+    setFailed(false)
     if (!enabled) return
     let live = true
     api
       .getMyRequests(slug)
       .then((d) => live && setData(d))
-      .catch(() => {})
+      .catch(() => live && setFailed(true))
     return () => {
       live = false
     }
   }, [slug, enabled])
 
+  if (failed)
+    return {
+      open: (
+        <p role="alert" className="font-semibold text-[#B42318]">
+          The organizer’s questions for you could not be loaded. Refresh the page to try again.
+        </p>
+      ),
+      closed: null,
+    }
   if (!data || data.length === 0) return { open: null, closed: null }
   const dialog = answering && (
     <AnswerDialog

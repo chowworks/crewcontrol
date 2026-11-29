@@ -46,6 +46,9 @@ const WITH_GUESTS = {
   reminderSends: { select: { guestId: true, key: true } },
 } satisfies Prisma.TripInclude
 
+/** The longest sealed answers the database takes (GuestRequestAnswer_sealed_check). */
+const SEALED_MAX = 60000
+
 const webUrl = () => (process.env.FRONTEND_URL ?? 'http://localhost:5173').split(',')[0].trim()
 const HOUR = 60 * 60 * 1000
 const DAY = 24 * HOUR
@@ -282,7 +285,7 @@ export class RequestsService implements OnApplicationBootstrap, OnModuleDestroy 
     if (row.status === 'closed') throw new BadRequestException('Reopen the request to change it')
     // Once sent it stays sent: the day it goes out only applies to one still waiting.
     const scheduled = row.status === 'scheduled'
-    const later = scheduled && this.later(input, trip)
+    const later = scheduled && this.later(input, trip, row.sendOn)
     const sendNow = scheduled && !later
     const to = sendNow ? await this.asked(id, input.audience) : []
     if (sendNow && to.length === 0)
@@ -301,8 +304,9 @@ export class RequestsService implements OnApplicationBootstrap, OnModuleDestroy 
           `Guests already answered “${changed.label}”, so it can’t change how it’s answered. Add a new question instead.`
         )
     }
-    await this.prisma.guestRequest.update({
-      where: { id: rid },
+    // Only if it's still as read: the hourly run may have just sent a scheduled one.
+    const { count } = await this.prisma.guestRequest.updateMany({
+      where: { id: rid, tripId: id, status: row.status },
       data: {
         title: input.title,
         note: input.note,
@@ -316,6 +320,10 @@ export class RequestsService implements OnApplicationBootstrap, OnModuleDestroy 
         }),
       },
     })
+    if (!count)
+      throw new BadRequestException(
+        'It just went out or was closed. Close this and look again before changing it'
+      )
     await recordChange(this.prisma, id, caller, {
       what: 'request',
       action: sendNow ? 'sent' : 'edited',
@@ -461,7 +469,7 @@ export class RequestsService implements OnApplicationBootstrap, OnModuleDestroy 
     const header = ['Guest', 'Answered', ...request.questions.map((q) => q.label), 'Answered by']
     const lines = request.guests.map((g) => [
       g.guestName,
-      g.answer ? day(g.answer.updatedAt.slice(0, 10)) : 'Not yet',
+      g.answer ? day(tripToday(trip.timeZone, new Date(g.answer.updatedAt))) : 'Not yet',
       ...request.questions.map((q) => {
         const v = g.answer?.answers[q.id] ?? ''
         return q.kind === 'datetime' ? whenText(v) : v
@@ -562,36 +570,48 @@ export class RequestsService implements OnApplicationBootstrap, OnModuleDestroy 
       ).filter((r) => r.sendOn && sendDue(r.sendOn, r.trip.timeZone, now))
       let sent = 0
       for (const r of due) {
-        const { count } = await this.prisma.guestRequest.updateMany({
-          where: { id: r.id, status: 'scheduled' },
-          data: { status: 'open', sendOn: null, createdAt: now },
-        })
-        if (!count) continue
-        await this.prisma.$executeRaw`SELECT "log_request_run"(${r.id}, 'sent_on_schedule')`
-        const row = await this.prisma.trip.findUniqueOrThrow({
-          where: { id: r.tripId },
-          include: WITH_GUESTS,
-        })
-        const to = row.guests.filter((g) => asks(g, r.audience as RequestAudience))
-        const input = {
-          title: r.title,
-          note: r.note,
-          dueDate: r.dueDate,
-          questions: storedQuestions(r.questions),
+        // As above: one that fails is logged and never stops the others.
+        try {
+          sent += await this.sendOne(r.id, now)
+        } catch (err) {
+          this.logger.error(`Sending scheduled request ${r.id} failed: ${err}`)
         }
-        await this.email(
-          'request_sent',
-          toOrganizerTrip(row, 0),
-          to.map((g) => g.id),
-          input,
-          r.createdByName,
-          await this.replyTo(r.createdByUserId)
-        )
-        sent++
       }
       if (sent) this.logger.log(`Sent ${sent} scheduled request(s)`)
       return sent
     })
+  }
+
+  /** Opens one scheduled request and emails the guests it asks. 1 if it went, 0 if another run took it first. */
+  private async sendOne(id: string, now: Date): Promise<number> {
+    const { count } = await this.prisma.guestRequest.updateMany({
+      where: { id, status: 'scheduled' },
+      data: { status: 'open', sendOn: null, createdAt: now },
+    })
+    if (!count) return 0
+    await this.prisma.$executeRaw`SELECT "log_request_run"(${id}, 'sent_on_schedule')`
+    // As saved now, in case an organizer changed it after this run read the list.
+    const r = await this.prisma.guestRequest.findUniqueOrThrow({ where: { id } })
+    const row = await this.prisma.trip.findUniqueOrThrow({
+      where: { id: r.tripId },
+      include: WITH_GUESTS,
+    })
+    const to = row.guests.filter((g) => asks(g, r.audience as RequestAudience))
+    const input = {
+      title: r.title,
+      note: r.note,
+      dueDate: r.dueDate,
+      questions: storedQuestions(r.questions),
+    }
+    await this.email(
+      'request_sent',
+      toOrganizerTrip(row, 0),
+      to.map((g) => g.id),
+      input,
+      r.createdByName,
+      await this.replyTo(r.createdByUserId)
+    )
+    return 1
   }
 
   /**
@@ -608,17 +628,23 @@ export class RequestsService implements OnApplicationBootstrap, OnModuleDestroy 
     let cleared = 0
     for (const r of due) {
       if (deleteOn(r.trip.endDate) > tripToday(r.trip.timeZone, now)) continue
-      await runAsSystem(() =>
-        this.prisma.$transaction([
-          this.prisma.guestRequestAnswer.deleteMany({ where: { requestId: r.id } }),
-          this.prisma.guestRequest.update({
-            where: { id: r.id },
-            data: { answersDeletedAt: now, status: 'closed', closedAt: now },
-          }),
-          this.prisma.$executeRaw`SELECT "log_request_run"(${r.id}, 'answers_deleted')`,
-        ])
-      )
-      cleared++
+      // One request that fails is logged and tried again next hour; it never stops the others.
+      try {
+        await runAsSystem(() =>
+          this.prisma.$transaction([
+            this.prisma.guestRequestAnswer.deleteMany({ where: { requestId: r.id } }),
+            // A request still scheduled (its trip ended or was deleted first) is closed without going out.
+            this.prisma.guestRequest.update({
+              where: { id: r.id },
+              data: { answersDeletedAt: now, status: 'closed', closedAt: now, sendOn: null },
+            }),
+            this.prisma.$executeRaw`SELECT "log_request_run"(${r.id}, 'answers_deleted')`,
+          ])
+        )
+        cleared++
+      } catch (err) {
+        this.logger.error(`Deleting the answers to request ${r.id} failed: ${err}`)
+      }
     }
     if (cleared)
       this.logger.log(`Deleted the answers to ${cleared} request(s), 30 days after their trips`)
@@ -650,6 +676,11 @@ export class RequestsService implements OnApplicationBootstrap, OnModuleDestroy 
     byName: string
   ) {
     const sealed = sealAnswers(answers, requestId, guestId)
+    // The database keeps at most SEALED_MAX characters (its check); long answers in some scripts can pass the limits.
+    if (sealed.length > SEALED_MAX)
+      throw new BadRequestException(
+        'These answers are too long to save. Shorten them and try again.'
+      )
     await this.prisma.guestRequestAnswer.upsert({
       where: { requestId_guestId: { requestId, guestId } },
       create: {
@@ -719,15 +750,21 @@ export class RequestsService implements OnApplicationBootstrap, OnModuleDestroy 
   }
 
   /** Whether the request waits for its `sendOn` day: a day still to come on the trip's clock. Today means now. */
-  private later(input: RequestInput, trip: OrganizerTrip): boolean {
-    if (!input.sendOn) return false
-    if (input.sendOn < tripToday(trip.timeZone))
-      throw new BadRequestException('Pick today or a later day to send it')
+  private later(input: RequestInput, trip: OrganizerTrip, saved: string | null = null): boolean {
+    const today = tripToday(trip.timeZone)
+    if (!input.sendOn) {
+      if (input.dueDate < today)
+        throw new BadRequestException('Pick today or a later date to answer by')
+      return false
+    }
+    // A scheduled request kept on its day stays scheduled that morning: the hourly run sends it.
+    if (saved && input.sendOn === saved && saved === today) return true
+    if (input.sendOn < today) throw new BadRequestException('Pick today or a later day to send it')
     if (input.sendOn >= deleteOn(trip.endDate))
       throw new BadRequestException(
         'Pick a day before its answers are deleted, 30 days after the trip'
       )
-    return input.sendOn > tripToday(trip.timeZone)
+    return input.sendOn > today
   }
 
   /** The caller's own guest row on the trip and the travelers they look after, in the order they joined. */
