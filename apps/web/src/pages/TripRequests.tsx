@@ -315,10 +315,15 @@ export function useTripRequests(trip: OrganizerTrip | null): {
 
   const card = (
     <section className="flex flex-col gap-3 rounded-2xl bg-white p-5 shadow-card sm:p-6">
-      <h2 className="flex items-center gap-3 text-xl font-extrabold">
-        <IconCircle icon={ClipboardList} />
-        Requested Guest Info
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="flex items-center gap-3 text-xl font-extrabold">
+          <IconCircle icon={ClipboardList} />
+          Requested Guest Info
+        </h2>
+        <button type="button" className={filled} onClick={() => setMode({ kind: 'new' })}>
+          New request
+        </button>
+      </div>
       <p className="text-body">
         Ask every guest the same questions, like pickup times or what they eat, and see who hasn’t
         answered.
@@ -406,14 +411,6 @@ export function useTripRequests(trip: OrganizerTrip | null): {
           })}
         </ul>
       )}
-      <button
-        type="button"
-        className={`${outlined} gap-2 self-start px-4`}
-        onClick={() => setMode({ kind: 'new' })}
-      >
-        <Plus className="h-4 w-4" aria-hidden="true" />
-        New request
-      </button>
       {dialogs}
     </section>
   )
