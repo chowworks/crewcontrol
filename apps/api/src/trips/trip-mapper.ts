@@ -15,6 +15,7 @@ import { FROM_STRANGER } from '../receipts/place-receipt'
 import { receiptsConfig, receiptsDomain, receiptsEmail } from '../receipts/receipts-config'
 import {
   DEFAULT_TRIP_OPTIONS,
+  giftShortName,
   organizerPartOf,
   ownPartOf,
   tripEnded,
@@ -190,6 +191,8 @@ export function toPublicTrip(
     faq?: { id: string; question: string; answer: string | null }[]
     /** The shared floor plan with nobody on it (public_room_plan), when the organizer shares it. */
     floorPlan?: SharedRoomPlan | null
+    /** The names on gift links that hold a spot and aren't claimed yet (public_gift_names). */
+    giftNames?: string[]
   }
 ): PublicTrip {
   const approved = row.guests.filter((g) => g.status === 'approved')
@@ -225,9 +228,13 @@ export function toPublicTrip(
     signupsClosed: tripStarted(row),
     ended: tripEnded(row),
     interestedCount: row.guests.filter((g) => g.status === 'interested').length,
-    // Only when the organizer turns names on; picking rooms doesn't unlock them.
+    // Only when the organizer turns names on; picking rooms doesn't unlock them. Someone a gift holds a spot for is
+    // going too, by the name on the gift, surprise or not (owner's decision, 2026-11-29).
     guestNames: row.showGuestNames
-      ? approved.map((g) => shortName(g.firstName ?? '', g.lastName ?? ''))
+      ? [
+          ...approved.map((g) => shortName(g.firstName ?? '', g.lastName ?? '')),
+          ...(row.giftNames ?? []).map(giftShortName),
+        ]
       : null,
     isSample: row.isSample,
     sampleJoinOff: sampleJoinOff(row.isSample),

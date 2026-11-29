@@ -2,6 +2,7 @@ import {
   PLAN_MAX_COLS,
   PLAN_MAX_ROWS,
   ROOM_MAX_PLACES,
+  giftShortName,
   planPlaces,
   roomSpots,
   type BedType,
@@ -11,6 +12,7 @@ import {
   type PlanSpot,
   type PlanTile,
   type RoomPlanLayout,
+  type TripGift,
 } from '@cc/types'
 
 /**
@@ -22,12 +24,14 @@ import {
 export type PersonKind = 'accepted' | 'pending' | 'interested' | 'typed'
 
 export interface Person {
-  /** g:<guest id>, i:<interest id>, or w:<place in the waiting names> for a typed name not placed yet. */
+  /** g:<guest id>, i:<interest id>, f:<gift id>, or w:<place in the waiting names> for a typed name not placed yet. */
   key: string
   name: string
   kind: PersonKind
   guestId: string | null
   interestId: string | null
+  /** A gift link not claimed yet: its person, by the name on the gift (owner's decision, 2026-11-29). */
+  giftId?: string | null
 }
 
 /** Where a person is being dragged from: a place on a bed, or the side panel. */
@@ -38,8 +42,15 @@ export const shortName = (first: string, last: string) => {
   return initial ? `${first.trim()} ${initial}.` : first.trim()
 }
 
-/** Everyone from the trip who can go on a bed: guests still on it, and the Interested list (those not signed up yet). */
-export function tripPeople(guests: Guest[], interest: InterestedPerson[]): Person[] {
+/**
+ * Everyone from the trip who can go on a bed: guests still on it, the Interested list (those not signed up yet), and
+ * the people open gift links hold a spot for, who look like accepted guests: their spot is theirs.
+ */
+export function tripPeople(
+  guests: Guest[],
+  interest: InterestedPerson[],
+  gifts: TripGift[] = []
+): Person[] {
   return [
     ...guests
       .filter((g) => g.status !== 'declined')
@@ -60,11 +71,27 @@ export function tripPeople(guests: Guest[], interest: InterestedPerson[]): Perso
         guestId: null,
         interestId: i.id,
       })),
+    ...gifts
+      .filter((f) => !f.claimedAt)
+      .map((f) => ({
+        key: `f:${f.id}`,
+        name: `${giftShortName(f.name)} (gift)`,
+        kind: 'accepted' as PersonKind,
+        guestId: null,
+        interestId: null,
+        giftId: f.id,
+      })),
   ]
 }
 
-const keyOf = (s: Pick<PlanSpot, 'guestId' | 'interestId'>) =>
-  s.guestId ? `g:${s.guestId}` : s.interestId ? `i:${s.interestId}` : null
+const keyOf = (s: Pick<PlanSpot, 'guestId' | 'interestId' | 'giftId'>) =>
+  s.guestId
+    ? `g:${s.guestId}`
+    : s.interestId
+      ? `i:${s.interestId}`
+      : s.giftId
+        ? `f:${s.giftId}`
+        : null
 
 /** Who is on a place, with the look the trip says they have. */
 export function spotPerson(spot: PlanSpot, people: Person[]): Person {
@@ -104,9 +131,7 @@ export function renameTyped(layout: RoomPlanLayout, from: From, name: string): R
   return {
     ...layout,
     spots: layout.spots.map((s) =>
-      s.roomId === from.roomId && s.index === from.index && !s.guestId && !s.interestId
-        ? { ...s, name: n }
-        : s
+      s.roomId === from.roomId && s.index === from.index && !keyOf(s) ? { ...s, name: n } : s
     ),
   }
 }
@@ -117,6 +142,7 @@ const toSpot = (p: Person, roomId: string, index: number): PlanSpot => ({
   name: p.name,
   guestId: p.guestId,
   interestId: p.interestId,
+  ...(p.giftId ? { giftId: p.giftId } : {}),
 })
 
 const at = (s: PlanSpot, roomId: string, index: number) => s.roomId === roomId && s.index === index

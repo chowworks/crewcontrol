@@ -13,6 +13,7 @@ import {
   sectionBands,
   sectionColumns,
   setTile,
+  tripPeople,
   unplace,
   type Person,
 } from './roomPlan'
@@ -204,5 +205,28 @@ describe('tiles and parts of the house', () => {
     const out = removeSection({ ...base, sections: [main, up] }, 'main')
     expect(out.sections).toEqual([{ ...up, beside: false }])
     expect(out.tiles).toEqual([])
+  })
+})
+
+describe('tripPeople', () => {
+  it('offers the person an open gift holds a spot for, and nobody for a claimed one', () => {
+    const gift = { id: 'f1', name: 'Marcus Thompson', claimedAt: null }
+    const people = tripPeople([], [], [
+      gift,
+      { ...gift, id: 'f2', claimedAt: '2026-11-29T00:00:00Z' },
+    ] as Parameters<typeof tripPeople>[2])
+    expect(people).toEqual([
+      {
+        key: 'f:f1',
+        name: 'Marcus T. (gift)',
+        kind: 'accepted',
+        guestId: null,
+        interestId: null,
+        giftId: 'f1',
+      },
+    ])
+    const out = place(base, people[0], 'panel', { roomId: 'r1', index: 1 })
+    expect(out.spots[1]).toMatchObject({ giftId: 'f1', guestId: null })
+    expect(notPlaced(out, people)).toEqual([expect.objectContaining({ key: 'w:0' })])
   })
 })

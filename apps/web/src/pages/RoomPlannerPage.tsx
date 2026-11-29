@@ -288,7 +288,7 @@ export function RoomPlannerPage() {
   if (!trip || (!layout && !locked))
     return <div className="min-h-screen bg-ground" aria-busy="true" />
 
-  const people = tripPeople(trip.guests, interest)
+  const people = tripPeople(trip.guests, interest, trip.gifts)
   const back = (
     <Link
       to={admin ? `/admin/trips/${id}/control` : `/organize/${id}/control`}

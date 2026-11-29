@@ -23,6 +23,8 @@ export const APP_ROLE_FUNCTIONS: readonly string[] = [
   'guest_room_plan(text)',
   // The same shared floor plan for the public trip page: no names, nothing about who sleeps where.
   'public_room_plan(text)',
+  // The names on a published trip's open gift links, when the organizer shows guests' names.
+  'public_gift_names(text)',
   // How many spots are taken on a published trip (accepted guests).
   'public_spots_taken(text)',
   // Whether someone joining a published trip now goes on its waitlist (yes or no, never who).

@@ -82,6 +82,54 @@ describe('the floor plan shared with guests', () => {
     expect(plan.tiles[1]).toMatchObject({ room: null, landmark: { kind: 'kitchen' } })
   })
 
+  it('names someone a gift holds a bed for, then the guest who claimed it (owner’s decision, 2026-11-29)', () => {
+    const gifted = sharedCopy(
+      {
+        ...layout,
+        spots: [
+          {
+            roomId: 'r1',
+            index: 0,
+            name: 'Marcus (gift)',
+            guestId: null,
+            interestId: null,
+            giftId: 'f1',
+          },
+          {
+            roomId: 'r1',
+            index: 1,
+            name: 'Old gift',
+            guestId: null,
+            interestId: null,
+            giftId: 'f2',
+          },
+        ],
+      },
+      rooms
+    )
+    expect(JSON.stringify(gifted)).not.toContain('Marcus')
+    const open = guestPlan(
+      gifted,
+      new Date(),
+      [],
+      [],
+      [{ id: 'f1', name: 'Marcus Thompson', guestId: null }]
+    )
+    // A gift cancelled since sharing (not in the list) reads as taken.
+    expect(open.tiles[0].room!.places.slice(0, 2).map((p) => [p.name, p.taken, p.you])).toEqual([
+      ['Marcus T.', true, false],
+      [null, true, false],
+    ])
+    const claimed = guestPlan(
+      gifted,
+      new Date(),
+      [{ id: 'g9', firstName: 'Marcus', lastName: 'Tate' }],
+      ['g9'],
+      [{ id: 'f1', name: 'Marcus Thompson', guestId: 'g9' }]
+    )
+    expect(claimed.tiles[0].room!.places[0]).toMatchObject({ name: 'Marcus T.', you: true })
+  })
+
   it('shows a guest who is no longer accepted as taken, without a name', () => {
     const plan = guestPlan(copy, new Date(), [], [])
     expect(plan.tiles[0].room!.places[0]).toMatchObject({ name: null, taken: true, you: false })

@@ -266,6 +266,13 @@ describe('toPublicTrip', () => {
     expect(optionsOf({ options: { roomPricing: 'same' } })).not.toHaveProperty('roomPricing')
   })
 
+  it('names the people open gifts hold a spot for after the accepted guests (owner’s decision, 2026-11-29)', () => {
+    const view = toPublicTrip({ ...trip, guests, giftNames: ['Marcus Thompson', 'Dee'] })
+    expect(view.guestNames).toEqual(['Jordan P.', 'Avery L.', 'Marcus T.', 'Dee'])
+    const off = toPublicTrip({ ...trip, showGuestNames: false, guests, giftNames: ['Dee'] })
+    expect(off.guestNames).toBeNull()
+  })
+
   it('hides names when the organizer turns them off and guests choose no room', () => {
     const view = toPublicTrip({ ...trip, showGuestNames: false, options: {}, guests })
     expect(view.guestNames).toBeNull()

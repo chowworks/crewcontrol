@@ -1,5 +1,6 @@
 import { shortName } from './trip-mapper'
 import {
+  giftShortName,
   planPlaces,
   roomSpots,
   type BedType,
@@ -19,7 +20,7 @@ export interface SharedPlanCopy {
   sections: PlanSection[]
   tiles: PlanTile[]
   rooms: { id: string; name: string; bedTypes: BedType[] }[]
-  spots: { roomId: string; index: number; guestId: string | null }[]
+  spots: { roomId: string; index: number; guestId: string | null; giftId?: string | null }[]
   /** False when the organizer shared it with no names for anyone (owner's decision, 2026-11-28): no spots kept. */
   names?: false
   /** True when the trip page shows the plan itself, not a button (owner's decision, 2026-11-28). */
@@ -47,24 +48,42 @@ export function sharedCopy(
     }),
     rooms: onPlan.map((r) => ({ id: r.id, name: r.name, bedTypes: r.bedTypes as BedType[] })),
     spots: names
-      ? layout.spots.map((s) => ({ roomId: s.roomId, index: s.index, guestId: s.guestId }))
+      ? layout.spots.map((s) => ({
+          roomId: s.roomId,
+          index: s.index,
+          guestId: s.guestId,
+          ...(s.giftId ? { giftId: s.giftId } : {}),
+        }))
       : [],
     ...(names ? {} : { names: false as const }),
     ...(open ? { open: true as const } : {}),
   }
 }
 
+/** A gift link the trip has (not cancelled): the name on it, and the guest who claimed it, once someone has. */
+export interface SharedPlanGift {
+  id: string
+  name: string
+  guestId: string | null
+}
+
 /**
- * The shared plan as a guest sees it: accepted guests by "First L.", everyone else on a bed only as taken, and the
- * places of the reader (or the travelers they look after) marked.
+ * The shared plan as a guest sees it: accepted guests by "First L.", someone a gift holds a bed for by the name on the
+ * gift until they claim it and then as that guest (owner's decision, 2026-11-29), everyone else on a bed only as taken,
+ * and the places of the reader (or the travelers they look after) marked.
  */
 export function guestPlan(
   copy: SharedPlanCopy,
   sharedAt: Date,
   accepted: { id: string; firstName: string; lastName: string }[],
-  yours: string[]
+  yours: string[],
+  gifts: SharedPlanGift[] = []
 ): SharedRoomPlan {
   const names = new Map(accepted.map((g) => [g.id, shortName(g.firstName, g.lastName)]))
+  const giftOf = new Map(gifts.map((g) => [g.id, g]))
+  // Who is on a place: its guest, or the guest who claimed the gift on it.
+  const guestOn = (spot: SharedPlanCopy['spots'][number]) =>
+    spot.guestId ?? (spot.giftId ? (giftOf.get(spot.giftId)?.guestId ?? null) : null)
   return {
     sharedAt: sharedAt.toISOString(),
     open: copy.open === true,
@@ -83,12 +102,18 @@ export function guestPlan(
             bedTypes: room.bedTypes,
             places: roomSpots({ bedTypes: room.bedTypes, capacity: t.places ?? 0 }).map((p) => {
               const spot = copy.spots.find((s) => s.roomId === room.id && s.index === p.index)
-              const name = spot?.guestId ? (names.get(spot.guestId) ?? null) : null
+              const guestId = spot ? guestOn(spot) : null
+              const gift = spot?.giftId ? giftOf.get(spot.giftId) : undefined
+              const name = guestId
+                ? (names.get(guestId) ?? null)
+                : gift
+                  ? giftShortName(gift.name)
+                  : null
               return {
                 ...p,
                 name,
                 taken: !!spot,
-                you: !!spot?.guestId && name !== null && yours.includes(spot.guestId),
+                you: !!guestId && name !== null && yours.includes(guestId),
               }
             }),
           },

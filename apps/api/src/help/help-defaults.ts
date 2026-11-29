@@ -65,9 +65,9 @@ Then drag people onto beds, or onto a room to take its first free bed. Rooms you
     key: 'room-planner-people',
     topic: 'rooms',
     question: 'Who can I put in the room planner?',
-    answer: `Anyone. Everyone from the trip (guests who signed up and people on the Interested list) waits under "Not placed yet", ready to drag onto a bed. For anyone else, type a name under "Add someone who hasn't signed up", like "Kendra's +1", and click a typed name to fix it. Typed names and people from the Interested list stay in the planner: they're never emailed and never shown on the trip page.
+    answer: `Anyone. Everyone from the trip (guests who signed up, people on the Interested list, and anyone you gifted a spot who hasn't claimed it yet, marked "(gift)") waits under "Not placed yet", ready to drag onto a bed. For anyone else, type a name under "Add someone who hasn't signed up", like "Kendra's +1", and click a typed name to fix it. Typed names and people from the Interested list stay in the planner: they're never emailed and never shown on the trip page.
 
-The colours show who's who: filled purple for accepted guests, a purple outline for guests waiting to be accepted, a dashed outline for the Interested list, and grey for names you typed.`,
+The colours show who's who: filled purple for accepted guests and gifted spots, a purple outline for guests waiting to be accepted, a dashed outline for the Interested list, and grey for names you typed.`,
     pages: ['planner'],
   },
   {
@@ -85,7 +85,7 @@ The colours show who's who: filled purple for accepted guests, a purple outline 
     question: 'Can guests see the floor plan?',
     answer: `Only if you choose to. Click "Share" on the room planner: everyone who opens the trip page sees the rooms and beds as you've drawn them, with no names and no prices, and a "View full floor plan" button below the rooms. You don't need to apply rooms for that.
 
-Tick "Show accepted guests who sleeps where" to also show names, to accepted guests only: the same button shows them the plan with names, accepted guests by first name and last initial, anyone else on a bed as "Taken". That needs everyone on the plan in their room already, so apply rooms first if anyone still needs to move. Applying rooms with "Show the floor plan on the trip page" ticked shares it too.
+Tick "Show accepted guests who sleeps where" to also show names, to accepted guests only: the same button shows them the plan with names, accepted guests and anyone you gifted a spot by first name and last initial (a gift that's claimed shows as that guest), anyone else on a bed as "Taken". That needs everyone on the plan in their room already, so apply rooms first if anyone still needs to move. Applying rooms with "Show the floor plan on the trip page" ticked shares it too.
 
 Tick "Show the plan right on the trip page" and the plan sits under Rooms itself, so guests see it without tapping a button.
 
@@ -133,7 +133,7 @@ Someone already on the trip? Open their Details and tap "Gift this spot". It cov
     key: 'whos-going-hidden',
     topic: 'tripPage',
     question: 'Can I keep “Who’s going” hidden?',
-    answer: `Yes. It's hidden unless you turn on "Show accepted guests' names" in the editor's Sign-ups and the trip page step. Names show as first name and last initial, and only for accepted guests. Letting guests pick rooms doesn't change this. Guests who sign in to join see who's already in each room when they pick one, but the trip page itself stays without names.`,
+    answer: `Yes. It's hidden unless you turn on "Show accepted guests' names" in the editor's Sign-ups and the trip page step. Names show as first name and last initial, and only for accepted guests and anyone you gifted a spot, even before they claim it (a surprise gift too). Letting guests pick rooms doesn't change this. Guests who sign in to join see who's already in each room when they pick one, but the trip page itself stays without names.`,
     pages: ['editor:signups', 'editor:rooms'],
   },
   {

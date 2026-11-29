@@ -117,6 +117,10 @@ export class RoomPlanService {
         throw new BadRequestException('Someone on the plan isn’t a guest on this trip')
       if (s.interestId && !facts.interest.has(s.interestId))
         throw new BadRequestException('Someone on the plan isn’t on the Interested list')
+      if (s.giftId && !facts.gifts?.has(s.giftId))
+        throw new BadRequestException(
+          'A gift on the plan was claimed or cancelled. Reload the plan.'
+        )
     }
     const data = {
       layout: layout as unknown as Prisma.InputJsonValue,
@@ -341,9 +345,9 @@ export class RoomPlanService {
     if (!found) throw new NotFoundException('Trip not found')
   }
 
-  /** The trip's rooms, its guests still on it (and their rooms), and its Interested list. */
+  /** The trip's rooms, its guests still on it (and their rooms), its Interested list and its gift links. */
   private async facts(tripId: string): Promise<Facts> {
-    const [rooms, guests, interest] = await Promise.all([
+    const [rooms, guests, interest, gifts] = await Promise.all([
       this.prisma.room.findMany({
         where: { tripId },
         orderBy: { position: 'asc' },
@@ -355,6 +359,10 @@ export class RoomPlanService {
         select: { id: true, firstName: true, lastName: true, roomId: true, userId: true },
       }),
       this.prisma.tripInterest.findMany({ where: { tripId }, select: { id: true, userId: true } }),
+      this.prisma.guestInvite.findMany({
+        where: { tripId, cancelledAt: null },
+        select: { id: true, guestId: true, claimedAt: true },
+      }),
     ])
     const guestOf = new Map(guests.flatMap((g) => (g.userId ? [[g.userId, g.id]] : [])))
     return {
@@ -365,6 +373,8 @@ export class RoomPlanService {
       signedUp: new Map(
         interest.flatMap((i) => (guestOf.has(i.userId) ? [[i.id, guestOf.get(i.userId)!]] : []))
       ),
+      gifts: new Set(gifts.filter((g) => !g.claimedAt).map((g) => g.id)),
+      claimed: new Map(gifts.flatMap((g) => (g.claimedAt && g.guestId ? [[g.id, g.guestId]] : []))),
     }
   }
 }
@@ -375,6 +385,10 @@ interface Facts {
   interest: Set<string>
   /** Interested people who signed up since: their interest id, and the guest they are now. */
   signedUp?: Map<string, string>
+  /** Gift links that hold a spot, not claimed yet (issue #124). */
+  gifts?: Set<string>
+  /** Gift links claimed since: the gift's id, and the guest who claimed it. */
+  claimed?: Map<string, string>
 }
 
 /** A room's places on the plan: what it sleeps, or more when the organizer added places on its tile. */
@@ -455,8 +469,13 @@ export function clean(layout: RoomPlanLayout, facts: Facts): RoomPlanLayout {
   const onPlan = new Set((layout.spots ?? []).flatMap((s) => (s.guestId ? [s.guestId] : [])))
   for (const s of layout.spots ?? []) {
     const room = rooms.get(s.roomId)
-    // An interested person who signed up since takes their bed as that guest, unless the guest has one already.
-    const now = s.interestId ? facts.signedUp?.get(s.interestId) : undefined
+    // An interested person who signed up since, or whoever claimed the gift on a bed, takes that bed as the guest
+    // they are now, unless the guest has one already.
+    const now = s.interestId
+      ? facts.signedUp?.get(s.interestId)
+      : s.giftId
+        ? facts.claimed?.get(s.giftId)
+        : undefined
     const became = now && !onPlan.has(now) && facts.guests.has(now) ? now : null
     if (became) onPlan.add(became)
     const guest = became ? facts.guests.get(became) : undefined
@@ -466,16 +485,19 @@ export function clean(layout: RoomPlanLayout, facts: Facts): RoomPlanLayout {
       guestId: became ?? (s.guestId && facts.guests.has(s.guestId) ? s.guestId : null),
       interestId: !became && s.interestId && facts.interest.has(s.interestId) ? s.interestId : null,
     }
+    // A gift still open keeps its link; claimed (now the guest) or cancelled, it has none.
+    if (!became && s.giftId && facts.gifts?.has(s.giftId)) linked.giftId = s.giftId
+    else delete linked.giftId
     const tile = (layout.tiles ?? []).find((t) => t.roomId === s.roomId)
     if (room && s.index < spotsOf(room, tile).length) spots.push(linked)
-    else if (!linked.guestId && !linked.interestId) waiting.push(s.name)
+    else if (!linked.guestId && !linked.interestId && !linked.giftId) waiting.push(s.name)
   }
   // A name typed on a bed before that person signed up becomes them once they have (owner's ask, 2026-11-28): the
   // typed name starts with their first name, and nobody else could be meant (one guest off the plan with that first
   // name, one typed name for it).
   const firstWord = (name: string) => name.trim().split(/[\s(]/)[0].toLowerCase()
   const offPlan = [...facts.guests.values()].filter((g) => !onPlan.has(g.id))
-  const typed = spots.filter((s) => !s.guestId && !s.interestId)
+  const typed = spots.filter((s) => !s.guestId && !s.interestId && !s.giftId)
   for (const s of typed) {
     const first = firstWord(s.name)
     if (!first || typed.filter((t) => firstWord(t.name) === first).length !== 1) continue
