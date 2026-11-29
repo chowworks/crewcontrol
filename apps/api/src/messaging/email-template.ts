@@ -119,6 +119,17 @@ export interface EmailContext {
     from: string
     body: string
   }
+  /** A request to guests (issue #18): who sent it, its title and note, and when to answer by. Never the answers. */
+  request?: {
+    from: string
+    title: string
+    /** The organizer's note to guests; "" when they wrote none. */
+    note: string
+    /** "Jan 15" */
+    dueDate: string
+    /** How many questions it asks. */
+    questionCount: number
+  }
   /**
    * About a question on a trip (issue #13): to each of the trip's organizers when someone asks, and to the asker when it's answered
    * (`answer` is "" until then).
@@ -258,6 +269,7 @@ export type VariableGroup =
   | 'reminder'
   | 'payment'
   | 'announcement'
+  | 'request'
   | 'question'
   | 'change'
   | 'interest'
@@ -337,6 +349,13 @@ export const VARIABLES: Record<VariableGroup, Variable[]> = {
   announcement: [
     { path: 'announcement.from', label: 'Who posted it' },
     { path: 'announcement.body', label: 'What they wrote' },
+  ],
+  request: [
+    { path: 'request.from', label: 'Who sent it' },
+    { path: 'request.title', label: 'Its title' },
+    { path: 'request.note', label: 'The note to guests (empty when there is none)' },
+    { path: 'request.dueDate', label: 'The date to answer by' },
+    { path: 'request.questionCount', label: 'How many questions' },
   ],
   question: [
     { path: 'question.tripName', label: 'Trip name' },

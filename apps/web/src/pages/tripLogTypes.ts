@@ -47,6 +47,7 @@ export function logType(e: TripLogEntry): LogType {
           return 'guests'
         case 'announcement':
         case 'question':
+        case 'request':
         case 'signups_opened':
           return 'comms'
         default:

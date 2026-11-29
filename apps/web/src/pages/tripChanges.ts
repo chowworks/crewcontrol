@@ -183,6 +183,32 @@ export function changeText(c: TripChange): string {
         : 'launched sign-ups'
     case 'question':
       return `${c.action === 'edited' ? 'edited' : 'deleted'} a question: “${c.question}”`
+    case 'request':
+      switch (c.action) {
+        case 'sent':
+          return `sent a request to guests: “${c.title}”`
+        case 'scheduled':
+          return `scheduled a request to guests: “${c.title}”`
+        case 'sent_on_schedule':
+          return `sent the scheduled request “${c.title}” to guests`
+        case 'unscheduled':
+          return `deleted the scheduled request “${c.title}”`
+        case 'edited':
+          return `edited the request “${c.title}”`
+        case 'closed':
+          return `closed the request “${c.title}”`
+        case 'reopened':
+          return `reopened the request “${c.title}”`
+        case 'reminded':
+          return `reminded ${c.count ?? 0} ${c.count === 1 ? 'guest' : 'guests'} to answer “${c.title}”`
+        case 'downloaded':
+          return `downloaded the answers to “${c.title}”`
+        case 'answered_for':
+          return `answered “${c.title}” for ${c.name ?? 'a guest'}`
+        case 'answers_deleted':
+          return `deleted the answers to “${c.title}”, 30 days after the trip`
+      }
+      return ''
     case 'trip_deleted':
       return 'deleted the trip'
     case 'trip_restored':
@@ -198,7 +224,14 @@ export function changeText(c: TripChange): string {
 }
 
 /** Who did it: the organizer by name, the admin as "An admin". */
-export const changeActor = (e: ChangeEntry) => (e.byAdmin ? 'An admin' : e.actorName)
+export const changeActor = (e: ChangeEntry) =>
+  e.byAdmin
+    ? 'An admin'
+    : // Travel HQ's hourly run sends scheduled requests and deletes answers, not a person (issue #18).
+      e.change.what === 'request' &&
+        (e.change.action === 'answers_deleted' || e.change.action === 'sent_on_schedule')
+      ? 'Travel HQ'
+      : e.actorName
 
 /** What an editor save says when nothing shows: it can't happen for one save, which is only logged when it changed. */
 const NOTHING_SHOWN = 'edited the trip'

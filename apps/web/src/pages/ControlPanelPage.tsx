@@ -37,6 +37,7 @@ import { TripLinkCard } from './TripLink'
 import { TripLogCard } from './TripLog'
 import { AnnouncementsCard } from './TripAnnouncements'
 import { useTripChangeRequests } from './TripChangeRequests'
+import { useTripRequests } from './TripRequests'
 import { useTripQuestions } from './TripQuestions'
 import { RemindersCard } from './TripReminders'
 import { MoneyCard } from './TripMoney'
@@ -349,6 +350,8 @@ export function ControlPanelPage() {
   const questions = useTripQuestions(admin ? null : trip)
   // Guests' trip change requests (issue #82), the organizer's to work, so not on the admin's read-only view either.
   const changes = useTripChangeRequests(admin ? null : trip)
+  // Requests to guests (issue #18): the answers are the organizers' alone, never on the admin's read-only view.
+  const requests = useTripRequests(admin ? null : trip)
   // The save the date's Interested list (issue #47), the organizer's to work.
   const interest = useTripInterest(admin ? null : trip, setTrip)
   const vendors = useVendorDueRows(admin ? null : trip, setTrip, setGuestError)
@@ -433,6 +436,7 @@ export function ControlPanelPage() {
               )),
               ...interest.actionRows,
               ...changes.actionRows,
+              ...requests.actionRows,
               ...questions.actionRows,
             ]}
             error={guestError}
@@ -455,6 +459,7 @@ export function ControlPanelPage() {
             </Link>
           </div>
         )}
+        {requests.card}
         {/* A vendor cost changed there can change Actions (issue #116), so the trip reloads. */}
         <MoneyCard
           trip={trip}

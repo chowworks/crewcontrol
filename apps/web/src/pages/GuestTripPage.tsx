@@ -11,6 +11,7 @@ import { ApiError, api } from '@/lib/api'
 import { forgetGift, recallGift } from '@/lib/gift-memory'
 import { AnnouncementsSection } from './GuestAnnouncements'
 import { ChangeRequestsSection } from './GuestChangeRequests'
+import { useMyRequests } from './GuestRequests'
 import { InterestTile } from './GuestInterest'
 import { QuestionsSection } from './GuestQuestions'
 import { hasJoined, MyTripPanel } from './JoinPage'
@@ -71,6 +72,8 @@ export function GuestTripPage() {
     }
     // Switching accounts in the same tab reads the new person's place (and sections) afresh.
   }, [slug, isSignedIn, userId, token])
+  // The organizer's requests (issue #18), for a guest on the trip: open ones lead their place.
+  const requests = useMyRequests(slug, !!view && hasJoined(view) && !view.claimable)
 
   if (error === 'not-found')
     return (
@@ -136,6 +139,7 @@ export function GuestTripPage() {
           ? {
               place: (
                 <>
+                  {requests.open}
                   {unclaimed && (
                     <GiftTile gift={unclaimed} onClaim={claim} busy={claiming} error={claimError}>
                       {unclaimed.giverName} covered your spot. Claim it and you’re on the crew, with
@@ -146,6 +150,7 @@ export function GuestTripPage() {
                   {!unclaimed && <MyTripPanel view={view} onChange={setView} />}
                   {/* Accepted guests ask the organizers for a change here (issue #82). */}
                   <ChangeRequestsSection slug={slug} organizer={trip.organizerName} />
+                  {requests.closed}
                 </>
               ),
               announcements: <AnnouncementsSection slug={slug} />,

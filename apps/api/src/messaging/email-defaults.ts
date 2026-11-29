@@ -272,6 +272,29 @@ ${plan('{{guest.firstName}}’s')}
 <p><a href="{{trip.pageLink}}" style="display:inline-block;background:#5A2D91;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px;">Open your trip page</a></p>`,
   },
   {
+    kind: 'request_sent',
+    name: 'Request to guests',
+    when: 'To each guest an organizer sends a request to (issue #18), asking them to answer its questions on their trip page.',
+    groups: ['trip', 'guest', 'request'],
+    subject: '{{request.from}} needs your answers for {{trip.name}}',
+    body: `<p>Hi {{guest.firstName}},</p>
+<p>{{request.from}} needs your answers for <strong>{{trip.name}}</strong>: <strong>{{request.title}}</strong>.</p>
+{{#if request.note}}<div style="border-left:4px solid #5A2D91;background:#F3F6F5;border-radius:8px;padding:12px 16px;white-space:pre-wrap;">{{request.note}}</div>{{/if}}
+<p>Please answer by <strong>{{request.dueDate}}</strong> on your trip page. Only {{trip.organizerName}} and the trip’s organizers see your answers.</p>
+<p><a href="{{trip.pageLink}}" style="display:inline-block;background:#5A2D91;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px;">Answer on your trip page</a></p>`,
+  },
+  {
+    kind: 'request_reminder',
+    name: 'Request to guests: reminder',
+    when: 'To each guest who hasn’t answered a request yet, when an organizer presses Remind.',
+    groups: ['trip', 'guest', 'request'],
+    subject: 'Reminder: {{request.from}} still needs your answers for {{trip.name}}',
+    body: `<p>Hi {{guest.firstName}},</p>
+<p>{{request.from}} is still waiting on your answers to <strong>{{request.title}}</strong> for <strong>{{trip.name}}</strong>. They were due by <strong>{{request.dueDate}}</strong>.</p>
+<p>It only takes a minute on your trip page.</p>
+<p><a href="{{trip.pageLink}}" style="display:inline-block;background:#5A2D91;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px;">Answer on your trip page</a></p>`,
+  },
+  {
     kind: 'announcement_interested',
     name: 'Announcement to Interested',
     when: 'To each person on a trip’s Interested list who isn’t on the trip yet, when an organizer posts an announcement and ticks “Also email the Interested list”.',
@@ -512,6 +535,13 @@ export function sampleContext(guest: PreviewGuest): Required<EmailContext> {
       method: 'Zelle',
       reason:
         'Nothing came through on Zelle under your name. Can you check it went to (555) 010-0199?',
+    },
+    request: {
+      from: 'Nia',
+      title: 'Pickup details',
+      note: 'We’re sending vans from the airport. Tell us where and when to get you.',
+      dueDate: 'Feb 1',
+      questionCount: 3,
     },
     announcement: {
       from: 'Nia',

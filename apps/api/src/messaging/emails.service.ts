@@ -32,6 +32,7 @@ const GROUP_NAMES: Record<VariableGroup, string> = {
   reminder: 'Reminder',
   payment: 'Payment',
   announcement: 'Announcement',
+  request: 'Request to guests',
   question: 'Question',
   change: 'Trip change request',
   interest: 'Interested person',
@@ -147,10 +148,10 @@ export class EmailsService {
     view: GuestEmailView,
     facts: GuestFacts,
     webUrl: string,
-    /** A reminder's date, a payment not received, an announcement or a deleted trip's record, and the "Stop updates for this trip" link. */
+    /** A reminder's date, a payment not received, an announcement, a request to guests or a deleted trip's record, and the "Stop updates for this trip" link. */
     extra: Pick<
       EmailContext,
-      'reminder' | 'payment' | 'announcement' | 'deletion' | 'stopLink'
+      'reminder' | 'payment' | 'announcement' | 'request' | 'deletion' | 'stopLink'
     > = {},
     attachments?: Email['attachments']
   ): Promise<void> {
