@@ -120,7 +120,7 @@ If the trip has rooms, pick yours in "I'm going too", or later with "Pick your r
 
 The link holds a spot right away. They unwrap the gift, sign in, fill in their details and sign the trip agreement, and they're accepted with nothing to pay. Their share counts as money you put in, so nobody else's price changes. The link works once.
 
-The text preview never gives the trip away: it says "You've received a Travel HQ gift" over a wrapped gift. "Keep it a surprise" is on to start, so they unwrap it to see the trip; untick it and the link opens straight onto the trip. Tick "Only they can open it" and add their email if only that person should be able to claim it.
+We don't email the gift: you text them the link yourself. The text preview never gives the trip away: it says "You've received a Travel HQ gift" over a wrapped gift. "Keep it a surprise" is on to start, so they unwrap it to see the trip; untick it and the link opens straight onto the trip. Tick "Only they can open it" and add their email if only that person should be able to claim it.
 
 Changed your mind before they claim it? Tap "Cancel gift" on its row and the spot opens again.
 

@@ -141,8 +141,9 @@ function GiftDialog({
         <div className="flex flex-col gap-4">
           <GiftBox className="mx-auto h-28 w-32" />
           <p className="text-body">
-            Text them this link. The preview says “You’ve received a Travel HQ gift” over a wrapped
-            gift, never the trip.
+            We didn’t email {wrapped.name}. Text them this link yourself.
+            {wrapped.email && ` Only ${wrapped.email} can claim it.`} The preview says “You’ve
+            received a Travel HQ gift” over a wrapped gift, never the trip.
           </p>
           <p className="break-all rounded-xl bg-royal-pale px-4 py-3 font-semibold text-royal">
             {url.replace(/^https?:\/\//, '')}
