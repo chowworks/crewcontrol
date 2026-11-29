@@ -13,6 +13,7 @@ const TRUSTED_CALL_SITES = [
   'messaging/resend-webhook.controller.ts', // Resend's signed notice that a guest's email bounced or was marked spam
   'receipts/forwarded-queue.ts', // an email Resend received for a receipts address, queued before anyone is known
   'receipts/forwarded-receipts.service.ts', // the worker that reads each queued email, finds its trip and guest
+  'requests/requests.service.ts', // the hourly run deletes requests' answers 30 days after each trip ends (issue #18)
   'reminders/reminders.service.ts', // the hourly reminder run reads every trip; a stop link names a guest by its secret
   'trips/payment-notices.service.ts', // the run that emails guests whose payment was marked not received reads every trip
   'trips/people.service.ts', // an invite turned into the membership of the person it was for, when they sign in
@@ -23,6 +24,7 @@ const PUBLIC_CALL_SITES = [
   'announcements/announcements.service.ts', // the join page's Announcements find the published trip by its link
   'questions/questions.service.ts', // asking a question finds the published trip by its link
   'changes/changes.service.ts', // requesting a trip change finds the published trip by its link
+  'requests/requests.service.ts', // a guest's requests find the published trip by its link
   'interest/interest.service.ts', // "I'm interested" finds the published save the date by its link
   'contact/early-access.controller.ts', // the limited preview page's early access form, which needs no sign-in
   'join/join.service.ts', // the join page reads the published trip it shows a signed-in guest

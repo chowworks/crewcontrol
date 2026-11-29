@@ -95,6 +95,7 @@ model Trip {
   announcements       Announcement[]
   questions           TripQuestion[]
   changeRequests      TripChangeRequest[]
+  guestRequests       GuestRequest[]
   emailSends          EmailSend[]
   actionAlerts        ActionAlert[]
   interest            TripInterest[]
@@ -176,6 +177,7 @@ model Guest {
   announcementsFor      AnnouncementRecipient[]
   announcementReplies   AnnouncementReply[]
   changeRequests        TripChangeRequest[]
+  requestAnswers        GuestRequestAnswer[]
   giftsClaimed          GuestInvite[]
 
   @@unique([tripId, userId])
@@ -776,6 +778,54 @@ model TripChangeRequest {
   @@unique([id, tripId])
   @@index([tripId])
   @@index([userId])
+}
+
+// Requests to guests (issue #18, migration 20261129010000_guest_requests): an organizer asks every guest on the trip the
+// same questions (title, note, questions as an ordered JSON list, RequestQuestion[]). Who answers is worked out when
+// read (`audience`), so a guest accepted later is asked too. Never on the trip page, never in the admin's read-only view.
+model GuestRequest {
+  id               String               @id @default(dbgenerated("(gen_random_uuid())::text"))
+  tripId           String
+  title            String
+  note             String               @default("")
+  audience         String               @default("accepted") // RequestAudience
+  dueDate          String // YYYY-MM-DD
+  questions        Json // RequestQuestion[]
+  status           String               @default("open") // RequestStatus
+  // A scheduled request's day to go out, YYYY-MM-DD; null once sent.
+  sendOn           String?
+  createdByUserId  String
+  createdByName    String
+  createdAt        DateTime             @default(now())
+  closedAt         DateTime?
+  remindedAt       DateTime?
+  // When the hourly run deleted its answers, 30 days after the trip ended.
+  answersDeletedAt DateTime?
+  trip             Trip                 @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  answers          GuestRequestAnswer[]
+
+  @@unique([id, tripId])
+  @@index([tripId])
+}
+
+// One guest's answers to a request, encrypted in the API (requests/answer-crypto.ts) with a key kept apart from the
+// database: `answers` is the sealed JSON of RequestAnswers. Who answered: the guest, who looks after them, or an organizer.
+model GuestRequestAnswer {
+  id               String       @id @default(dbgenerated("(gen_random_uuid())::text"))
+  tripId           String
+  requestId        String
+  guestId          String
+  answers          String
+  answeredByUserId String
+  answeredByName   String
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @default(now())
+  request          GuestRequest @relation(fields: [requestId, tripId], references: [id, tripId], onDelete: Cascade)
+  guest            Guest        @relation(fields: [guestId, tripId], references: [id, tripId], onDelete: Cascade)
+
+  @@unique([requestId, guestId])
+  @@index([tripId])
+  @@index([guestId])
 }
 
 model TripChangeNote {

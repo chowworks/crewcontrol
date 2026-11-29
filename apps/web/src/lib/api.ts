@@ -68,6 +68,11 @@ import {
   type TripChangeRequest,
   type ChangeCloseInput,
   type MyChangeRequests,
+  type MyRequest,
+  type RequestAnswers,
+  type RequestExport,
+  type RequestInput,
+  type TripRequest,
   type InterestInput,
   type InterestTold,
   type InterestedPerson,
@@ -401,6 +406,34 @@ export const api = {
   getMyChangeRequests: (slug: string) => request<MyChangeRequests>(`/join/${slug}/changes`),
   requestChange: (slug: string, text: string) =>
     request<MyChangeRequests>(`/join/${slug}/changes`, json('POST', { request: text })),
+  // Requests to guests (issue #18): Trip Control's, and the signed-in guest's on their trip page.
+  getRequests: (id: string) => request<TripRequest[]>(`/trips/${id}/requests`),
+  createRequest: (id: string, input: RequestInput) =>
+    request<TripRequest[]>(`/trips/${id}/requests`, json('POST', input)),
+  updateRequest: (id: string, rid: string, input: RequestInput) =>
+    request<TripRequest[]>(`/trips/${id}/requests/${rid}`, json('PUT', input)),
+  /** Only a scheduled request, before it goes out. */
+  deleteRequest: (id: string, rid: string) =>
+    request<TripRequest[]>(`/trips/${id}/requests/${rid}`, { method: 'DELETE' }),
+  closeRequest: (id: string, rid: string) =>
+    request<TripRequest[]>(`/trips/${id}/requests/${rid}/close`, json('POST', {})),
+  reopenRequest: (id: string, rid: string) =>
+    request<TripRequest[]>(`/trips/${id}/requests/${rid}/reopen`, json('POST', {})),
+  remindRequest: (id: string, rid: string) =>
+    request<{ reminded: number; requests: TripRequest[] }>(
+      `/trips/${id}/requests/${rid}/remind`,
+      json('POST', {})
+    ),
+  answerRequestFor: (id: string, rid: string, guestId: string, answers: RequestAnswers) =>
+    request<TripRequest[]>(
+      `/trips/${id}/requests/${rid}/answers/${guestId}`,
+      json('PUT', { answers })
+    ),
+  exportRequest: (id: string, rid: string) =>
+    request<RequestExport>(`/trips/${id}/requests/${rid}/export`, json('POST', {})),
+  getMyRequests: (slug: string) => request<MyRequest[]>(`/join/${slug}/requests`),
+  answerRequest: (slug: string, rid: string, guestId: string, answers: RequestAnswers) =>
+    request<MyRequest[]>(`/join/${slug}/requests/${rid}`, json('PUT', { guestId, answers })),
   askQuestion: (slug: string, question: string) =>
     request<MyQuestion[]>(`/join/${slug}/questions`, json('POST', { question })),
   // Save the date's interest list (issue #47): Trip Control's, and the signed-in person's own entry.

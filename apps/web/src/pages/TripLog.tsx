@@ -6,7 +6,7 @@ import { Dropdown, MultiDropdown } from '@/components/Dropdown'
 import { api } from '@/lib/api'
 import { type Cell, downloadCsv, fileSlug, stamp } from '@/lib/csv'
 import { eventText, IconCircle } from './TripGuests'
-import { type ChangeGroup, changeSentence, groupText, mergeEdits } from './tripChanges'
+import { type ChangeGroup, changeActor, changeSentence, groupText, mergeEdits } from './tripChanges'
 import { LOG_TYPES, type LogType, logType } from './tripLogTypes'
 
 // The trip log at the bottom of Trip Control (owner's decision, 2026-10-24): joins refused because the email is
@@ -157,15 +157,7 @@ function row(e: TripLogEntry): (string | null)[] {
   if (e.kind === 'change_request')
     return [stamp(e.at), changeRequestText(e), e.guestName, e.name, null, null, null]
   if (e.kind === 'change')
-    return [
-      stamp(e.at),
-      changeSentence(e),
-      null,
-      e.byAdmin ? 'An admin' : e.actorName,
-      null,
-      null,
-      null,
-    ]
+    return [stamp(e.at), changeSentence(e), null, changeActor(e), null, null, null]
   const who =
     e.event.actor === 'guest'
       ? e.guestName

@@ -11,6 +11,7 @@ import { shown, totalDueCents } from '@/lib/payments'
 import { AdjustmentLine } from './AdjustBalance'
 import { Spot } from './ControlPanelPage'
 import { Contact, PaymentLine, type DetailsProps } from './TripGuests'
+import { GuestAnswers } from './RequestParts'
 
 const day = (iso: string) =>
   new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
@@ -362,6 +363,8 @@ export function GuestDetails(props: DetailsProps) {
                 {room}
               </section>
             )}
+            {/* Requests to guests (issue #18): the organizers' alone, so not on the admin's read-only view. */}
+            {!admin && <GuestAnswers tripId={trip.id} guestId={g.id} />}
             <section className="pt-4">
               <h3 className="mb-1.5 text-sm font-semibold text-muted">Sign-up</h3>
               <dl className="mb-3 grid grid-cols-2 gap-2 text-sm">

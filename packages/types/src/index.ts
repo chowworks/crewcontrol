@@ -716,6 +716,25 @@ export type TripChange =
   | { what: 'guest_removed'; name: string; giftReopened: boolean }
   | { what: 'signups_opened'; emailed: number }
   | { what: 'question'; action: 'edited' | 'deleted'; question: string }
+  | {
+      what: 'request'
+      action:
+        | 'sent'
+        | 'scheduled'
+        | 'sent_on_schedule'
+        | 'unscheduled'
+        | 'edited'
+        | 'closed'
+        | 'reopened'
+        | 'reminded'
+        | 'downloaded'
+        | 'answered_for'
+        | 'answers_deleted'
+      title: string
+      /** Who it was answered for ('answered_for'), or how many were reminded ('reminded'). */
+      name?: string
+      count?: number
+    }
   | { what: 'trip_deleted' }
   | { what: 'trip_restored' }
   /** The room planner applied (issue #93): who moved, by name. */
@@ -1909,6 +1928,118 @@ export interface TripChangeRequest {
 export interface ChangeCloseInput {
   status: 'done' | 'declined'
   reply: string
+}
+
+// ── Requests to guests (issue #18) ──────────────────────────────────────────────
+
+export const REQUEST_TITLE_MAX = 100
+export const REQUEST_NOTE_MAX = 1000
+export const REQUEST_QUESTION_MAX = 300
+export const REQUEST_QUESTIONS_MAX = 20
+export const REQUEST_CHOICES_MAX = 12
+export const REQUEST_CHOICE_MAX = 100
+export const REQUEST_ANSWER_MAX = 1000
+/** Answers are deleted this many days after the trip's last day (owner's decision, 2026-10-29). */
+export const ANSWERS_KEPT_DAYS = 30
+
+/**
+ * How a question is answered: a short answer typed in, a place (an address or a place's name, typed in; organizers can
+ * open it in Maps), a date and time (YYYY-MM-DDTHH:mm, the trip's own clock), or one of the organizer's choices.
+ */
+export type RequestQuestionKind = 'text' | 'place' | 'datetime' | 'choice'
+
+/** One question on a request. `id` keeps a guest's answer with its question when the organizer rewords or moves it. */
+export interface RequestQuestion {
+  id: string
+  label: string
+  kind: RequestQuestionKind
+  /** A 'choice' question's choices, in order; empty for the others. */
+  choices: string[]
+  /** The guest may leave it blank ("Guests can skip it"). Otherwise it must be answered. */
+  optional: boolean
+}
+
+/** Who a request asks: accepted guests (the default) or everyone who signed and wasn't turned down. */
+export type RequestAudience = 'accepted' | 'joined'
+/** 'scheduled': saved to go out on its `sendOn` day; guests don't see it until then. */
+export type RequestStatus = 'scheduled' | 'open' | 'closed'
+
+/** One guest's answers, by question id. A question left blank has no entry. */
+export type RequestAnswers = Record<string, string>
+
+/** What the organizer saves when they send or edit a request. */
+export interface RequestInput {
+  title: string
+  note: string
+  audience: RequestAudience
+  /** Answer by, YYYY-MM-DD. */
+  dueDate: string
+  /**
+   * The day it goes out, YYYY-MM-DD, in the morning on the trip's clock: guests see it and are emailed then. Empty to
+   * send it now.
+   */
+  sendOn: string
+  questions: RequestQuestion[]
+}
+
+/** One guest a request asks, with their answers once given. */
+export interface RequestGuest {
+  guestId: string
+  guestName: string
+  answer: {
+    answers: RequestAnswers
+    /** Who answered when it wasn't the guest: who looks after them, or an organizer. null when the guest did. */
+    answeredByName: string | null
+    updatedAt: string
+  } | null
+}
+
+/** Trip Control's view of a request: its questions and every guest it asks now, waiting ones first. */
+export interface TripRequest {
+  id: string
+  title: string
+  note: string
+  audience: RequestAudience
+  dueDate: string
+  questions: RequestQuestion[]
+  status: RequestStatus
+  /** The day a scheduled request goes out, YYYY-MM-DD; null once sent (or when it went out at once). */
+  sendOn: string | null
+  createdByName: string
+  createdAt: string
+  closedAt: string | null
+  remindedAt: string | null
+  /** The day the answers are (or were) deleted: 30 days after the trip's last day, YYYY-MM-DD. */
+  deleteOn: string
+  /** When the hourly run deleted the answers; the request is closed then. */
+  answersDeletedAt: string | null
+  guests: RequestGuest[]
+}
+
+/** A request on the signed-in guest's trip page, with a row for them and each traveler they look after. */
+export interface MyRequest {
+  id: string
+  title: string
+  note: string
+  dueDate: string
+  questions: RequestQuestion[]
+  status: RequestStatus
+  fromName: string
+  deleteOn: string
+  travelers: {
+    guestId: string
+    name: string
+    /** The signed-in guest's own place; the others are travelers they look after. */
+    you: boolean
+    answers: RequestAnswers | null
+    updatedAt: string | null
+  }[]
+}
+
+/** A request's answers as one CSV file, built by the API so each download is noted in the trip log. */
+export interface RequestExport {
+  filename: string
+  csv: string
 }
 
 // ── Forwarded receipts (issue #12, receipts@) ──────────────────────────────────

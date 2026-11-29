@@ -230,6 +230,19 @@ Make the change yourself first, from the guest's Details (their room, a credit o
     pages: ['control'],
   },
   {
+    key: 'guest-requests',
+    topic: 'questions',
+    question: 'How do I ask every guest the same questions, like their pickup time?',
+    answer: `Use Requested Guest Info on Trip Control. Tap New request, give it a title like "Pickup details", pick who answers (accepted guests, or everyone who signed up) and the date to answer by, and add your questions. Each one is a short answer, a place, a date and time, or a pick-one list. A place answer opens in Maps when you tap it, handy for planning pickups. Tick "Guests can skip it" for any that are optional.
+
+When you send it, we email each guest and show it at the top of their trip page. Guests you accept later are asked too. Someone who signed up a traveler answers for them. To send it later, set "When it goes out" to "On a day I pick" and choose the day: guests don't see it until then, and we email them around 9 AM that morning. Until it goes out you can edit it, send it now or delete it.
+
+Tap Answers to see who hasn't answered, a count for each choice, and everyone's answers. If someone tells you by text, tap "Answer for" beside their name. Once the answer-by date passes with guests still waiting, it shows in your Actions with a Remind button that emails just them.
+
+Only you, the other organizers and each guest see their answers. We keep them encrypted and delete them 30 days after the trip ends. Download answers saves a spreadsheet; that file is yours to delete.`,
+    pages: ['control'],
+  },
+  {
     key: 'remove-guest',
     topic: 'signups',
     question: 'Can I remove someone who signed up by mistake?',
