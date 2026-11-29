@@ -96,6 +96,7 @@ function setup(
   gifts: { guestId: string | null; claimedAt: Date | null }[] = []
 ) {
   const writes: Record<string, unknown>[] = []
+  const logged: Record<string, unknown>[] = []
   const row = {
     id: 't1',
     slug: 't1',
@@ -213,7 +214,15 @@ function setup(
         where: { tripId: string; guestId: string }
         data: Record<string, unknown>
       }) => {
-        for (const x of gifts) if (x.guestId === where.guestId) Object.assign(x, data)
+        const hit = gifts.filter((x) => x.guestId === where.guestId)
+        for (const x of hit) Object.assign(x, data)
+        return { count: hit.length }
+      },
+    },
+    // Trip log lines (recordChange, with row-level security off as in these tests).
+    tripLog: {
+      create: async ({ data }: { data: Record<string, unknown> }) => {
+        logged.push(data)
         return {}
       },
     },
@@ -225,7 +234,7 @@ function setup(
     { contact: async () => ({ name: 'Sam', email: 'sam@example.com' }) } as unknown as ClerkService,
     emails as unknown as EmailsService
   )
-  return { service, writes, guests, emails }
+  return { service, writes, guests, emails, logged }
 }
 
 describe('a guest’s spot in Trip Control', () => {
@@ -735,9 +744,17 @@ describe('an organizer going on their own trip (issue #53)', () => {
 describe('removing a guest', () => {
   it('removes a guest with no payments, opens a gift they claimed and emails them', async () => {
     const gift = { guestId: 'oops', claimedAt: at }
-    const { service, guests, emails } = setup({}, [guest('oops'), guest('stays')], [gift])
+    const { service, guests, emails, logged } = setup({}, [guest('oops'), guest('stays')], [gift])
     const trip = await service.removeGuest('t1', 'oops', caller)
     expect(guests.map((g) => g.id)).toEqual(['stays'])
+    expect(logged).toEqual([
+      expect.objectContaining({
+        tripId: 't1',
+        kind: 'change',
+        actorUserId: 'u1',
+        details: { what: 'guest_removed', name: 'oops X', giftReopened: true },
+      }),
+    ])
     expect(trip.guests.map((g) => g.id)).toEqual(['stays'])
     expect(gift).toEqual({ guestId: null, claimedAt: null })
     expect(emails.sendToGuest).toHaveBeenCalledWith(
@@ -750,11 +767,12 @@ describe('removing a guest', () => {
 
   it('refuses a guest with any payment recorded, even one not received or refunded', async () => {
     for (const status of ['reported', 'confirmed', 'not_received', 'refunded']) {
-      const { service, guests, emails } = setup({}, [
+      const { service, guests, emails, logged } = setup({}, [
         guest('paid', { payments: [payment('p1', status)] }),
       ])
       await expect(service.removeGuest('t1', 'paid', caller)).rejects.toThrow(BadRequestException)
       expect(guests).toHaveLength(1)
+      expect(logged).toHaveLength(0)
       expect(emails.sendToGuest).not.toHaveBeenCalled()
     }
   })

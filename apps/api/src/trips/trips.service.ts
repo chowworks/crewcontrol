@@ -1150,15 +1150,22 @@ export class TripsService {
       )
     // Nobody may un-claim a gift as themselves (gift_only_cancelled, migration 20261128020000_gifts), so this is trusted
     // work, once get() above found the caller among the trip's members. One step: the gift opens and the guest goes.
-    await runAsSystem(() =>
+    const { count: giftsReopened } = await runAsSystem(() =>
       this.prisma.$transaction(async (tx) => {
-        await tx.guestInvite.updateMany({
+        const opened = await tx.guestInvite.updateMany({
           where: { tripId: id, guestId },
           data: { guestId: null, claimedAt: null },
         })
         await tx.guest.deleteMany({ where: { id: guestId, tripId: id } })
+        return opened
       })
     )
+    // Their own history went with them, so the trip log keeps who removed them and when, as the caller.
+    await recordChange(this.prisma, id, caller, {
+      what: 'guest_removed',
+      name: `${guest.firstName} ${guest.lastName}`.trim(),
+      giftReopened: giftsReopened > 0,
+    })
     // Built from the trip as it was, since the guest is gone now.
     await this.sendGuestEmail('guest_removed', trip, guestId)
     return this.get(id, caller)

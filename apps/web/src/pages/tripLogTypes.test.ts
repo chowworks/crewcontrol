@@ -43,6 +43,9 @@ describe('logType', () => {
     expect(logType(guest('accepted'))).toBe('guests')
     expect(logType(guest('room_changed'))).toBe('guests')
     expect(logType(change({ what: 'interest_removed', name: 'Dana' }))).toBe('guests')
+    expect(logType(change({ what: 'guest_removed', name: 'Dana', giftReopened: false }))).toBe(
+      'guests'
+    )
   })
 
   it('puts announcements, questions and launching sign-ups under Communications', () => {

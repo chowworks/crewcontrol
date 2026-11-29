@@ -712,6 +712,8 @@ export type TripChange =
   | { what: 'invite'; action: 'sent' | 'role' | 'cancelled'; email: string; role: TripRole }
   | { what: 'expense'; action: 'added' | 'changed' | 'removed'; payee: string; amount: string }
   | { what: 'interest_removed'; name: string }
+  /** A guest added by mistake, removed from the trip (issue #131); their own history goes with them. */
+  | { what: 'guest_removed'; name: string; giftReopened: boolean }
   | { what: 'signups_opened'; emailed: number }
   | { what: 'question'; action: 'edited' | 'deleted'; question: string }
   | { what: 'trip_deleted' }
