@@ -449,7 +449,9 @@ export function ControlPanelPage() {
           />
         )}
         {!admin && <AnnouncementsCard trip={trip} />}
-        {/* Under Announcements, one thin row (owner's decision, 2026-10-31). Opens the contact form. */}
+        {requests.card}
+        {/* After the organizer's own tools (Announcements, Requested Guest Info), one thin row (owner's decisions,
+            2026-10-31 and 2026-11-29). Opens the contact form. */}
         {!admin && (
           <div className="flex items-center justify-between gap-3 rounded-xl bg-royal-pale px-4 py-2">
             <p className="flex items-center gap-2 text-sm text-ink">
@@ -465,7 +467,6 @@ export function ControlPanelPage() {
             </Link>
           </div>
         )}
-        {requests.card}
         {/* A vendor cost changed there can change Actions (issue #116), so the trip reloads. */}
         <MoneyCard
           trip={trip}
