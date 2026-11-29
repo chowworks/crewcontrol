@@ -81,13 +81,16 @@ function tile(item: Body, sections: PlanSection[]): PlanTile {
 function spot(item: Body): PlanSpot {
   const guestId = optionalId(item, 'guestId')
   const interestId = optionalId(item, 'interestId')
-  if (guestId && interestId) fail('A spot is picked from a guest or the Interested list, not both')
+  const giftId = optionalId(item, 'giftId')
+  if ([guestId, interestId, giftId].filter(Boolean).length > 1)
+    fail('A spot is picked from a guest, the Interested list or a gift, only one')
   return {
     roomId: id(item, 'roomId'),
     index: int(item, 'index', 0, 19),
     name: text(item, 'name', PLAN_NAME_MAX),
     guestId,
     interestId,
+    ...(giftId ? { giftId } : {}),
   }
 }
 
@@ -109,7 +112,7 @@ export function parseRoomPlanLayout(raw: unknown): RoomPlanLayout {
   const spots = list(body, 'spots', 400).map(spot)
   if (new Set(spots.map((s) => `${s.roomId}:${s.index}`)).size !== spots.length)
     fail('Two people are on the same place')
-  const people = spots.flatMap((s) => [s.guestId, s.interestId].filter(Boolean))
+  const people = spots.flatMap((s) => [s.guestId, s.interestId, s.giftId].filter(Boolean))
   if (new Set(people).size !== people.length) fail('Someone is on the plan twice')
   const waiting = body.waiting === undefined ? [] : body.waiting
   if (

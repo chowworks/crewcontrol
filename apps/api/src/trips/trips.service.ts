@@ -533,6 +533,10 @@ export class TripsService {
     const [plan] = await this.prisma.$queryRaw<
       { shared: Omit<SharedPlanCopy, 'spots'>; sharedAt: Date }[]
     >(Prisma.sql`SELECT * FROM "public_room_plan"(${row.id})`)
+    // Who the open gift links are for, only when the organizer shows names (owner's decision, 2026-11-29).
+    const gifts = await this.prisma.$queryRaw<{ name: string }[]>(
+      Prisma.sql`SELECT * FROM "public_gift_names"(${row.id})`
+    )
     const trip = await withPhotoLinks(
       toPublicTrip({
         ...row,
@@ -542,6 +546,7 @@ export class TripsService {
         roomTaken: new Map(taken.map((t) => [t.roomId, t.taken])),
         spotsTaken: spots,
         waitlisting,
+        giftNames: gifts.map((g) => g.name),
       })
     )
     return { ...trip, previewImage: trip.previewImage && (await photoUrl(trip.previewImage)) }

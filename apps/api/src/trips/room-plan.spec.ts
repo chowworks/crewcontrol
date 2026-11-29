@@ -235,6 +235,32 @@ describe('clean', () => {
     ])
   })
 
+  it('gives whoever claimed a gift its bed as that guest, and drops a cancelled gift’s link', () => {
+    const gift = (index: number, giftId: string) => ({
+      roomId: 'r2',
+      index,
+      name: 'Avery (gift)',
+      guestId: null,
+      interestId: null,
+      giftId,
+    })
+    const out = clean(
+      { ...layout, spots: [gift(0, 'f1'), gift(1, 'f2'), gift(2, 'f3')] },
+      {
+        rooms,
+        guests,
+        interest: new Set(),
+        gifts: new Set(['f2']),
+        claimed: new Map([['f1', 'g3']]),
+      }
+    )
+    expect(out.spots).toEqual([
+      { roomId: 'r2', index: 0, name: 'Avery L.', guestId: 'g3', interestId: null },
+      gift(1, 'f2'),
+      { roomId: 'r2', index: 2, name: 'Avery (gift)', guestId: null, interestId: null },
+    ])
+  })
+
   it('makes a typed name the guest who signed up with that first name', () => {
     const out = clean(
       {

@@ -1354,6 +1354,16 @@ export function waitlisting(
 export const spotsTaken = (trip: Pick<OrganizerTrip, 'guests' | 'gifts'>): number =>
   trip.guests.filter((g) => g.status === 'approved').length + openGifts(trip)
 
+/**
+ * The name on a gift, as the trip page and the floor plan show people: "First L." ("Marcus Thompson" reads
+ * "Marcus T."; a first name alone stays as it is).
+ */
+export const giftShortName = (name: string): string => {
+  const [first, ...rest] = name.trim().split(/\s+/)
+  const initial = rest.join(' ').charAt(0).toUpperCase()
+  return initial ? `${first} ${initial}.` : (first ?? '')
+}
+
 /** Every spot is taken (spotsTaken at the limit). */
 export const tripFull = (trip: OrganizerTrip): boolean =>
   trip.maxGuests !== null && spotsTaken(trip) >= trip.maxGuests
@@ -2399,6 +2409,8 @@ export interface PlanSpot {
   name: string
   guestId: string | null
   interestId: string | null
+  /** A gift link not claimed yet (issue #124): its person, by the name on the gift, until they claim it. */
+  giftId?: string | null
 }
 
 export interface RoomPlanLayout {

@@ -3,6 +3,7 @@ import {
   HIGHLIGHT_ICONS,
   MAX_TRIP_PHOTOS,
   PAYMENT_METHOD_KINDS,
+  giftShortName,
   paymentPlan,
   roomPrice,
   ROOMS_PRICED_APART,
@@ -16,6 +17,7 @@ import {
   type PublicTrip,
   type TripInput,
   type TripOptions,
+  type TripGift,
   type TripReceipts,
   type TripRoom,
   type HelpPage,
@@ -136,9 +138,12 @@ function previewOf(
   slug: string,
   guests: Guest[],
   rooms: TripRoom[],
-  waitlistBufferPercent: number
+  waitlistBufferPercent: number,
+  gifts: TripGift[]
 ): PublicTrip {
   const approved = guests.filter((g) => g.status === 'approved')
+  // A gift link not claimed yet holds a spot: going, by the name on the gift (owner's decision, 2026-11-29).
+  const openGifts = gifts.filter((g) => !g.claimedAt)
   return {
     ...trip,
     slug,
@@ -183,17 +188,20 @@ function previewOf(
             wholeRoom: null,
           }))
       : [],
-    goingCount: approved.length,
-    spotsTaken: approved.length,
+    goingCount: approved.length + openGifts.length,
+    spotsTaken: approved.length + openGifts.length,
     // The preview shows the page as it takes sign-ups.
     signupsClosed: false,
     ended: false,
     waitlisting: waitlisting({ ...trip, waitlistBufferPercent }, guests),
     interestedCount: guests.filter((g) => g.status === 'interested').length,
     guestNames: trip.showGuestNames
-      ? approved.map((g) =>
-          g.lastName ? `${g.firstName} ${g.lastName[0].toUpperCase()}.` : g.firstName
-        )
+      ? [
+          ...approved.map((g) =>
+            g.lastName ? `${g.firstName} ${g.lastName[0].toUpperCase()}.` : g.firstName
+          ),
+          ...openGifts.map((g) => giftShortName(g.name)),
+        ]
       : null,
   }
 }
@@ -232,6 +240,7 @@ export function EditTripPage() {
   // The trip link as typed; saved only when it differs from `slug`.
   const [link, setLink] = useState('')
   const [guests, setGuests] = useState<Guest[]>([])
+  const [gifts, setGifts] = useState<TripGift[]>([])
   // The organizer going on their own trip (issue #53): their guest row, and the step 2 answer not yet saved.
   const { user } = useUser()
   const [myGuestId, setMyGuestId] = useState<string | null>(null)
@@ -333,6 +342,7 @@ export function EditTripPage() {
         setSlug(slug)
         setLink(slug)
         setGuests(guests)
+        setGifts(loaded.gifts)
         setMyGuestId(loaded.myGuestId)
         setBuffer(loaded.waitlistBufferPercent)
         setReceipts(loaded.receipts)
@@ -563,7 +573,7 @@ export function EditTripPage() {
         />
       )}
       {preview ? (
-        <TripView trip={previewOf(trip, slug, guests, rooms, buffer)} preview />
+        <TripView trip={previewOf(trip, slug, guests, rooms, buffer, gifts)} preview />
       ) : (
         <StepsFrame
           title={admin ? 'View trip' : id ? 'Edit trip' : 'New trip'}

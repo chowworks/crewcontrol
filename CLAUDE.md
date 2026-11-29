@@ -95,7 +95,8 @@ runs one real trip end to end without falling back to a spreadsheet or a text th
 - **What a guest page shows is decided in one place,** `toPublicTrip` (`apps/api/src/trips/trip-mapper.ts`), and
   its spec checks it: never payment instructions, never a guest's email or phone, never an agreement or signature,
   never the name of someone not yet accepted. Accepted guests' names show only when the organizer turns them on, as
-  "First L.", or when guests pick rooms, because choosing who to room with needs them (owner's decision, 2026-10-24). A new field on `Trip` or `Guest` stays out of the public view until someone decides it belongs there.
+  "First L.", with the names on gifts not yet claimed, surprise or not (owner's decisions, 2026-11-05 and 2026-11-29);
+  guests picking a room see who's in each on their own join page. A new field on `Trip` or `Guest` stays out of the public view until someone decides it belongs there.
 - **Payment instructions go only to signed-in guests who joined the trip** (on an `accept_first` trip, once
   accepted), on their join page (`JoinService`), never on the public page and never through `toPublicTrip`.
   Emails to a guest who joined carry them in their variables (`paymentDetails.*`, owner's decision 2026-10-28);

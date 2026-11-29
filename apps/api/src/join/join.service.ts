@@ -24,7 +24,7 @@ import {
   sectionsOf,
   toSignedAgreement,
 } from '../trips/trip-mapper'
-import { guestPlan, type SharedPlanCopy } from '../trips/shared-plan'
+import { guestPlan, type SharedPlanCopy, type SharedPlanGift } from '../trips/shared-plan'
 import { splitName } from '../trips/trip-input'
 import {
   fillAgreementNames,
@@ -270,11 +270,12 @@ export class JoinService {
         shared: SharedPlanCopy
         sharedAt: Date
         accepted: { id: string; firstName: string; lastName: string }[]
+        gifts: SharedPlanGift[]
       }[]
     >`SELECT * FROM "guest_room_plan"(${tripId})`
     // Shared with no names: accepted guests see it as everyone else does, on the trip page.
     if (!row || row.shared.names === false) return null
-    return guestPlan(row.shared, row.sharedAt, row.accepted, yours)
+    return guestPlan(row.shared, row.sharedAt, row.accepted, yours, row.gifts)
   }
 
   private async tripId(slug: string): Promise<string> {
