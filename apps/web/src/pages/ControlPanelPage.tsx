@@ -30,7 +30,7 @@ import { api } from '@/lib/api'
 import { money, shortDate } from '@/lib/format'
 import { confirmedLookalike } from '@/lib/payments'
 import { DangerZone, ManagePeopleRow } from './DeleteTrip'
-import { PeopleCard, SharedPanel } from './PeopleRowLook'
+import { PeopleCard, PlainLine, RunByRow, SharedPanel, SplitPanel } from './PeopleRowLook'
 import { ActionsCard, GuestsCard, transferOf } from './TripGuests'
 import type { OrganizerGoingInput } from './OrganizerGoing'
 import { useTripInterest } from './TripInterest'
@@ -454,6 +454,8 @@ export function ControlPanelPage() {
         {!admin && <AnnouncementsCard trip={trip} />}
         {!admin && peopleLook === 'a' ? (
           <SharedPanel tripId={trip.id} />
+        ) : !admin && peopleLook === 'e' ? (
+          <SplitPanel tripId={trip.id} />
         ) : (
           <>
             {/* After Announcements, one thin row (owner's decisions, 2026-10-31 and 2026-11-30). Opens the contact form. */}
@@ -476,6 +478,10 @@ export function ControlPanelPage() {
             {!admin &&
               (peopleLook === 'b' ? (
                 <PeopleCard tripId={trip.id} />
+              ) : peopleLook === 'c' ? (
+                <PlainLine tripId={trip.id} />
+              ) : peopleLook === 'd' ? (
+                <RunByRow tripId={trip.id} />
               ) : (
                 <ManagePeopleRow tripId={trip.id} />
               ))}

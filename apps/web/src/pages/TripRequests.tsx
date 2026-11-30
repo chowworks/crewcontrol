@@ -15,7 +15,7 @@ import {
   type RequestQuestionKind,
   type TripRequest,
 } from '@cc/types'
-import { ArrowDown, ArrowUp, ClipboardList, Download, Plus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, ClipboardList, Download, Lock, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Dialog } from '@/components/Dialog'
@@ -36,6 +36,7 @@ import {
   outlined,
 } from './RequestParts'
 import { IconCircle } from './TripGuests'
+import { PaidTag, reviewLocked } from './PeopleRowLook'
 
 // Trip Control's requests to guests (issue #18; owner's decisions, 2026-10-29 and 2026-11-28): the organizer asks
 // every guest the same questions (pickup times, what they eat), sees who hasn't answered and downloads the answers.
@@ -319,8 +320,10 @@ export function useTripRequests(trip: OrganizerTrip | null): {
         <h2 className="flex items-center gap-3 text-xl font-extrabold">
           <IconCircle icon={ClipboardList} />
           Requested Guest Info
+          <PaidTag />
         </h2>
         <button type="button" className={filled} onClick={() => setMode({ kind: 'new' })}>
+          {reviewLocked() && <Lock className="mr-1.5 h-4 w-4" aria-hidden="true" />}
           New request
         </button>
       </div>
