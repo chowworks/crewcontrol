@@ -34,7 +34,7 @@ Travel HQ handles the bookkeeping: sign-ups and the trip agreement, who has paid
     key: 'co-organizers',
     topic: 'start',
     question: 'How do I add another organizer or owner?',
-    answer: `If you own the trip, tap "Manage People" on Trip Control, in the row under "Missing something you need to run your trip?". It's also in the Danger zone at the bottom. Add them by the email they sign in with and pick their role. Organizers run the trip with you: guests, payments and the trip page. Owners can do all of that and also decide who runs the trip.
+    answer: `If you own the trip, tap "Manage People" on Trip Control, beside "Run by" and the names of the people running it, just under Announcements. It's also in the Danger zone at the bottom. Add them by the email they sign in with and pick their role. Organizers run the trip with you: guests, payments and the trip page. Owners can do all of that and also decide who runs the trip.
 
 We email them an invite. If they haven't signed in to Travel HQ yet, they get the role the first time they sign in with that email.
 

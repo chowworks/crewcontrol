@@ -36,7 +36,7 @@ import {
   outlined,
 } from './RequestParts'
 import { IconCircle } from './TripGuests'
-import { PaidTag, reviewLocked } from './PeopleRowLook'
+import { PaidTag, reviewLocked } from './PaidTagLook'
 
 // Trip Control's requests to guests (issue #18; owner's decisions, 2026-10-29 and 2026-11-28): the organizer asks
 // every guest the same questions (pickup times, what they eat), sees who hasn't answered and downloads the answers.

@@ -1,7 +1,7 @@
 import { BedDouble, Lock } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { PaidTag } from './PeopleRowLook'
+import { PaidTag } from './PaidTagLook'
 import { PlannerAd } from './PlannerAd'
 
 /**

@@ -15,9 +15,9 @@ import type {
   TripRoom,
 } from '@cc/types'
 import { giftsWaiting } from '@cc/types'
-import { ArrowLeft, Lightbulb, Pencil, Users } from 'lucide-react'
+import { ArrowLeft, Pencil, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { AccountMenu } from '@/components/AccountMenu'
 import { AdminViewNote, useAdminFallback, useAdminView } from '@/components/AdminView'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
@@ -29,8 +29,8 @@ import { useToast } from '@/components/Toast'
 import { api } from '@/lib/api'
 import { money, shortDate } from '@/lib/format'
 import { confirmedLookalike } from '@/lib/payments'
-import { DangerZone, ManagePeopleRow } from './DeleteTrip'
-import { PeopleCard, PlainLine, RunByRow, SharedPanel, SplitPanel } from './PeopleRowLook'
+import { DangerZone } from './DeleteTrip'
+import { PeopleStrip } from './PeopleStrip'
 import { ActionsCard, GuestsCard, transferOf } from './TripGuests'
 import type { OrganizerGoingInput } from './OrganizerGoing'
 import { useTripInterest } from './TripInterest'
@@ -52,8 +52,6 @@ import { useVendorDueRows } from './VendorDue'
 
 export function ControlPanelPage() {
   const { id = '' } = useParams()
-  // REVIEW ONLY: the Manage People row's look (?people=a|b), see PeopleRowLook.tsx.
-  const peopleLook = useSearchParams()[0].get('people')
   const [trip, setTrip] = useState<OrganizerTrip | null>(null)
   const [rooms, setRooms] = useState<TripRoom[]>([])
   const [guestError, setGuestError] = useState<string | null>(null)
@@ -452,41 +450,8 @@ export function ControlPanelPage() {
           />
         )}
         {!admin && <AnnouncementsCard trip={trip} />}
-        {!admin && peopleLook === 'a' ? (
-          <SharedPanel tripId={trip.id} />
-        ) : !admin && peopleLook === 'e' ? (
-          <SplitPanel tripId={trip.id} />
-        ) : (
-          <>
-            {/* After Announcements, one thin row (owner's decisions, 2026-10-31 and 2026-11-30). Opens the contact form. */}
-            {!admin && (
-              <div className="flex items-center justify-between gap-3 rounded-xl bg-royal-pale px-4 py-2">
-                <p className="flex items-center gap-2 text-sm text-ink">
-                  <Lightbulb className="h-4 w-4 shrink-0 text-royal" aria-hidden="true" />
-                  Missing something you need to run your trip? Tell us.
-                </p>
-                {/* Drawn 36px tall; the ::after keeps the tap area at 44px. */}
-                <Link
-                  to="/contact?topic=feature"
-                  className="relative inline-flex min-h-[36px] shrink-0 items-center rounded-lg border border-royal bg-white px-3 text-sm font-semibold text-royal after:absolute after:-inset-1 hover:bg-royal-pale"
-                >
-                  Request a feature
-                </Link>
-              </div>
-            )}
-            {/* Owners only: who runs the trip, also in the Danger zone (owner's decision, 2026-11-30). */}
-            {!admin &&
-              (peopleLook === 'b' ? (
-                <PeopleCard tripId={trip.id} />
-              ) : peopleLook === 'c' ? (
-                <PlainLine tripId={trip.id} />
-              ) : peopleLook === 'd' ? (
-                <RunByRow tripId={trip.id} />
-              ) : (
-                <ManagePeopleRow tripId={trip.id} />
-              ))}
-          </>
-        )}
+        {/* After Announcements: Request a feature and who runs the trip (owner's picks, 2026-10-31 and 2026-11-30). */}
+        {!admin && <PeopleStrip tripId={trip.id} />}
         {/* A vendor cost changed there can change Actions (issue #116), so the trip reloads. */}
         <MoneyCard
           trip={trip}
