@@ -29,7 +29,7 @@ import { useToast } from '@/components/Toast'
 import { api } from '@/lib/api'
 import { money, shortDate } from '@/lib/format'
 import { confirmedLookalike } from '@/lib/payments'
-import { DangerZone } from './DeleteTrip'
+import { DangerZone, ManagePeopleRow } from './DeleteTrip'
 import { ActionsCard, GuestsCard, transferOf } from './TripGuests'
 import type { OrganizerGoingInput } from './OrganizerGoing'
 import { useTripInterest } from './TripInterest'
@@ -449,9 +449,7 @@ export function ControlPanelPage() {
           />
         )}
         {!admin && <AnnouncementsCard trip={trip} />}
-        {requests.card}
-        {/* After the organizer's own tools (Announcements, Requested Guest Info), one thin row (owner's decisions,
-            2026-10-31 and 2026-11-29). Opens the contact form. */}
+        {/* After Announcements, one thin row (owner's decisions, 2026-10-31 and 2026-11-30). Opens the contact form. */}
         {!admin && (
           <div className="flex items-center justify-between gap-3 rounded-xl bg-royal-pale px-4 py-2">
             <p className="flex items-center gap-2 text-sm text-ink">
@@ -467,6 +465,8 @@ export function ControlPanelPage() {
             </Link>
           </div>
         )}
+        {/* Owners only: who runs the trip, also in the Danger zone (owner's decision, 2026-11-30). */}
+        {!admin && <ManagePeopleRow tripId={trip.id} />}
         {/* A vendor cost changed there can change Actions (issue #116), so the trip reloads. */}
         <MoneyCard
           trip={trip}
@@ -489,10 +489,11 @@ export function ControlPanelPage() {
         />
         {changes.card}
         {interest.card}
+        {/* Order below Manage Guests: owner's decision, 2026-11-30. */}
+        {requests.card}
         {!admin && <RemindersCard trip={trip} />}
-        <TripLogCard trip={trip} />
-        {/* Last on the page (owner's decision, 2026-10-30). */}
         {questions.card}
+        <TripLogCard trip={trip} />
         {/* Below everything, owners only (owner's decision, 2026-10-30); the admin never deletes a trip. */}
         {!admin && <DangerZone tripId={trip.id} tripName={trip.name} />}
       </main>

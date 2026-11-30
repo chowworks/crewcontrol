@@ -48,18 +48,44 @@ function useDownloadEverything(tripId: string) {
   return { busy, run }
 }
 
-/** The Danger zone, last on Trip Control: shown to the trip's owners only, never on a sample trip. */
-export function DangerZone({ tripId, tripName }: { tripId: string; tripName: string }) {
+/** True for the trip's owners, never on a sample trip. */
+function useIsOwner(tripId: string): boolean {
   const [owner, setOwner] = useState(false)
-  const [open, setOpen] = useState(false)
-  const download = useDownloadEverything(tripId)
-  const [error, setError] = useState<string | null>(null)
   useEffect(() => {
     api.getPeople(tripId, false).then(
       (p) => setOwner(p.canManage && !p.isSample),
       () => setOwner(false)
     )
   }, [tripId])
+  return owner
+}
+
+/** A thin row on Trip Control, owners only, leading to the People screen (owner's decision, 2026-11-30). */
+export function ManagePeopleRow({ tripId }: { tripId: string }) {
+  if (!useIsOwner(tripId)) return null
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-xl bg-royal-pale px-4 py-2">
+      <p className="flex items-center gap-2 text-sm text-ink">
+        <Users className="h-4 w-4 shrink-0 text-royal" aria-hidden="true" />
+        Need to add a trip organizer or fellow owner?
+      </p>
+      {/* Drawn 36px tall; the ::after keeps the tap area at 44px. */}
+      <Link
+        to={`/organize/${tripId}/people`}
+        className="relative inline-flex min-h-[36px] shrink-0 items-center rounded-lg border border-royal bg-white px-3 text-sm font-semibold text-royal after:absolute after:-inset-1 hover:bg-royal-pale"
+      >
+        Manage People
+      </Link>
+    </div>
+  )
+}
+
+/** The Danger zone, last on Trip Control: shown to the trip's owners only, never on a sample trip. */
+export function DangerZone({ tripId, tripName }: { tripId: string; tripName: string }) {
+  const owner = useIsOwner(tripId)
+  const [open, setOpen] = useState(false)
+  const download = useDownloadEverything(tripId)
+  const [error, setError] = useState<string | null>(null)
   if (!owner) return null
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-[#B42318]/40 bg-white p-5 shadow-card sm:p-6">
