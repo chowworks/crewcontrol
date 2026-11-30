@@ -9,7 +9,7 @@ import {
   type OrganizerTrip,
   type TripGift,
 } from '@cc/types'
-import { Cake, Gift, PartyPopper, type LucideIcon } from 'lucide-react'
+import { Cake, Gift, PartyPopper, Play, type LucideIcon } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Dialog } from '@/components/Dialog'
@@ -68,6 +68,33 @@ export function GiftButton({
         <GiftDialog trip={trip} onGive={onGive} error={error} onClose={() => setOpen(false)} />
       )}
     </>
+  )
+}
+
+/**
+ * "See what they'll see": a short video of a guest opening a birthday gift, from the text to the trip page. It plays
+ * in the dialog it's in. The video is public/videos/gift-demo.mp4, recorded on a made-up trip.
+ */
+function GiftDemo() {
+  const [shown, setShown] = useState(false)
+  if (!shown)
+    return (
+      <button type="button" onClick={() => setShown(true)} className={`${outlined} self-start`}>
+        <Play className="h-5 w-5" aria-hidden="true" />
+        See what they’ll see
+      </button>
+    )
+  return (
+    <video
+      src="/videos/gift-demo.mp4"
+      poster="/videos/gift-demo-poster.jpg"
+      controls
+      autoPlay
+      muted
+      playsInline
+      aria-label="A guest opens a birthday gift: the text, the wrapped gift, the trip, signing up"
+      className="mx-auto aspect-[9/16] w-full max-w-[280px] rounded-xl bg-royal"
+    />
   )
 }
 
@@ -156,6 +183,7 @@ function GiftDialog({
               Done
             </button>
           </div>
+          <GiftDemo />
         </div>
       </Dialog>
     )
@@ -185,6 +213,7 @@ function GiftDialog({
             <li>The link works once. You can cancel it any time.</li>
           </ul>
         </div>
+        <GiftDemo />
         <div>
           <p id="gift-occasion" className="mb-1.5 text-sm font-semibold">
             What’s the occasion?
