@@ -1,7 +1,7 @@
 import { BedDouble, Lock } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { PaidTag } from './PaidTagLook'
+import { PaidTag } from '@/components/PaidTag'
 import { PlannerAd } from './PlannerAd'
 
 /**
@@ -24,10 +24,10 @@ export function PlannerRow({
     'relative inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg border border-royal bg-royal px-3 text-sm font-semibold text-white after:absolute after:-inset-1 hover:bg-royal-dark'
   return (
     <div className="flex items-center justify-between gap-3 rounded-xl bg-royal-pale px-4 py-2">
-      <div className="flex items-center gap-2 text-sm text-ink">
+      <div className="flex min-w-0 items-center gap-2 text-sm text-ink">
         <BedDouble className="h-4 w-4 shrink-0 text-royal" aria-hidden="true" />
         <p className="flex flex-col sm:flex-row sm:gap-1.5">
-          <span className="flex items-center gap-1.5 font-semibold">
+          <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 font-semibold">
             Room planner <PaidTag />
           </span>
           <span className="hidden sm:inline" aria-hidden="true">

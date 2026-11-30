@@ -13,6 +13,7 @@ import type { Caller } from '../auth/caller'
 import { ClerkService } from '../auth/clerk.service'
 import { runAsPublic, runAsSystem } from '../core/tenant-context'
 import { day } from '../messaging/email-context'
+import { MembershipsService } from '../memberships/memberships.service'
 import { EmailsService } from '../messaging/emails.service'
 import { PrismaService } from '../prisma/prisma.service'
 import { recordChange } from '../trips/trip-changes'
@@ -131,8 +132,20 @@ export class RequestsService implements OnApplicationBootstrap, OnModuleDestroy 
     private readonly prisma: PrismaService,
     private readonly trips: TripsService,
     private readonly clerk: ClerkService,
-    private readonly emails: EmailsService
+    private readonly emails: EmailsService,
+    private readonly memberships: MembershipsService
   ) {}
+
+  /**
+   * The trip, for its organizers, when it has Requested Guest Info, a paid feature (owner's decision, 2026-11-30):
+   * without it everything is locked, requests and answers too, until an owner has it again.
+   */
+  private async paidTrip(id: string, caller: Caller): Promise<OrganizerTrip> {
+    const trip = await this.trips.get(id, caller)
+    if (!(await this.memberships.tripHas(id, 'guest_requests')))
+      throw new ForbiddenException('Requested Guest Info is a paid feature')
+    return trip
+  }
 
   onApplicationBootstrap() {
     // Not in tests; otherwise two minutes after start, then hourly.
@@ -162,7 +175,7 @@ export class RequestsService implements OnApplicationBootstrap, OnModuleDestroy 
 
   /** Every request on the trip, open ones first, newest first within each, with every guest it asks now. */
   async forTrip(id: string, caller: Caller): Promise<TripRequest[]> {
-    const trip = await this.trips.get(id, caller)
+    const trip = await this.paidTrip(id, caller)
     const [rows, guests] = await Promise.all([
       this.prisma.guestRequest.findMany({
         where: { tripId: id },
@@ -226,7 +239,7 @@ export class RequestsService implements OnApplicationBootstrap, OnModuleDestroy 
    * run sends it then; nobody sees it before).
    */
   async create(id: string, input: RequestInput, caller: Caller): Promise<TripRequest[]> {
-    const trip = await this.trips.get(id, caller)
+    const trip = await this.paidTrip(id, caller)
     if (deleteOn(trip.endDate) <= tripToday(trip.timeZone))
       throw new BadRequestException('This trip ended more than 30 days ago')
     const later = this.later(input, trip)
@@ -280,7 +293,7 @@ export class RequestsService implements OnApplicationBootstrap, OnModuleDestroy 
     input: RequestInput,
     caller: Caller
   ): Promise<TripRequest[]> {
-    const trip = await this.trips.get(id, caller)
+    const trip = await this.paidTrip(id, caller)
     const row = await this.find(id, rid)
     if (row.status === 'closed') throw new BadRequestException('Reopen the request to change it')
     // Once sent it stays sent: the day it goes out only applies to one still waiting.
@@ -343,7 +356,7 @@ export class RequestsService implements OnApplicationBootstrap, OnModuleDestroy 
 
   /** Deletes a scheduled request before it goes out. A sent one is closed instead, so its answers are kept. */
   async unschedule(id: string, rid: string, caller: Caller): Promise<TripRequest[]> {
-    await this.trips.get(id, caller)
+    await this.paidTrip(id, caller)
     const row = await this.find(id, rid)
     const { count } = await this.prisma.guestRequest.deleteMany({
       where: { id: rid, tripId: id, status: 'scheduled' },
@@ -359,7 +372,7 @@ export class RequestsService implements OnApplicationBootstrap, OnModuleDestroy 
 
   /** Closes a request (guests can't answer or change answers any more), or opens it again. */
   async setOpen(id: string, rid: string, open: boolean, caller: Caller): Promise<TripRequest[]> {
-    await this.trips.get(id, caller)
+    await this.paidTrip(id, caller)
     const row = await this.find(id, rid)
     if (row.status === 'scheduled')
       throw new BadRequestException('It hasn’t gone out yet. Edit it to send it now, or delete it')
@@ -386,7 +399,7 @@ export class RequestsService implements OnApplicationBootstrap, OnModuleDestroy 
     rid: string,
     caller: Caller
   ): Promise<{ reminded: number; requests: TripRequest[] }> {
-    const trip = await this.trips.get(id, caller)
+    const trip = await this.paidTrip(id, caller)
     const row = await this.find(id, rid)
     if (row.status !== 'open') throw new BadRequestException('The request is closed')
     if (row.remindedAt && Date.now() - row.remindedAt.getTime() < HOUR)
@@ -437,7 +450,7 @@ export class RequestsService implements OnApplicationBootstrap, OnModuleDestroy 
     raw: unknown,
     caller: Caller
   ): Promise<TripRequest[]> {
-    const trip = await this.trips.get(id, caller)
+    const trip = await this.paidTrip(id, caller)
     const row = await this.find(id, rid)
     if (row.answersDeletedAt)
       throw new BadRequestException('Its answers were deleted after the trip')
@@ -461,7 +474,7 @@ export class RequestsService implements OnApplicationBootstrap, OnModuleDestroy 
 
   /** The answers as one CSV file: a row per guest asked, waiting ones included. Each download is noted in the trip log. */
   async export(id: string, rid: string, caller: Caller): Promise<RequestExport> {
-    const trip = await this.trips.get(id, caller)
+    const trip = await this.paidTrip(id, caller)
     const request = (await this.forTrip(id, caller)).find((r) => r.id === rid)
     if (!request) throw new NotFoundException('Request not found')
     if (request.answersDeletedAt)
@@ -496,6 +509,8 @@ export class RequestsService implements OnApplicationBootstrap, OnModuleDestroy 
   /** The requests asking the signed-in caller or a traveler they look after, open ones first, with their answers. */
   async mine(slug: string, caller: Caller): Promise<MyRequest[]> {
     const trip = await this.published(slug)
+    // Without the paid feature, guests see no requests (owner's decision, 2026-11-30).
+    if (!(await this.memberships.tripHas(trip.id, 'guest_requests'))) return []
     const [guests, rows] = await Promise.all([
       this.myGuests(trip.id, caller),
       this.prisma.guestRequest.findMany({
@@ -540,7 +555,12 @@ export class RequestsService implements OnApplicationBootstrap, OnModuleDestroy 
   async answer(slug: string, rid: string, raw: unknown, caller: Caller): Promise<MyRequest[]> {
     const trip = await this.published(slug)
     const row = await this.prisma.guestRequest.findFirst({ where: { id: rid, tripId: trip.id } })
-    if (!row || row.answersDeletedAt) throw new NotFoundException('Request not found')
+    if (
+      !row ||
+      row.answersDeletedAt ||
+      !(await this.memberships.tripHas(trip.id, 'guest_requests'))
+    )
+      throw new NotFoundException('Request not found')
     if (row.status !== 'open')
       throw new BadRequestException('This request is closed, so answers can’t change')
     const guestId = (raw as { guestId?: unknown } | null)?.guestId
@@ -570,6 +590,8 @@ export class RequestsService implements OnApplicationBootstrap, OnModuleDestroy 
       ).filter((r) => r.sendOn && sendDue(r.sendOn, r.trip.timeZone, now))
       let sent = 0
       for (const r of due) {
+        // A trip without the paid feature keeps it waiting; it goes on the next run after an owner has it again.
+        if (!(await this.memberships.tripHas(r.tripId, 'guest_requests'))) continue
         // As above: one that fails is logged and never stops the others.
         try {
           sent += await this.sendOne(r.id, now)
