@@ -116,7 +116,7 @@ If the trip has rooms, pick yours in "I'm going too", or later with "Pick your r
     key: 'gift-a-spot',
     topic: 'signups',
     question: 'Can I give someone their spot as a gift?',
-    answer: `Yes. On Trip Control, tap "Gift a spot" in Manage Guests. Pick the occasion, type their first name and a note, and tap "Wrap it up". You get a private link to text them.
+    answer: `Yes. On Trip Control, tap "Gift a spot" in Manage Guests. Pick the occasion, type their first name and a note, and tap "Wrap it up". You get a private link to text them. To see what they'll see when they open it, tap "See what they'll see" in that window for a short video.
 
 The link holds a spot right away. They unwrap the gift, sign in, fill in their details and sign the trip agreement, and they're accepted with nothing to pay. Their share counts as money you put in, so nobody else's price changes. The link works once.
 
