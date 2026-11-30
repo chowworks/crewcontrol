@@ -226,7 +226,7 @@ A guest is responsible for the travelers they signed up. If two people signed up
     question: 'When a guest asks a question, who sees it?',
     answer: `Only you and the other organizers, until you answer. It waits in your Actions, and you decide who sees the answer: just the person who asked, or everyone, in which case it joins the trip page's Questions without the asker's name.
 
-You can edit any question and answer at any time, reorder them, or add your own before anyone asks, from the Questions card at the end of Trip Control. Answer once for everyone and you won't get asked the same thing twice.`,
+You can edit any question and answer at any time, reorder them, or add your own before anyone asks, from Trip Guest Questions on Trip Control, just above the trip log. Answer once for everyone and you won't get asked the same thing twice.`,
     pages: ['control', 'editor:customization'],
   },
   {

@@ -49,7 +49,7 @@ function useDownloadEverything(tripId: string) {
 }
 
 /** True for the trip's owners, never on a sample trip. */
-function useIsOwner(tripId: string): boolean {
+export function useIsOwner(tripId: string): boolean {
   const [owner, setOwner] = useState(false)
   useEffect(() => {
     api.getPeople(tripId, false).then(
