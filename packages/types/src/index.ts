@@ -2235,7 +2235,7 @@ export interface OpenSignupsResult {
  * Membership_features_check constraint (a migration). `built` is false until the feature itself exists, and the
  * screens call it "Coming soon".
  */
-export type PaidFeature = 'organizer_link' | 'custom_domain' | 'room_planner'
+export type PaidFeature = 'organizer_link' | 'custom_domain' | 'room_planner' | 'guest_requests'
 
 /**
  * Paid features, in the order the admin sees them. `bucket` groups them in Manage Memberships; it is only a
@@ -2266,6 +2266,13 @@ export const PAID_FEATURES: {
     key: 'room_planner',
     title: 'Room planner',
     text: 'Lay out the house and drag people onto beds to work out who sleeps where, then apply it to the trip.',
+    bucket: 'Planning',
+    built: true,
+  },
+  {
+    key: 'guest_requests',
+    title: 'Requested Guest Info',
+    text: 'Ask every guest the same questions, like pickup times or what they eat, and see who hasn’t answered.',
     bucket: 'Planning',
     built: true,
   },

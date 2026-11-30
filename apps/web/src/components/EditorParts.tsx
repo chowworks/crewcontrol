@@ -4,10 +4,22 @@ import type { ReactNode } from 'react'
 export const field =
   'w-full rounded-[10px] border border-[#5B6B80] bg-white px-3 py-2.5 text-base text-ink focus:outline-none focus:ring-2 focus:ring-royal'
 
-export function Card({ title, children }: { title: string; children: ReactNode }) {
+export function Card({
+  title,
+  tag,
+  children,
+}: {
+  title: string
+  /** Beside the title, such as the Paid feature tag. */
+  tag?: ReactNode
+  children: ReactNode
+}) {
   return (
     <section className="flex flex-col gap-4 rounded-2xl bg-white p-5 shadow-card sm:p-6">
-      <h2 className="text-xl font-extrabold">{title}</h2>
+      <h2 className="flex flex-wrap items-center gap-2 text-xl font-extrabold">
+        {title}
+        {tag}
+      </h2>
       {children}
     </section>
   )

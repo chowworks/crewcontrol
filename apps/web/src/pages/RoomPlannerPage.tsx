@@ -24,6 +24,7 @@ import { useAdminFallback, useAdminView } from '@/components/AdminView'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Dialog } from '@/components/Dialog'
 import { Card, Field, Money, field } from '@/components/EditorParts'
+import { PaidTag } from '@/components/PaidTag'
 import { HelpButton } from '@/components/HelpButton'
 import { Logo } from '@/components/Logo'
 import { RoomArt } from '@/components/RoomArt'
@@ -685,7 +686,7 @@ export function PlannerEntry({ tripId }: { tripId: string }) {
   if (has === null) return null
   if (!has) return <PlannerLocked />
   return (
-    <Card title="Room planner">
+    <Card title="Room planner" tag={<PaidTag />}>
       <p className="text-body">
         Lay out the house and drag people onto beds to work out who sleeps where. Nothing changes
         for guests until you apply rooms.

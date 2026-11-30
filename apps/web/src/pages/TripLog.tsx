@@ -256,14 +256,14 @@ export function TripLogCard({ trip }: { trip: OrganizerTrip }) {
       )}
       {shown.length > 0 && (
         <ol className="flex flex-col">
-          {(all ? shown : shown.slice(0, 30)).map((e, i) => (
+          {(all ? shown : shown.slice(0, 10)).map((e, i) => (
             <li key={i} className="border-t border-rule py-2.5 first:border-t-0">
               <Line e={e} />
             </li>
           ))}
         </ol>
       )}
-      {!all && shown.length > 30 && (
+      {!all && shown.length > 10 && (
         <button
           type="button"
           onClick={() => setAll(true)}

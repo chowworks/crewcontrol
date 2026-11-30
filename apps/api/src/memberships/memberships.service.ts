@@ -59,6 +59,21 @@ export class MembershipsService {
     return activeFeatures(await this.mine(userId)).has(feature)
   }
 
+  /**
+   * Does this trip have this paid feature today? A trip gets a feature when one of its owners has it. Trusted work: a
+   * guest asking can't read the trip's owners.
+   */
+  async tripHas(tripId: string, feature: PaidFeature): Promise<boolean> {
+    const owners = await runAsSystem(() =>
+      this.prisma.tripMember.findMany({
+        where: { tripId, role: 'owner' },
+        select: { userId: true },
+      })
+    )
+    for (const o of owners) if (await this.has(o.userId, feature)) return true
+    return false
+  }
+
   /** Every paid feature this person has today. */
   async featuresOf(userId: string): Promise<Set<PaidFeature>> {
     return activeFeatures(await this.mine(userId))

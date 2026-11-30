@@ -48,18 +48,24 @@ function useDownloadEverything(tripId: string) {
   return { busy, run }
 }
 
-/** The Danger zone, last on Trip Control: shown to the trip's owners only, never on a sample trip. */
-export function DangerZone({ tripId, tripName }: { tripId: string; tripName: string }) {
+/** True for the trip's owners, never on a sample trip. */
+function useIsOwner(tripId: string): boolean {
   const [owner, setOwner] = useState(false)
-  const [open, setOpen] = useState(false)
-  const download = useDownloadEverything(tripId)
-  const [error, setError] = useState<string | null>(null)
   useEffect(() => {
     api.getPeople(tripId, false).then(
       (p) => setOwner(p.canManage && !p.isSample),
       () => setOwner(false)
     )
   }, [tripId])
+  return owner
+}
+
+/** The Danger zone, last on Trip Control: shown to the trip's owners only, never on a sample trip. */
+export function DangerZone({ tripId, tripName }: { tripId: string; tripName: string }) {
+  const owner = useIsOwner(tripId)
+  const [open, setOpen] = useState(false)
+  const download = useDownloadEverything(tripId)
+  const [error, setError] = useState<string | null>(null)
   if (!owner) return null
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-[#B42318]/40 bg-white p-5 shadow-card sm:p-6">

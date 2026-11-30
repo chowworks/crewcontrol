@@ -15,11 +15,22 @@ import {
   type RequestQuestionKind,
   type TripRequest,
 } from '@cc/types'
-import { ArrowDown, ArrowUp, ClipboardList, Download, Plus, Trash2 } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowUp,
+  Check,
+  ClipboardList,
+  Download,
+  Lock,
+  Plus,
+  Trash2,
+} from 'lucide-react'
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Dialog } from '@/components/Dialog'
 import { Dropdown } from '@/components/Dropdown'
+import { PaidTag } from '@/components/PaidTag'
 import { useToast } from '@/components/Toast'
 import { api, ApiError } from '@/lib/api'
 import { saveFile } from '@/lib/csv'
@@ -35,6 +46,7 @@ import {
   filled,
   outlined,
 } from './RequestParts'
+import { AskDialog } from './PaidFeaturesPage'
 import { IconCircle } from './TripGuests'
 
 // Trip Control's requests to guests (issue #18; owner's decisions, 2026-10-29 and 2026-11-28): the organizer asks
@@ -93,8 +105,18 @@ export function useTripRequests(trip: OrganizerTrip | null): {
   const [data, setData] = useState<TripRequest[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [mode, setMode] = useState<Mode | null>(null)
+  // A paid feature (owner's decision, 2026-11-30): without it the card is locked, its requests and answers too.
+  const [locked, setLocked] = useState<boolean | null>(null)
+  const [ad, setAd] = useState(false)
   useEffect(() => {
     if (!trip) return
+    api.getTripFeatures(trip.id).then(
+      (f) => setLocked(!f.includes('guest_requests')),
+      () => setLocked(true)
+    )
+  }, [trip])
+  useEffect(() => {
+    if (!trip || locked !== false) return
     api
       .getRequests(trip.id)
       .then(setData)
@@ -103,9 +125,33 @@ export function useTripRequests(trip: OrganizerTrip | null): {
           err instanceof ApiError ? err.message : 'Requested Guest Info could not be loaded.'
         )
       )
-  }, [trip])
+  }, [trip, locked])
 
-  if (!trip) return { actionRows: [], card: null }
+  if (!trip || locked === null) return { actionRows: [], card: null }
+  if (locked)
+    return {
+      actionRows: [],
+      card: (
+        <section className="flex flex-col gap-3 rounded-2xl bg-white p-5 shadow-card sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="flex flex-wrap items-center gap-3 text-xl font-extrabold">
+              <IconCircle icon={ClipboardList} />
+              Requested Guest Info
+              <PaidTag locked />
+            </h2>
+            <button type="button" className={filled} onClick={() => setAd(true)}>
+              <Lock className="mr-1.5 h-4 w-4" aria-hidden="true" />
+              New request
+            </button>
+          </div>
+          <p className="text-body">
+            Ask every guest the same questions, like pickup times or what they eat, and see who
+            hasn’t answered.
+          </p>
+          {ad && <RequestsAd onClose={() => setAd(false)} />}
+        </section>
+      ),
+    }
   const tripId = trip.id
   const list = data ?? []
   const today = tripToday(trip.timeZone)
@@ -316,9 +362,10 @@ export function useTripRequests(trip: OrganizerTrip | null): {
   const card = (
     <section className="flex flex-col gap-3 rounded-2xl bg-white p-5 shadow-card sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="flex items-center gap-3 text-xl font-extrabold">
+        <h2 className="flex flex-wrap items-center gap-3 text-xl font-extrabold">
           <IconCircle icon={ClipboardList} />
           Requested Guest Info
+          <PaidTag />
         </h2>
         <button type="button" className={filled} onClick={() => setMode({ kind: 'new' })}>
           New request
@@ -1185,5 +1232,43 @@ function RemindDialog({
         {r.remindedAt ? `. You last reminded them ${dayText(r.remindedAt)}` : ''}.
       </p>
     </ConfirmDialog>
+  )
+}
+
+/** What an organizer sees on pressing New request when the trip doesn't have it, as the room planner's. */
+function RequestsAd({ onClose }: { onClose: () => void }) {
+  const [asking, setAsking] = useState(false)
+  if (asking) return <AskDialog feature="guest_requests" onClose={onClose} onSent={() => {}} />
+  return (
+    <Dialog title="Requested Guest Info" onClose={onClose}>
+      <div className="flex flex-col gap-4">
+        <p className="text-lg font-bold text-ink">
+          Get everyone’s details without chasing the chat.
+        </p>
+        <ul className="flex flex-col gap-2 text-body">
+          {[
+            'Ask every guest the same questions: pickup times, flights, what they eat.',
+            'Guests answer on their trip page; you see who hasn’t yet and remind them.',
+            'Download the answers as a spreadsheet.',
+          ].map((line) => (
+            <li key={line} className="flex gap-2">
+              <Check className="mt-1 h-4 w-4 shrink-0 text-royal" aria-hidden="true" />
+              {line}
+            </li>
+          ))}
+        </ul>
+        <p className="rounded-xl bg-royal-pale px-4 py-3 text-sm">
+          Requested Guest Info is a paid feature, being tried by a few organizers first.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => setAsking(true)} className={filled}>
+            Ask for early access
+          </button>
+          <Link to="/organize/features" className={outlined}>
+            See paid features
+          </Link>
+        </div>
+      </div>
+    </Dialog>
   )
 }

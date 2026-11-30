@@ -47,6 +47,11 @@ export function PeoplePage({ admin = false }: { admin?: boolean }) {
   const toast = useToast()
   const navigate = useNavigate()
 
+  // Opened from the bottom of Trip Control, the page would keep that scroll and hide its header.
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [id])
+
   useEffect(() => {
     api
       .getPeople(id, admin)

@@ -6,7 +6,16 @@ import {
   type MembershipInput,
   type PaidFeature,
 } from '@cc/types'
-import { BedDouble, Gem, Globe, Link2, Plus, Search, type LucideIcon } from 'lucide-react'
+import {
+  BedDouble,
+  ClipboardList,
+  Gem,
+  Globe,
+  Link2,
+  Plus,
+  Search,
+  type LucideIcon,
+} from 'lucide-react'
 import { useEffect, useId, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { AdminGrid, type GridColumn } from '@/components/AdminGrid'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
@@ -44,6 +53,7 @@ const FEATURE_ART: Record<PaidFeature, LucideIcon> = {
   organizer_link: Link2,
   custom_domain: Globe,
   room_planner: BedDouble,
+  guest_requests: ClipboardList,
 }
 
 /** Today in Eastern time (YYYY-MM-DD), the way the API decides a last day has passed. */
