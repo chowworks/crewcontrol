@@ -137,7 +137,7 @@ export function useTripRequests(trip: OrganizerTrip | null): {
             <h2 className="flex flex-wrap items-center gap-3 text-xl font-extrabold">
               <IconCircle icon={ClipboardList} />
               Requested Guest Info
-              <PaidTag />
+              <PaidTag locked />
             </h2>
             <button type="button" className={filled} onClick={() => setAd(true)}>
               <Lock className="mr-1.5 h-4 w-4" aria-hidden="true" />
