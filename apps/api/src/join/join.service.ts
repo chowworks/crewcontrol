@@ -556,7 +556,9 @@ export class JoinService {
         (gifted
           ? `Your spot is a gift from ${view.gift!.giverName}, so there's nothing to pay. You're in: `
           : joined.me?.waitlistedAt
-            ? `The trip is full, so you're on the waitlist. ${trip.organizerName} will text you if a spot opens: `
+            ? lineHeld(joined.trip)
+              ? `Every open spot already has someone paying for it, so you're on the waitlist. ${trip.organizerName} will text you if one opens: `
+              : `The trip is full, so you're on the waitlist. ${trip.organizerName} will text you if a spot opens: `
             : trip.joinMode === 'accept_first'
               ? `Your copy, and how to pay ${trip.organizerName} once you're accepted: `
               : `Your copy and how to pay ${trip.organizerName}: `) +
@@ -729,4 +731,16 @@ function payable(
     trip.maxGuests !== null &&
     trip.spotsTaken >= trip.maxGuests
   )
+}
+
+/**
+ * Joining goes to the waitlist while spots are still open (issue #141): the guests who can already pay fill them and
+ * the trip's waitlist buffer, so the guest is told so plainly rather than that the trip is full.
+ */
+export function lineHeld(trip: {
+  maxGuests: number | null
+  spotsTaken: number
+  waitlisting: boolean
+}): boolean {
+  return trip.waitlisting && trip.maxGuests !== null && trip.spotsTaken < trip.maxGuests
 }

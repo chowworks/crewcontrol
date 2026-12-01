@@ -556,8 +556,11 @@ function JoinForm({
       )}
       {trip.waitlisting && !behalf && !gifted && (
         <p className="rounded-xl bg-royal-pale px-4 py-3 text-ink">
-          Every spot is spoken for. Sign to join the waitlist: {trip.organizerName} texts you if a
-          spot opens, and you pay nothing until then.
+          {full
+            ? 'Every spot is spoken for.'
+            : 'Every open spot already has someone paying for it.'}{' '}
+          Sign to join the waitlist: {trip.organizerName} texts you if a spot opens, and you pay
+          nothing until then.
         </p>
       )}
       {trip.options.signupNote.trim() && (
@@ -567,7 +570,9 @@ function JoinForm({
         <p className="rounded-xl bg-royal-pale px-4 py-3 text-ink">
           {meWaiting
             ? 'You’re on the waitlist, so they join it with you.'
-            : 'Every spot is spoken for, so they join the waitlist.'}{' '}
+            : full
+              ? 'Every spot is spoken for, so they join the waitlist.'
+              : 'Every open spot already has someone paying for it, so they join the waitlist.'}{' '}
           {trip.organizerName} texts you if a spot opens, and you pay nothing for them until then.
         </p>
       )}

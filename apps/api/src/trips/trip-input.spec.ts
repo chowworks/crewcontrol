@@ -154,6 +154,16 @@ describe('parseTripInput', () => {
 })
 
 describe('trip options', () => {
+  it('keeps a trip’s own waitlist buffer, 0 included (issue #141)', () => {
+    expect(
+      parseTripInput({ ...valid, options: { waitlistBufferPercent: 0 } }).options
+    ).toMatchObject({ waitlistBufferPercent: 0 })
+    expect(
+      parseTripInput({ ...valid, options: { waitlistBufferPercent: null } }).options
+        .waitlistBufferPercent
+    ).toBeNull()
+  })
+
   it('defaults every option when none are sent', () => {
     expect(parseTripInput(valid).options).toEqual({
       roomChoice: false,
@@ -164,6 +174,7 @@ describe('trip options', () => {
       ownPartCents: 0,
       splitGuests: null,
       confirmReceipts: false,
+      waitlistBufferPercent: null,
     })
   })
 
@@ -178,6 +189,7 @@ describe('trip options', () => {
       ownPartCents: 0,
       splitGuests: null,
       confirmReceipts: false,
+      waitlistBufferPercent: null,
     })
     expect(
       parseTripInput({
@@ -193,6 +205,9 @@ describe('trip options', () => {
     ['an unknown way to split the cost', { costSplit: 'guess' }],
     ['a negative part of your own', { ownPartCents: -1 }],
     ['no guests to split it among', { splitGuests: 0 }],
+    ['a waitlist buffer over 100%', { waitlistBufferPercent: 101 }],
+    ['a fractional waitlist buffer', { waitlistBufferPercent: 2.5 }],
+    ['a waitlist buffer as text', { waitlistBufferPercent: '10' }],
   ])('rejects %s', (_label, options) => {
     expect(() => parseTripInput({ ...valid, options })).toThrow(BadRequestException)
   })

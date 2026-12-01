@@ -6,7 +6,7 @@ import type { TermsService } from '../terms/terms.service'
 import type { PaymentReport } from '../trips/trip-types'
 import type { TripsService } from '../trips/trips.service'
 import { owed } from './guest-pay'
-import { JoinService } from './join.service'
+import { JoinService, lineHeld } from './join.service'
 
 // One payment for several travelers (issue #11), on a stand-in database: the person who signed travelers up pays for
 // them and themselves in one go, recorded as one payment each, naming who sent it.
@@ -348,5 +348,14 @@ describe('a save the date (issue #47)', () => {
         { ip: '', userAgent: '' }
       )
     ).rejects.toThrow(/aren’t open yet/)
+  })
+})
+
+describe('lineHeld (issue #141)', () => {
+  it('is true only when joining waitlists while spots are still open', () => {
+    expect(lineHeld({ maxGuests: 10, spotsTaken: 8, waitlisting: true })).toBe(true)
+    expect(lineHeld({ maxGuests: 10, spotsTaken: 10, waitlisting: true })).toBe(false)
+    expect(lineHeld({ maxGuests: 10, spotsTaken: 8, waitlisting: false })).toBe(false)
+    expect(lineHeld({ maxGuests: null, spotsTaken: 8, waitlisting: false })).toBe(false)
   })
 })

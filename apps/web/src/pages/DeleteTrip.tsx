@@ -7,6 +7,7 @@ import { useToast } from '@/components/Toast'
 import { api } from '@/lib/api'
 import { circle } from './EditTripSteps'
 import { downloadEverything } from './TripExport'
+import { WaitlistBufferRow } from './WaitlistBuffer'
 
 // Deleting a trip (issue #2; owner's decisions, 2026-10-30): from the Danger zone at the bottom of Trip Control, owners
 // only, in two steps: download everything about the trip as one zip, then delete. The trip is hidden at once, each guest who
@@ -61,7 +62,17 @@ function useIsOwner(tripId: string): boolean {
 }
 
 /** The Danger zone, last on Trip Control: shown to the trip's owners only, never on a sample trip. */
-export function DangerZone({ tripId, tripName }: { tripId: string; tripName: string }) {
+export function DangerZone({
+  tripId,
+  tripName,
+  trip,
+  onTrip,
+}: {
+  tripId: string
+  tripName: string
+  trip: OrganizerTrip
+  onTrip: (trip: OrganizerTrip) => void
+}) {
   const owner = useIsOwner(tripId)
   const [open, setOpen] = useState(false)
   const download = useDownloadEverything(tripId)
@@ -91,6 +102,8 @@ export function DangerZone({ tripId, tripName }: { tripId: string; tripName: str
           Manage
         </Link>
       </div>
+      {/* An advanced setting most trips never change (issue #141), kept out of the editor. */}
+      <WaitlistBufferRow trip={trip} onTrip={onTrip} />
       <div className="flex flex-col gap-3 border-t border-rule pt-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="font-semibold">Download everything</p>

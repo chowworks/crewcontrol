@@ -418,7 +418,10 @@ function roomPriceDiff(
   return price - (row.roomPriceSettledCents ?? row.agreement!.priceCents)
 }
 
-/** `waitlistBufferPercent` is the system setting (SystemSettings), handed along for Trip Control's waitlist. */
+/**
+ * `waitlistBufferPercent` is the system setting (SystemSettings), handed along for Trip Control's waitlist; a trip with
+ * its own (issue #141) uses that instead.
+ */
 export function toOrganizerTrip(
   row: TripWithGuests,
   waitlistBufferPercent: number,
@@ -467,7 +470,8 @@ export function toOrganizerTrip(
     ),
     receipts: receiptsOf(row, row.forwardedReceipts, row.payerAddresses),
     updatedAt: row.updatedAt.toISOString(),
-    waitlistBufferPercent,
+    waitlistBufferPercent: optionsOf(row).waitlistBufferPercent ?? waitlistBufferPercent,
+    defaultWaitlistBufferPercent: waitlistBufferPercent,
     questionsWaiting: row.questions?.length ?? 0,
     changeRequestsOpen: (row.changeRequests ?? []).map((r) => r.id),
     expensesDue: (row.expenses ?? []).map(toExpense),

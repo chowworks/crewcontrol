@@ -291,7 +291,16 @@ export function parseOptions(raw: unknown): TripOptions {
         ? null
         : int(body, 'splitGuests', 1, 1000),
     confirmReceipts: flag('confirmReceipts'),
+    waitlistBufferPercent: waitlistBufferOf(body.waitlistBufferPercent),
   }
+}
+
+/** A trip's own waitlist buffer (issue #141): a whole percent from 0 to 100, or null for System Settings'. */
+export function waitlistBufferOf(raw: unknown): number | null {
+  if (raw === undefined || raw === null) return null
+  if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < 0 || raw > 100)
+    fail('waitlistBufferPercent must be a whole number from 0 to 100, or null')
+  return raw
 }
 
 const JOIN_MODES: JoinMode[] = ['accept_first', 'pay_first', 'first_come']

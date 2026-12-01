@@ -35,6 +35,7 @@ import { sendText } from '../join/send-text'
 import { EmailsService } from '../messaging/emails.service'
 import {
   eraseOn,
+  optionsOf,
   shortName,
   toOrganizerTrip,
   toPublicTrip,
@@ -442,6 +443,8 @@ export class TripsService {
       throw new BadRequestException(ROOMS_PRICED_APART)
     // As stored, photos as references: what the trip log compares (owner's decision, 2026-11-01).
     const before = await this.prisma.trip.findUnique({ where: { id } })
+    // The trip's own waitlist buffer is changed only from the Danger zone (setWaitlistBuffer), never by the editor.
+    input.options.waitlistBufferPercent = before ? optionsOf(before).waitlistBufferPercent : null
     const previewImage = await this.preview(input, before?.previewImage ?? null)
     const row = await uniqueSlug(() =>
       this.prisma.trip.update({
@@ -454,6 +457,36 @@ export class TripsService {
       await this.removePreview(before.previewImage)
     await recordChange(this.prisma, id, caller, () => {
       const fields = before ? tripChanges(before, row) : []
+      return fields.length ? { what: 'trip', fields } : null
+    })
+    return withPhotoLinks(toOrganizerTrip(row, await this.waitlistBufferPercent()))
+  }
+
+  /**
+   * The trip's own waitlist buffer (issue #141), from the Danger zone: its owners only, null for System Settings'. The
+   * database decides who joins the waitlist (trip_waitlisting) and reads it from the trip's options.
+   */
+  async setWaitlistBuffer(
+    id: string,
+    percent: number | null,
+    caller: Caller
+  ): Promise<OrganizerTrip> {
+    await this.get(id, caller)
+    const me = await this.prisma.tripMember.findUnique({
+      where: { tripId_userId: { tripId: id, userId: caller.userId } },
+      select: { role: true },
+    })
+    if (me?.role !== 'owner')
+      throw new ForbiddenException('Only the trip’s owners can change its waitlist buffer.')
+    const before = await this.prisma.trip.findUniqueOrThrow({ where: { id } })
+    const options = { ...((before.options ?? {}) as object), waitlistBufferPercent: percent }
+    const row = await this.prisma.trip.update({
+      where: { id },
+      data: { options: options as Prisma.InputJsonValue },
+      include: withGuests,
+    })
+    await recordChange(this.prisma, id, caller, () => {
+      const fields = tripChanges(before, row)
       return fields.length ? { what: 'trip', fields } : null
     })
     return withPhotoLinks(toOrganizerTrip(row, await this.waitlistBufferPercent()))

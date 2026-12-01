@@ -302,7 +302,7 @@ describe('toPublicTrip', () => {
     ]
     const view = toPublicTrip({
       ...trip,
-      options: { vendorCosts: true, confirmReceipts: true },
+      options: { vendorCosts: true, confirmReceipts: true, waitlistBufferPercent: 0 },
       guests,
       rooms,
     })
