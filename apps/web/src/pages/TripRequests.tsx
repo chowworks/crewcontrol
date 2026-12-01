@@ -21,7 +21,9 @@ import {
   Check,
   ClipboardList,
   Download,
+  Eye,
   Lock,
+  Pencil,
   Plus,
   Trash2,
 } from 'lucide-react'
@@ -878,7 +880,12 @@ function EditorDialog({
           <button type="button" className={outlined} onClick={onClose}>
             Cancel
           </button>
-          <button type="button" className={outlined} onClick={() => setPreviewing(true)}>
+          <button
+            type="button"
+            className={`${outlined} gap-1.5`}
+            onClick={() => setPreviewing(true)}
+          >
+            <Eye className="h-4 w-4" aria-hidden="true" />
             Preview
           </button>
           <button type="submit" className={filled} disabled={saving}>
@@ -978,7 +985,8 @@ function PreviewDialog({
           closes the request. We delete them on {dayText(deleteOn, true)}, 30 days after the trip.
         </p>
         <div className="flex justify-end">
-          <button type="button" className={filled} onClick={onClose}>
+          <button type="button" className={`${filled} gap-1.5`} onClick={onClose}>
+            <Pencil className="h-4 w-4" aria-hidden="true" />
             Back to editing
           </button>
         </div>
