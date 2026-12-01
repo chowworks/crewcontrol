@@ -45,7 +45,7 @@ Only owners can add people, so an organizer asks an owner.`,
     key: 'paid-features',
     topic: 'start',
     question: 'Does Travel HQ have paid features?',
-    answer: `A few extras are paid upgrades, each marked "Paid feature": the room planner, where you lay out the house and drag people onto beds, and Requested Guest Info, where you ask every guest the same questions, are ready now; your own organizer link (travel-hq.app/yourname) and custom domains for a trip are coming soon. Running a trip stays free, and Travel HQ never takes a cut of the trip money.
+    answer: `A few extras are paid upgrades, each marked "Paid feature": the room planner, where you lay out the house and drag people onto beds, and the Trip Guest Questionnaire, where you ask every guest the same questions, are ready now; your own organizer link (travel-hq.app/yourname) and custom domains for a trip are coming soon. Running a trip stays free, and Travel HQ never takes a cut of the trip money.
 
 To try one early, open "Your Membership" from the menu under your name at the top right (or at the bottom of this Help), then "Ask for early access". When you get a paid feature, we tell you about it the next time you open Travel HQ.`,
     pages: ['control', 'features'],
@@ -244,7 +244,7 @@ Make the change yourself first, from the guest's Details (their room, a credit o
     key: 'guest-requests',
     topic: 'questions',
     question: 'How do I ask every guest the same questions, like their pickup time?',
-    answer: `Use Requested Guest Info on Trip Control, a paid feature. Tap New request, give it a title like "Pickup details", pick who answers (accepted guests, or everyone who signed up) and the date to answer by, and add your questions. Each one is a short answer, a place, a date and time, or a pick-one list. A place answer opens in Maps when you tap it, handy for planning pickups. Tick "Guests can skip it" for any that are optional.
+    answer: `Use the Trip Guest Questionnaire on Trip Control, a paid feature. Tap New request, give it a title like "Pickup details", pick who answers (accepted guests, or everyone who signed up) and the date to answer by, and add your questions. Each one is a short answer, a place, a date and time, or a pick-one list. A place answer opens in Maps when you tap it, handy for planning pickups. Tick "Guests can skip it" for any that are optional. Tap Preview to see it the way your guests will, and try answering it; nothing you type there is saved or sent.
 
 When you send it, we email each guest and show it at the top of their trip page. Guests you accept later are asked too. Someone who signed up a traveler answers for them. To send it later, set "When it goes out" to "On a day I pick" and choose the day: guests don't see it until then, and we email them around 9 AM that morning. Until it goes out you can edit it, send it now or delete it.
 

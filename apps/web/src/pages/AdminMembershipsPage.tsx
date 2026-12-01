@@ -115,15 +115,15 @@ export function AdminMembershipsPage() {
     {
       key: 'features',
       label: 'Paid features',
-      value: (m) => m.features.map(featureTitle).join(', '),
+      value: (m) => (m.allFeatures ? 'All features' : m.features.map(featureTitle).join(', ')),
       cell: (m) => (
         <div className="flex flex-wrap gap-1.5">
-          {m.features.map((f) => (
+          {(m.allFeatures ? ['All features'] : m.features.map(featureTitle)).map((t) => (
             <span
-              key={f}
+              key={t}
               className="whitespace-nowrap rounded-full bg-royal-pale px-3 py-1 font-semibold text-royal"
             >
-              {featureTitle(f)}
+              {t}
             </span>
           ))}
         </div>
@@ -581,16 +581,24 @@ function PersonSearch({
  */
 const BUCKETS = [...new Set(PAID_FEATURES.map((f) => f.bucket))]
 
-/** "3 features: all of Branding, 1 from Messaging". */
+/**
+ * "3 features: all of Branding, 1 from Messaging. New Branding features are included too." Every box ticked, or every
+ * box in a group, is saved as "all" by the API, so features added later come with it (owner's decision, 2026-12-01).
+ */
 function pickedSummary(features: PaidFeature[]): string {
+  const n = features.length
+  if (PAID_FEATURES.every((f) => features.includes(f.key)))
+    return `All ${n} features, and any added later.`
+  const whole: string[] = []
   const parts = BUCKETS.flatMap((b) => {
     const all = PAID_FEATURES.filter((f) => f.bucket === b)
-    const n = all.filter((f) => features.includes(f.key)).length
-    if (n === 0) return []
-    return [n === all.length ? `all of ${b}` : `${n} from ${b}`]
+    const on = all.filter((f) => features.includes(f.key)).length
+    if (on === 0) return []
+    if (on === all.length) whole.push(b)
+    return [on === all.length ? `all of ${b}` : `${on} from ${b}`]
   })
-  const n = features.length
-  return `${n} ${n === 1 ? 'feature' : 'features'}: ${parts.join(', ')}`
+  const later = whole.length ? ` New ${whole.join(' and ')} features are included too.` : ''
+  return `${n} ${n === 1 ? 'feature' : 'features'}: ${parts.join(', ')}.${later}`
 }
 
 /**

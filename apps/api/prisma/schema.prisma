@@ -553,6 +553,10 @@ model Membership {
   id              String    @id @default(dbgenerated("(gen_random_uuid())::text"))
   email           String    @unique
   features        String[]  @default([])
+  // Every box was ticked: every paid feature, including ones added later (owner's decision, 2026-12-01).
+  allFeatures     Boolean   @default(false)
+  // Groups (PAID_FEATURES `bucket`) whose every box was ticked: a feature added to one later is on too.
+  allOf           String[]  @default([])
   endsOn          DateTime? @db.Date
   note            String    @default("")
   // The features they were already shown in the popup, so each shows once.

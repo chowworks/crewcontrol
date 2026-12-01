@@ -25,6 +25,7 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react'
+import { useUser } from '@clerk/clerk-react'
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
@@ -122,7 +123,9 @@ export function useTripRequests(trip: OrganizerTrip | null): {
       .then(setData)
       .catch((err) =>
         setError(
-          err instanceof ApiError ? err.message : 'Requested Guest Info could not be loaded.'
+          err instanceof ApiError
+            ? err.message
+            : 'The Trip Guest Questionnaire could not be loaded.'
         )
       )
   }, [trip, locked])
@@ -136,7 +139,7 @@ export function useTripRequests(trip: OrganizerTrip | null): {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="flex flex-wrap items-center gap-3 text-xl font-extrabold">
               <IconCircle icon={ClipboardList} />
-              Requested Guest Info
+              Trip Guest Questionnaire
               <PaidTag locked />
             </h2>
             <button type="button" className={filled} onClick={() => setAd(true)}>
@@ -364,7 +367,7 @@ export function useTripRequests(trip: OrganizerTrip | null): {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex flex-wrap items-center gap-3 text-xl font-extrabold">
           <IconCircle icon={ClipboardList} />
-          Requested Guest Info
+          Trip Guest Questionnaire
           <PaidTag />
         </h2>
         <button type="button" className={filled} onClick={() => setMode({ kind: 'new' })}>
@@ -557,8 +560,10 @@ function EditorDialog({
   const [questions, setQuestions] = useState<RequestQuestion[]>(r?.questions ?? [blank()])
   const [shown, setShown] = useState(false)
   const [confirming, setConfirming] = useState(false)
+  const [previewing, setPreviewing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const me = useUser().user?.firstName
   // Once anyone has answered, every question already on it keeps how it's answered (the API refuses a change).
   const anyAnswered = (r?.guests ?? []).some((g) => g.answer)
   const locked = (q: RequestQuestion) =>
@@ -873,6 +878,9 @@ function EditorDialog({
           <button type="button" className={outlined} onClick={onClose}>
             Cancel
           </button>
+          <button type="button" className={outlined} onClick={() => setPreviewing(true)}>
+            Preview
+          </button>
           <button type="submit" className={filled} disabled={saving}>
             {saving
               ? 'Saving…'
@@ -886,6 +894,14 @@ function EditorDialog({
           </button>
         </div>
       </form>
+      {previewing && (
+        <PreviewDialog
+          input={input}
+          from={r?.createdByName || me || 'Your organizer'}
+          deleteOn={deleteOnOf(trip.endDate)}
+          onClose={() => setPreviewing(false)}
+        />
+      )}
       {confirming && (
         <ConfirmDialog
           title={`Send ${input.title} to ${plural(asked, 'guest', 'guests')}?`}
@@ -900,6 +916,73 @@ function EditorDialog({
           </p>
         </ConfirmDialog>
       )}
+    </Dialog>
+  )
+}
+
+/**
+ * The questionnaire as a guest will see it, before it goes out (owner's ask, 2026-12-01): the card from their trip
+ * page with the questions open below it, to try. Nothing typed here is saved or sent.
+ */
+function PreviewDialog({
+  input,
+  from,
+  deleteOn,
+  onClose,
+}: {
+  input: RequestInput
+  from: string
+  deleteOn: string
+  onClose: () => void
+}) {
+  const [answers, setAnswers] = useState<RequestAnswers>({})
+  const questions = input.questions.filter((q) => q.label)
+  return (
+    <Dialog title="Preview" onClose={onClose}>
+      <div className="flex flex-col gap-4">
+        <p className="rounded-xl bg-royal-pale px-4 py-3 text-sm text-body">
+          This is what your guests see. Try answering: nothing you type here is saved or sent.
+        </p>
+        <div className="flex items-center gap-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-royal-pale text-royal">
+            <ClipboardList className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <h3 className="text-xl font-extrabold leading-tight">
+              {from} has {questions.length === 1 ? 'a question' : 'a few questions'}
+            </h3>
+            <p className="text-sm text-muted">
+              {input.title || 'Untitled'}
+              {input.dueDate && ` · Answer by ${dayText(input.dueDate)}`}
+            </p>
+          </div>
+        </div>
+        {input.note && (
+          <p className="whitespace-pre-wrap text-[15px] text-body [overflow-wrap:anywhere]">
+            {input.note}
+          </p>
+        )}
+        {questions.length ? (
+          <AnswerFields
+            questions={questions}
+            answers={answers}
+            onChange={setAnswers}
+            problems={answerProblems(questions, answers)}
+            shown={false}
+          />
+        ) : (
+          <p className="text-body">Add a question to see it here.</p>
+        )}
+        <p className="rounded-xl bg-royal-pale px-4 py-3 text-sm text-body">
+          Only {from} and the trip’s organizers see your answers. You can change them until {from}{' '}
+          closes the request. We delete them on {dayText(deleteOn, true)}, 30 days after the trip.
+        </p>
+        <div className="flex justify-end">
+          <button type="button" className={filled} onClick={onClose}>
+            Back to editing
+          </button>
+        </div>
+      </div>
     </Dialog>
   )
 }
@@ -1240,7 +1323,7 @@ function RequestsAd({ onClose }: { onClose: () => void }) {
   const [asking, setAsking] = useState(false)
   if (asking) return <AskDialog feature="guest_requests" onClose={onClose} onSent={() => {}} />
   return (
-    <Dialog title="Requested Guest Info" onClose={onClose}>
+    <Dialog title="Trip Guest Questionnaire" onClose={onClose}>
       <div className="flex flex-col gap-4">
         <p className="text-lg font-bold text-ink">
           Get everyone’s details without chasing the chat.
@@ -1258,7 +1341,7 @@ function RequestsAd({ onClose }: { onClose: () => void }) {
           ))}
         </ul>
         <p className="rounded-xl bg-royal-pale px-4 py-3 text-sm">
-          Requested Guest Info is a paid feature, being tried by a few organizers first.
+          The Trip Guest Questionnaire is a paid feature, being tried by a few organizers first.
         </p>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => setAsking(true)} className={filled}>
