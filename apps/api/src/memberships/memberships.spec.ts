@@ -78,6 +78,20 @@ describe('paid features', () => {
     }
   })
 
+  it('take Undo’s saved "all" settings as they were, refusing unknown groups', () => {
+    const keys = PAID_FEATURES.map((f) => f.key)
+    // A member saved before "all" existed, with every box ticked: Undo keeps them a plain list.
+    expect(
+      parseMembership({ features: keys, keep: { allFeatures: false, allOf: [] } }).keep
+    ).toEqual({ allFeatures: false, allOf: [] })
+    expect(parseMembership({ features: keys }).keep).toBeUndefined()
+    for (const keep of [
+      { allFeatures: 'yes', allOf: [] },
+      { allFeatures: false, allOf: ['Nope'] },
+    ])
+      expect(() => parseMembership({ features: keys, keep })).toThrow(BadRequestException)
+  })
+
   it('take the admin’s ticks, an optional last day and a note', () => {
     expect(
       parseMembership({

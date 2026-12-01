@@ -64,6 +64,8 @@ const inputOf = (m: Membership): MembershipInput => ({
   features: m.features,
   endsOn: m.endsOn,
   note: m.note,
+  // Put "all" back exactly as it was saved, not worked out again from the ticks.
+  keep: { allFeatures: m.allFeatures, allOf: m.allOf },
 })
 
 export function AdminMembershipsPage() {
@@ -116,6 +118,9 @@ export function AdminMembershipsPage() {
       key: 'features',
       label: 'Paid features',
       value: (m) => (m.allFeatures ? 'All features' : m.features.map(featureTitle).join(', ')),
+      // Searching a feature's name finds "All features" members too.
+      searchValue: (m) =>
+        `${m.allFeatures ? 'All features ' : ''}${m.features.map(featureTitle).join(', ')}`,
       cell: (m) => (
         <div className="flex flex-wrap gap-1.5">
           {(m.allFeatures ? ['All features'] : m.features.map(featureTitle)).map((t) => (

@@ -206,6 +206,7 @@ export class MembershipsService {
       email: r.email,
       features: [...grantedFeatures(r)],
       allFeatures: r.allFeatures,
+      allOf: r.allOf,
       endsOn: day(r.endsOn),
       note: r.note,
       ended: hasEnded(day(r.endsOn)),
@@ -227,7 +228,7 @@ export class MembershipsService {
   ): Promise<Membership[]> {
     const data = {
       features: input.features,
-      ...allChosen(input.features),
+      ...(input.keep ?? allChosen(input.features)),
       endsOn: input.endsOn ? new Date(`${input.endsOn}T00:00:00Z`) : null,
       note: input.note,
       updatedAt: new Date(),

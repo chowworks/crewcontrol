@@ -40,5 +40,22 @@ export function parseMembership(raw: unknown): MembershipInput {
   const note = typeof body.note === 'string' ? body.note.trim() : ''
   if (note.length > MEMBERSHIP_NOTE_MAX)
     fail(`Keep the note under ${MEMBERSHIP_NOTE_MAX} characters.`)
-  return { features, endsOn: endsOn as string | null, note }
+  const keep = body.keep === undefined ? undefined : parseKeep(body.keep)
+  return { features, endsOn: endsOn as string | null, note, ...(keep && { keep }) }
+}
+
+/** Undo's "all" settings: a yes or no, and known group names. */
+function parseKeep(raw: unknown): NonNullable<MembershipInput['keep']> {
+  const k = raw as { allFeatures?: unknown; allOf?: unknown } | null
+  const buckets = new Set(PAID_FEATURES.map((f) => f.bucket))
+  if (
+    !k ||
+    typeof k !== 'object' ||
+    typeof k.allFeatures !== 'boolean' ||
+    !Array.isArray(k.allOf) ||
+    !k.allOf.every((b) => typeof b === 'string' && buckets.has(b))
+  )
+    fail('keep must say whether all features are on and which groups')
+  const { allFeatures, allOf } = k as { allFeatures: boolean; allOf: string[] }
+  return { allFeatures, allOf: [...new Set(allOf)] }
 }
