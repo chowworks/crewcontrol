@@ -137,13 +137,13 @@ export class RequestsService implements OnApplicationBootstrap, OnModuleDestroy 
   ) {}
 
   /**
-   * The trip, for its organizers, when it has Requested Guest Info, a paid feature (owner's decision, 2026-11-30):
+   * The trip, for its organizers, when it has the Trip Guest Questionnaire, a paid feature (owner's decision, 2026-11-30):
    * without it everything is locked, requests and answers too, until an owner has it again.
    */
   private async paidTrip(id: string, caller: Caller): Promise<OrganizerTrip> {
     const trip = await this.trips.get(id, caller)
     if (!(await this.memberships.tripHas(id, 'guest_requests')))
-      throw new ForbiddenException('Requested Guest Info is a paid feature')
+      throw new ForbiddenException('The Trip Guest Questionnaire is a paid feature')
     return trip
   }
 

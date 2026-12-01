@@ -3,7 +3,15 @@ import { parseOrganizerRequest } from '../trips/trip-input'
 import { parseMemberEmail, parseMembership } from './membership-input'
 import type { ClerkService } from '../auth/clerk.service'
 import type { PrismaService } from '../prisma/prisma.service'
-import { activeFeatures, hasEnded, MembershipsService, today } from './memberships.service'
+import { PAID_FEATURES, type PaidFeature } from '../trips/trip-types'
+import {
+  activeFeatures,
+  allChosen,
+  grantedFeatures,
+  hasEnded,
+  MembershipsService,
+  today,
+} from './memberships.service'
 
 const at = (iso: string) => new Date(iso)
 
@@ -21,12 +29,67 @@ describe('paid features', () => {
     const now = at('2026-11-15T15:00:00Z')
     const on = activeFeatures(
       [
-        { features: ['custom_domain'], endsOn: at('2026-11-01T00:00:00Z') },
-        { features: ['organizer_link'], endsOn: null },
+        {
+          features: ['custom_domain'],
+          allFeatures: false,
+          allOf: [],
+          endsOn: at('2026-11-01T00:00:00Z'),
+        },
+        { features: ['organizer_link'], allFeatures: false, allOf: [], endsOn: null },
       ],
       now
     )
     expect([...on]).toEqual(['organizer_link'])
+  })
+
+  it('keep every box ticked as "all", and all of a group as that group', () => {
+    const keys = PAID_FEATURES.map((f) => f.key)
+    expect(allChosen(keys)).toEqual({
+      allFeatures: true,
+      allOf: [...new Set(PAID_FEATURES.map((f) => f.bucket))],
+    })
+    const planning = PAID_FEATURES.filter((f) => f.bucket === 'Planning').map((f) => f.key)
+    expect(allChosen(planning)).toEqual({ allFeatures: false, allOf: ['Planning'] })
+    // Unticking one after all: back to a plain list, no group whole.
+    expect(allChosen(['organizer_link', 'room_planner'])).toEqual({
+      allFeatures: false,
+      allOf: [],
+    })
+  })
+
+  it('include a feature added later for "all" and for its whole group, not for a plain list', () => {
+    const later = {
+      key: 'later_feature' as PaidFeature,
+      title: 'Later',
+      text: '',
+      bucket: 'Planning',
+      built: true,
+    }
+    PAID_FEATURES.push(later)
+    try {
+      const grant = (g: { features: string[]; allFeatures?: boolean; allOf?: string[] }) =>
+        grantedFeatures({ allFeatures: false, allOf: [], ...g }).has(later.key)
+      expect(grant({ features: ['room_planner'], allFeatures: true })).toBe(true)
+      expect(grant({ features: ['room_planner'], allOf: ['Planning'] })).toBe(true)
+      expect(grant({ features: ['organizer_link'], allOf: ['Branding'] })).toBe(false)
+      expect(grant({ features: ['room_planner', 'guest_requests'] })).toBe(false)
+    } finally {
+      PAID_FEATURES.pop()
+    }
+  })
+
+  it('take Undo’s saved "all" settings as they were, refusing unknown groups', () => {
+    const keys = PAID_FEATURES.map((f) => f.key)
+    // A member saved before "all" existed, with every box ticked: Undo keeps them a plain list.
+    expect(
+      parseMembership({ features: keys, keep: { allFeatures: false, allOf: [] } }).keep
+    ).toEqual({ allFeatures: false, allOf: [] })
+    expect(parseMembership({ features: keys }).keep).toBeUndefined()
+    for (const keep of [
+      { allFeatures: 'yes', allOf: [] },
+      { allFeatures: false, allOf: ['Nope'] },
+    ])
+      expect(() => parseMembership({ features: keys, keep })).toThrow(BadRequestException)
   })
 
   it('take the admin’s ticks, an optional last day and a note', () => {

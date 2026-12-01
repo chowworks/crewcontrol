@@ -24,14 +24,35 @@ const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null)
 export const hasEnded = (endsOn: string | null, now = new Date()) =>
   endsOn !== null && endsOn < today(now)
 
+type Grant = Pick<MembershipRow, 'features' | 'allFeatures' | 'allOf'>
+
+/**
+ * The features one membership gives, ended or not: the ticked ones, plus every feature when every box was ticked and
+ * every feature in a group when all of that group was, so a feature added later is included.
+ */
+export function grantedFeatures(r: Grant): Set<PaidFeature> {
+  return new Set(
+    PAID_FEATURES.filter(
+      (f) => r.allFeatures || r.allOf.includes(f.bucket) || r.features.includes(f.key)
+    ).map((f) => f.key)
+  )
+}
+
+/** Choosing every box (or every box in a group) is kept as "all", not as today's list. */
+export function allChosen(features: PaidFeature[]): Pick<MembershipRow, 'allFeatures' | 'allOf'> {
+  const ticked = (b: string | null) =>
+    PAID_FEATURES.filter((f) => b === null || f.bucket === b).every((f) => features.includes(f.key))
+  return {
+    allFeatures: ticked(null),
+    allOf: [...new Set(PAID_FEATURES.map((f) => f.bucket))].filter(ticked),
+  }
+}
+
 /** The features a person's memberships give them today (one per verified email, usually one in all). */
-export function activeFeatures(
-  rows: Pick<MembershipRow, 'features' | 'endsOn'>[],
-  now = new Date()
-) {
+export function activeFeatures(rows: (Grant & Pick<MembershipRow, 'endsOn'>)[], now = new Date()) {
   const on = new Set<PaidFeature>()
   for (const r of rows)
-    if (!hasEnded(day(r.endsOn), now)) for (const f of r.features) on.add(f as PaidFeature)
+    if (!hasEnded(day(r.endsOn), now)) for (const f of grantedFeatures(r)) on.add(f)
   return on
 }
 
@@ -86,7 +107,7 @@ export class MembershipsService {
     const seen = new Set(rows.flatMap((r) => r.introsSeen))
     const endsOn = (f: PaidFeature) => {
       const ends = rows
-        .filter((r) => r.features.includes(f) && !hasEnded(day(r.endsOn)))
+        .filter((r) => grantedFeatures(r).has(f) && !hasEnded(day(r.endsOn)))
         .map((r) => day(r.endsOn))
       // No end on any of them wins; otherwise the latest last day.
       return ends.includes(null) ? null : (ends.sort().at(-1) ?? null)
@@ -107,7 +128,8 @@ export class MembershipsService {
     await runAsSystem(() =>
       Promise.all(
         rows.map((r) => {
-          const held = features.filter((f) => r.features.includes(f) && !r.introsSeen.includes(f))
+          const granted = grantedFeatures(r)
+          const held = features.filter((f) => granted.has(f) && !r.introsSeen.includes(f))
           // Appended in the database, so an admin's change in between isn't written over.
           return held.length
             ? this.prisma.membership.update({
@@ -182,7 +204,9 @@ export class MembershipsService {
     ])
     return rows.map((r) => ({
       email: r.email,
-      features: PAID_FEATURES.map((f) => f.key).filter((k) => r.features.includes(k)),
+      features: [...grantedFeatures(r)],
+      allFeatures: r.allFeatures,
+      allOf: r.allOf,
       endsOn: day(r.endsOn),
       note: r.note,
       ended: hasEnded(day(r.endsOn)),
@@ -204,6 +228,7 @@ export class MembershipsService {
   ): Promise<Membership[]> {
     const data = {
       features: input.features,
+      ...(input.keep ?? allChosen(input.features)),
       endsOn: input.endsOn ? new Date(`${input.endsOn}T00:00:00Z`) : null,
       note: input.note,
       updatedAt: new Date(),
@@ -238,7 +263,14 @@ export class MembershipsService {
   async remove(email: string): Promise<Membership[]> {
     const { count } = await this.prisma.membership.updateMany({
       where: { email, NOT: { features: { isEmpty: true } } },
-      data: { features: [], endsOn: null, note: '', updatedAt: new Date() },
+      data: {
+        features: [],
+        allFeatures: false,
+        allOf: [],
+        endsOn: null,
+        note: '',
+        updatedAt: new Date(),
+      },
     })
     if (!count) throw new NotFoundException('Membership not found')
     return this.list()

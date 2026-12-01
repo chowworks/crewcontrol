@@ -2273,7 +2273,7 @@ export const PAID_FEATURES: {
   },
   {
     key: 'guest_requests',
-    title: 'Requested Guest Info',
+    title: 'Trip Guest Questionnaire',
     text: 'Ask every guest the same questions, like pickup times or what they eat, and see who hasn’t answered.',
     bucket: 'Planning',
     built: true,
@@ -2283,7 +2283,12 @@ export const PAID_FEATURES: {
 /** One person's paid features as the admin sets them, found by the email they sign in with. */
 export interface Membership {
   email: string
+  /** Every feature they get, including those that come with "all" or all of a group. */
   features: PaidFeature[]
+  /** Every box was ticked: features added later are on for them too. */
+  allFeatures: boolean
+  /** Groups whose every box was ticked: features added to them later are on too. */
+  allOf: string[]
   /** The last day the features are on (YYYY-MM-DD), or null for no end. */
   endsOn: string | null
   note: string
@@ -2315,6 +2320,11 @@ export interface MembershipInput {
   features: PaidFeature[]
   endsOn: string | null
   note: string
+  /**
+   * Undo only: put back exactly how "all" was saved, instead of working it out from the ticks, so a member saved
+   * before "all" existed doesn't become "all" by being undone.
+   */
+  keep?: { allFeatures: boolean; allOf: string[] }
 }
 
 export const MEMBERSHIP_NOTE_MAX = 2000
