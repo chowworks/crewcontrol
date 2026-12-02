@@ -236,8 +236,8 @@ function AnswerDialog({
         <p className="rounded-xl bg-royal-pale px-4 py-3 text-sm text-body">
           Only {r.fromName} and the trip’s organizers see{' '}
           {t.you ? 'your' : `${t.name.split(' ')[0]}’s`} answers. You can change them until{' '}
-          {r.fromName} closes the request. We delete them on {dayText(r.deleteOn, true)}, 30 days
-          after the trip.
+          {r.fromName} closes the questionnaire. We delete them on {dayText(r.deleteOn, true)}, 30
+          days after the trip.
         </p>
         <div className="flex flex-wrap justify-end gap-2.5">
           <button type="button" className={outlined} onClick={onClose}>

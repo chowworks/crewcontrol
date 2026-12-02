@@ -226,7 +226,7 @@ A guest is responsible for the travelers they signed up. If two people signed up
     question: 'When a guest asks a question, who sees it?',
     answer: `Only you and the other organizers, until you answer. It waits in your Actions, and you decide who sees the answer: just the person who asked, or everyone, in which case it joins the trip page's Questions without the asker's name.
 
-You can edit any question and answer at any time, reorder them, or add your own before anyone asks, from Trip Guest Questions on Trip Control, just above the trip log. Answer once for everyone and you won't get asked the same thing twice.`,
+You can edit any question and answer at any time, reorder them, or add your own before anyone asks, from Trip Q&A on Trip Control, just above the trip log. Answer once for everyone and you won't get asked the same thing twice.`,
     pages: ['control', 'editor:customization'],
   },
   {
@@ -244,7 +244,7 @@ Make the change yourself first, from the guest's Details (their room, a credit o
     key: 'guest-requests',
     topic: 'questions',
     question: 'How do I ask every guest the same questions, like their pickup time?',
-    answer: `Use the Trip Guest Questionnaire on Trip Control, a paid feature. Tap New request, give it a title like "Pickup details", pick who answers (accepted guests, or everyone who signed up) and the date to answer by, and add your questions. Each one is a short answer, a place, a date and time, or a pick-one list. A place answer opens in Maps when you tap it, handy for planning pickups. Tick "Guests can skip it" for any that are optional. Tap Preview to see it the way your guests will, and try answering it; nothing you type there is saved or sent.
+    answer: `Use the Trip Guest Questionnaire on Trip Control, a paid feature. Tap New questionnaire, give it a title like "Pickup details", pick who answers (accepted guests, or everyone who signed up) and the date to answer by, and add your questions. Each one is a short answer, a place, a date and time, or a pick-one list. A place answer opens in Maps when you tap it, handy for planning pickups. Tick "Guests can skip it" for any that are optional. Tap Preview to see it the way your guests will, and try answering it; nothing you type there is saved or sent.
 
 When you send it, we email each guest and show it at the top of their trip page. Guests you accept later are asked too. Someone who signed up a traveler answers for them. To send it later, set "When it goes out" to "On a day I pick" and choose the day: guests don't see it until then, and we email them around 9 AM that morning. Until it goes out you can edit it, send it now or delete it.
 
