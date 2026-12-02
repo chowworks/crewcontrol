@@ -34,6 +34,7 @@ import {
   parseTripInput,
   parseTripPerson,
   parseTripRole,
+  waitlistBufferOf,
 } from './trip-input'
 import { parseEarlyAccess } from '../contact/early-access-input'
 import { OrganizerTermsGuard } from '../terms/organizer-terms.guard'
@@ -318,6 +319,17 @@ export class TripsController {
   @Delete(':id/room-plan/share')
   unshareRoomPlan(@Param('id') id: string, @CurrentCaller() caller: Caller) {
     return this.roomPlans.unshare(id, caller)
+  }
+
+  // Owners only, from the Danger zone (issue #141): the trip's own waitlist buffer, or null for System Settings'.
+  @Put(':id/waitlist-buffer')
+  setWaitlistBuffer(
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @CurrentCaller() caller: Caller
+  ) {
+    const percent = waitlistBufferOf((body as { percent?: unknown } | null)?.percent)
+    return this.trips.setWaitlistBuffer(id, percent, caller)
   }
 
   @Put(':id')

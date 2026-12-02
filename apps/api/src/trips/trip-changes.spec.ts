@@ -30,6 +30,20 @@ const trip: TripState = {
 }
 
 describe('tripChanges', () => {
+  it('logs the trip’s own waitlist buffer as a percent or the default (issue #141)', () => {
+    const own = (waitlistBufferPercent: number | null) => ({
+      ...trip,
+      options: { roomChoice: false, roomRequired: false, signupNote: '', waitlistBufferPercent },
+    })
+    expect(tripChanges(trip, own(0))).toEqual([
+      { field: 'waitlistBuffer', from: 'the default', to: '0%' },
+    ])
+    expect(tripChanges(own(20), own(null))).toEqual([
+      { field: 'waitlistBuffer', from: '20%', to: 'the default' },
+    ])
+    expect(tripChanges(trip, own(null))).toEqual([])
+  })
+
   it('is empty when a save changed nothing (moving between the editor steps)', () => {
     expect(
       tripChanges(trip, { ...trip, photos: [{ url: 'r2:trip-photos/a.jpg', caption: '' }] })

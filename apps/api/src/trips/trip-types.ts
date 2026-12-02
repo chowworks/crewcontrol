@@ -687,6 +687,7 @@ export type TripChangeField =
   | 'costSplit'
   | 'ownPart'
   | 'confirmReceipts'
+  | 'waitlistBuffer'
 
 /** One part of the trip that changed, with what it said before and after in plain words when that is short. */
 export interface TripFieldChange {
@@ -771,6 +772,12 @@ export interface TripOptions {
    * organizer's own forward is always confirmed. Organizer-only.
    */
   confirmReceipts: boolean
+  /**
+   * The trip's own waitlist buffer (issue #141): a percent, 0 to 100, that replaces System Settings' for this trip;
+   * null uses System Settings'. Set by the trip's owners in Trip Control's Danger zone, never by the editor.
+   * Organizer-only.
+   */
+  waitlistBufferPercent: number | null
 }
 
 export type CostSplit = 'even' | 'room' | 'set'
@@ -798,12 +805,18 @@ export const DEFAULT_TRIP_OPTIONS: TripOptions = {
   ownPartCents: 0,
   splitGuests: null,
   confirmReceipts: false,
+  waitlistBufferPercent: null,
 }
 
 /** The options a guest's page sees: the organizer-only ones left out. */
 export type PublicTripOptions = Omit<
   TripOptions,
-  'vendorCosts' | 'costSplit' | 'ownPartCents' | 'splitGuests' | 'confirmReceipts'
+  | 'vendorCosts'
+  | 'costSplit'
+  | 'ownPartCents'
+  | 'splitGuests'
+  | 'confirmReceipts'
+  | 'waitlistBufferPercent'
 >
 
 export interface TripInput {
@@ -864,8 +877,13 @@ export interface OrganizerTrip extends TripInput {
   guests: Guest[]
   /** The trip's address for forwarded receipts, and the ones waiting for an organizer to match. */
   receipts: TripReceipts
-  /** The system's waitlist buffer (System Settings), so Trip Control can tell when a spot opened as the database does. */
+  /**
+   * The waitlist buffer this trip uses: its own (options.waitlistBufferPercent) or else System Settings', so Trip
+   * Control can tell when a spot opened as the database does.
+   */
   waitlistBufferPercent: number
+  /** System Settings' waitlist buffer, what the trip uses when it has none of its own (issue #141). */
+  defaultWaitlistBufferPercent: number
   /** Guests' questions nobody has answered yet (issue #13): each is one of Trip Control's Actions. */
   questionsWaiting: number
   /** The ids of guests' trip change requests still open (issue #82): each is one of Trip Control's Actions. */
@@ -1334,7 +1352,7 @@ export function waitlist(guests: Guest[]): Guest[] {
 /**
  * Whether someone joining now goes on the waitlist, as the database decides it (trip_waitlisting): every spot taken,
  * or, where guests pay first, the guests who can already see how to pay (waiting, not refunded, not on the waitlist
- * unless offered a spot) fill the spots left plus the system's waitlist buffer (System Settings), rounded up.
+ * unless offered a spot) fill the spots left plus the trip's waitlist buffer (its own, or System Settings'), rounded up.
  */
 export function waitlisting(
   trip: { maxGuests: number | null; joinMode: JoinMode; waitlistBufferPercent: number },

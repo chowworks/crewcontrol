@@ -35,6 +35,7 @@ const LABEL: Record<TripChangeField, string> = {
   costSplit: 'how the trip splits the cost',
   ownPart: 'what you put in',
   confirmReceipts: 'confirming forwarded receipts',
+  waitlistBuffer: 'the waitlist buffer',
 }
 
 /** "a", "a and b", "a, b and c". */

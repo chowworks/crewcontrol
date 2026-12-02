@@ -177,6 +177,9 @@ export const api = {
     request<OrganizerTrip>('/trips', json('POST', { ...input, slug })),
   updateTrip: (id: string, input: TripInput, slug?: string) =>
     request<OrganizerTrip>(`/trips/${id}`, json('PUT', { ...input, slug })),
+  // The trip's own waitlist buffer (issue #141), or null for the Travel HQ default. Owners only.
+  setWaitlistBuffer: (id: string, percent: number | null) =>
+    request<OrganizerTrip>(`/trips/${id}/waitlist-buffer`, json('PUT', { percent })),
   /** The cover photo for the trip flyer, or null when the browser can load the cover itself. */
   getFlyerCover: async (id: string) => {
     const res = await send(`/trips/${id}/flyer-cover`)

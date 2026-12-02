@@ -221,6 +221,10 @@ export function tripChanges(before: TripState, after: TripState): TripFieldChang
     onOff(a.confirmReceipts),
     onOff(b.confirmReceipts)
   )
+  // Set from the Danger zone (issue #141): the trip's own percent, or the app's default.
+  const buffer = (o: Partial<TripOptions>) =>
+    typeof o.waitlistBufferPercent === 'number' ? `${o.waitlistBufferPercent}%` : 'the default'
+  add(buffer(a) !== buffer(b), 'waitlistBuffer', buffer(a), buffer(b))
   add(before.galleryTitle !== after.galleryTitle, 'photoTitle')
   add(!same(before.photos, after.photos), 'photos')
   add(!same(before.highlights, after.highlights), 'highlights')

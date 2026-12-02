@@ -480,7 +480,9 @@ export function ControlPanelPage() {
         {questions.card}
         <TripLogCard trip={trip} />
         {/* Below everything, owners only (owner's decision, 2026-10-30); the admin never deletes a trip. */}
-        {!admin && <DangerZone tripId={trip.id} tripName={trip.name} />}
+        {!admin && (
+          <DangerZone tripId={trip.id} tripName={trip.name} trip={trip} onTrip={setTrip} />
+        )}
       </main>
       {same && (
         <ConfirmDialog
