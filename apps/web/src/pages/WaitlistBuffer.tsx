@@ -29,16 +29,17 @@ export function WaitlistBufferRow({
 }) {
   const [open, setOpen] = useState(false)
   const own = trip.options.waitlistBufferPercent
+  // Nobody pays before being accepted on an accept-first trip, so the buffer does nothing there: no row (owner's
+  // decision, 2026-12-02).
+  if (trip.joinMode === 'accept_first') return null
   return (
     <div className="flex flex-col gap-3 border-t border-rule pt-3 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <p className="font-semibold">Waitlist buffer</p>
         <p className="text-body">
-          {trip.joinMode === 'accept_first'
-            ? 'Only applies when guests pay before they’re accepted.'
-            : own === null
-              ? `${trip.defaultWaitlistBufferPercent}%, the Travel HQ default. How many extra guests can still pay once the open spots have someone paying.`
-              : `${own}%, set for this trip. How many extra guests can still pay once the open spots have someone paying.`}
+          {own === null
+            ? `${trip.defaultWaitlistBufferPercent}%, the Travel HQ default. How many extra guests can still pay once the open spots have someone paying.`
+            : `${own}%, set for this trip. How many extra guests can still pay once the open spots have someone paying.`}
         </p>
       </div>
       <button type="button" onClick={() => setOpen(true)} className={`${outlined} shrink-0`}>
@@ -102,9 +103,9 @@ function WaitlistBufferDialog({
           </p>
         )}
         <p className="rounded-xl bg-royal-pale px-4 py-3 text-ink">
-          {trip.joinMode === 'accept_first'
-            ? 'This trip has guests pay after you accept them, so nobody pays for a spot that’s gone and the buffer does nothing. It applies if guests pay first.'
-            : 'Once the guests who can pay fill the open spots, new guests join the waitlist. The buffer lets a few more see how to pay first, in case someone doesn’t pay. If the trip fills, you refund the extras.'}
+          Once the guests who can pay fill the open spots, new guests join the waitlist. The buffer
+          lets a few more see how to pay first, in case someone doesn’t pay. If the trip fills, you
+          refund the extras.
         </p>
         <fieldset className="flex flex-col gap-3">
           <legend className="mb-2 font-semibold text-ink">This trip uses</legend>

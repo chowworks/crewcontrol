@@ -261,7 +261,7 @@ If none of the trip's owners has the feature, requests and answers are locked fo
     question: 'Can I stop guests paying for a spot that’s gone?',
     answer: `On trips where guests pay before they're accepted, new guests join the waitlist once the guests who can already pay fill the open spots, plus a small buffer: a few more can still see how to pay, in case someone doesn't. If the trip fills first, you refund them. The buffer is a share of the spots left, rounded up (the Danger zone shows it), so usually one extra person.
 
-If you own the trip, you can change that in the Danger zone at the bottom of Trip Control: tap Change beside "Waitlist buffer", pick "Its own buffer" and type a percent. At 0%, nobody can pay for a spot that's gone, but anyone who signs and doesn't pay holds a spot until you turn them down.
+If you own the trip, you can change that in the Danger zone at the bottom of Trip Control: tap Change beside "Waitlist buffer" (it shows only on trips where guests pay first), pick "Its own buffer" and type a percent. At 0%, nobody can pay for a spot that's gone, but anyone who signs and doesn't pay holds a spot until you turn them down.
 
 Waitlisted guests never see how to pay unless you offer them a spot. On trips where you accept guests before they pay, nobody pays for a spot that's gone, so the buffer doesn't apply.`,
     pages: ['control'],
