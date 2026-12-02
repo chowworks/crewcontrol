@@ -38,8 +38,8 @@ export function WaitlistBufferRow({
         <p className="font-semibold">Waitlist buffer</p>
         <p className="text-body">
           {own === null
-            ? `${trip.defaultWaitlistBufferPercent}%, the Travel HQ default. How many extra guests can still pay once the open spots have someone paying.`
-            : `${own}%, set for this trip. How many extra guests can still pay once the open spots have someone paying.`}
+            ? `How many extra guests can still pay once the open spots have someone paying (${trip.defaultWaitlistBufferPercent}% is the Travel HQ default).`
+            : `How many extra guests can still pay once the open spots have someone paying: ${own}% for this trip (${trip.defaultWaitlistBufferPercent}% is the Travel HQ default).`}
         </p>
       </div>
       <button type="button" onClick={() => setOpen(true)} className={`${outlined} shrink-0`}>
