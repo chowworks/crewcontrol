@@ -35,11 +35,9 @@ export function WaitlistBufferRow({
   return (
     <div className="flex flex-col gap-3 border-t border-rule pt-3 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <p className="font-semibold">Waitlist buffer</p>
+        <p className="font-semibold">Waitlist buffer{own === null ? '' : `: ${own}%`}</p>
         <p className="text-body">
-          {own === null
-            ? `How many extra guests can still pay once the open spots have someone paying (${trip.defaultWaitlistBufferPercent}% is the Travel HQ default).`
-            : `How many extra guests can still pay once the open spots have someone paying: ${own}% for this trip (${trip.defaultWaitlistBufferPercent}% is the Travel HQ default).`}
+          {`How many extra guests can still pay once the open spots have someone paying (${trip.defaultWaitlistBufferPercent}% is the Travel HQ default).`}
         </p>
       </div>
       <button type="button" onClick={() => setOpen(true)} className={`${outlined} shrink-0`}>
