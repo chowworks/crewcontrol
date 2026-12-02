@@ -146,7 +146,7 @@ export function useTripRequests(trip: OrganizerTrip | null): {
             </h2>
             <button type="button" className={filled} onClick={() => setAd(true)}>
               <Lock className="mr-1.5 h-4 w-4" aria-hidden="true" />
-              New request
+              New questionnaire
             </button>
           </div>
           <p className="text-body">
@@ -373,7 +373,7 @@ export function useTripRequests(trip: OrganizerTrip | null): {
           <PaidTag />
         </h2>
         <button type="button" className={filled} onClick={() => setMode({ kind: 'new' })}>
-          New request
+          New questionnaire
         </button>
       </div>
       <p className="text-body">
@@ -626,7 +626,7 @@ function EditorDialog({
   }
 
   return (
-    <Dialog title={isNew ? 'New request' : 'Edit request'} onClose={onClose}>
+    <Dialog title={isNew ? 'New questionnaire' : 'Edit questionnaire'} onClose={onClose}>
       <form
         className="flex flex-col gap-4"
         noValidate
@@ -982,7 +982,8 @@ function PreviewDialog({
         )}
         <p className="rounded-xl bg-royal-pale px-4 py-3 text-sm text-body">
           Only {from} and the trip’s organizers see your answers. You can change them until {from}{' '}
-          closes the request. We delete them on {dayText(deleteOn, true)}, 30 days after the trip.
+          closes the questionnaire. We delete them on {dayText(deleteOn, true)}, 30 days after the
+          trip.
         </p>
         <div className="flex justify-end">
           <button type="button" className={`${filled} gap-1.5`} onClick={onClose}>
@@ -1074,7 +1075,7 @@ function AnswersDialog({
             Download answers
           </button>
           <button type="button" className={outlined} onClick={() => onSetOpen(!isOpen)}>
-            {isOpen ? 'Close request' : 'Reopen request'}
+            {isOpen ? 'Close questionnaire' : 'Reopen questionnaire'}
           </button>
         </div>
         {r.questions
@@ -1326,7 +1327,7 @@ function RemindDialog({
   )
 }
 
-/** What an organizer sees on pressing New request when the trip doesn't have it, as the room planner's. */
+/** What an organizer sees on pressing New questionnaire when the trip doesn't have it, as the room planner's. */
 function RequestsAd({ onClose }: { onClose: () => void }) {
   const [asking, setAsking] = useState(false)
   if (asking) return <AskDialog feature="guest_requests" onClose={onClose} onSent={() => {}} />

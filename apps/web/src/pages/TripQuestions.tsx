@@ -140,7 +140,7 @@ export function useTripQuestions(trip: OrganizerTrip | null): {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex items-center gap-3 text-xl font-extrabold">
           <IconCircle icon={CircleHelp} />
-          Trip Guest Questions
+          Trip Q&amp;A
         </h2>
         <button type="button" className={filled} onClick={() => setEditing({ mode: 'add' })}>
           Add a question
