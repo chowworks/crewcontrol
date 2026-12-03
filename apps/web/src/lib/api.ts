@@ -35,6 +35,7 @@ import {
   type JoinMode,
   type JoinView,
   type MyActions,
+  type MyTripPlace,
   type MyTerms,
   type MemberSearch,
   type Membership,
@@ -97,6 +98,8 @@ export interface ListedTrip extends TripSummary {
   joinMode: JoinMode
   /** What needs you on the trip, as Trip Control's Actions counts it (Your trips only). */
   actionCount?: number
+  /** Your place on the trip: you run it, or you joined it as a guest (Your trips only). */
+  place?: MyTripPlace
   /** Deleted: when it's erased for good (ISO). Your trips lists an owner's deleted trips until then. */
   eraseOn: string | null
 }
