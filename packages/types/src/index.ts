@@ -912,6 +912,12 @@ export interface TripSummary {
   ended: boolean
 }
 
+/**
+ * The signed-in person's place on a trip Your trips lists: they run it (owner, organizer), or they joined it as a guest
+ * (going, pending acceptance, on the waitlist), or they signed up someone else and aren't going themselves.
+ */
+export type MyTripPlace = TripRole | 'going' | 'pending' | 'waitlist' | 'signed_up_others'
+
 /** A trip with no time zone of its own counts on this clock. */
 export const DEFAULT_TIME_ZONE = 'America/New_York'
 

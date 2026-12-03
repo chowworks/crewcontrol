@@ -67,6 +67,7 @@ import type {
   TripLogEntry,
   TripPhoto,
   QuestionStatus,
+  MyTripPlace,
   TripRole,
   TripRoom,
   TripSummary,
@@ -308,11 +309,79 @@ export class TripsService {
         rows.map((r) => r.id)
       )
     )
+    // Their seat on each: owner or organizer (the chip on Your trips), never admin access.
+    const seats = await this.prisma.tripMember.findMany({
+      where: { userId: caller.userId },
+      select: { tripId: true, role: true },
+    })
+    const seat = (id: string): MyTripPlace =>
+      seats.some((m) => m.tripId === id && m.role === 'owner') ? 'owner' : 'organizer'
     // What needs the caller on each, as Trip Control's Actions counts it (the red count on Your trips).
     return [
-      ...listed.map((t) => ({ ...t, actionCount: actions.get(t.id)?.count ?? 0 })),
-      ...(await this.deletedOf(caller)),
+      ...listed.map((t) => ({
+        ...t,
+        place: seat(t.id),
+        actionCount: actions.get(t.id)?.count ?? 0,
+      })),
+      ...(await this.deletedOf(caller)).map((t) => ({ ...t, place: 'owner' as MyTripPlace })),
+      ...(await this.joinedOf(caller, new Set(rows.map((r) => r.id)))),
     ]
+  }
+
+  /**
+   * The trips the caller joined as a guest, or signed someone else up for, that they don't also run: Your trips lists
+   * them with their place on each. Turned down, deleted and sample trips are left out. A guest reads only their own
+   * guest rows and the trips they joined; who owns each is trusted work, limited to those trips.
+   */
+  private async joinedOf(caller: Caller, runs: Set<string>) {
+    const mine = await this.prisma.guest.findMany({
+      where: {
+        OR: [{ userId: caller.userId }, { managedByUserId: caller.userId }],
+        status: { not: 'declined' },
+        trip: { deletedAt: null, isSample: false },
+      },
+      select: { tripId: true, userId: true, status: true, waitlistedAt: true, offeredAt: true },
+    })
+    const places = new Map<string, MyTripPlace>()
+    for (const g of mine) {
+      if (runs.has(g.tripId)) continue
+      const place: MyTripPlace =
+        g.userId !== caller.userId
+          ? 'signed_up_others'
+          : g.status === 'approved'
+            ? 'going'
+            : g.waitlistedAt && !g.offeredAt
+              ? 'waitlist'
+              : 'pending'
+      // Their own spot says more than the travelers they signed up.
+      if ((places.get(g.tripId) ?? 'signed_up_others') === 'signed_up_others')
+        places.set(g.tripId, place)
+    }
+    if (places.size === 0) return []
+    const ids = [...places.keys()]
+    const rows = await this.prisma.trip.findMany({
+      where: { id: { in: ids }, deletedAt: null },
+      orderBy: { startDate: 'asc' },
+    })
+    const owners = await runAsSystem(() =>
+      this.prisma.tripMember.findMany({
+        where: { tripId: { in: ids }, role: 'owner' },
+        orderBy: { createdAt: 'asc' },
+        select: { tripId: true, userId: true },
+      })
+    )
+    const listed = await withCounts(
+      rows.map((r) => ({ ...r, members: owners.filter((o) => o.tripId === r.id) })),
+      []
+    )
+    // A guest doesn't see the trip's sign-up counts: those are the organizer's.
+    return listed.map((t) => ({
+      ...t,
+      guestCount: 0,
+      goingCount: 0,
+      interestedCount: 0,
+      place: places.get(t.id)!,
+    }))
   }
 
   /**

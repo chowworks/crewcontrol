@@ -1,3 +1,4 @@
+import type { MyTripPlace } from '@cc/types'
 import { Search } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { SampleTripBadge } from '@/components/SampleTripBadge'
@@ -22,6 +23,30 @@ function Status({ t }: { t: ListedTrip }) {
     >
       {t.published ? 'Published' : 'Draft'}
     </span>
+  )
+}
+
+/** Your place on the trip, on Your trips: the host chip when you run it, royal when you're on it as a guest. */
+const PLACES: Record<MyTripPlace, { label: string; style: string }> = {
+  owner: { label: 'Owner', style: 'bg-marigold text-ink' },
+  organizer: { label: 'Organizer', style: 'bg-marigold text-ink' },
+  going: { label: 'Going', style: 'bg-royal text-white' },
+  pending: { label: 'Pending', style: 'border border-royal text-royal' },
+  waitlist: { label: 'Waitlist', style: 'border border-royal text-royal' },
+  signed_up_others: { label: 'Signed up others', style: 'border border-royal text-royal' },
+}
+
+/** A trip you joined as a guest, not one you run. */
+export const asGuest = (t: ListedTrip) =>
+  t.place !== undefined && t.place !== 'owner' && t.place !== 'organizer'
+
+function Place({ t }: { t: ListedTrip }) {
+  if (!t.place) return null
+  const p = PLACES[t.place]
+  // A trip you went on that's over.
+  const label = t.ended && t.place === 'going' ? 'Went' : p.label
+  return (
+    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${p.style}`}>{label}</span>
   )
 }
 
@@ -74,7 +99,9 @@ type SortKey = keyof typeof SORTS
 
 /** What the search box matches: the trip's name, place, link and who runs it. */
 const haystack = (t: ListedTrip) =>
-  [t.name, t.destination, t.slug, owner(t)].join(' ').toLowerCase()
+  [t.name, t.destination, t.slug, owner(t), t.place ? PLACES[t.place].label : '']
+    .join(' ')
+    .toLowerCase()
 
 /**
  * The trip list Your trips and Trip admin share: a search, a sort, then one row per trip with a photo thumbnail,
@@ -110,15 +137,20 @@ export function TripList({
           <div className="flex min-w-[220px] flex-1 flex-col gap-1">
             <span className="flex flex-wrap items-center gap-2">
               <span className="text-lg font-extrabold">{t.name}</span>
-              <Status t={t} />
+              <Place t={t} />
+              {/* Draft or Published is the organizer's business, not a guest's. */}
+              {!asGuest(t) && <Status t={t} />}
               {t.isSample && <SampleTripBadge />}
             </span>
             <span className="text-sm text-muted">
               {t.destination} · {dateRange(t.startDate, t.endDate)} · Run by {owner(t)}
             </span>
-            <div className="mt-1 max-w-[320px]">
-              <SignupMeter t={t} />
-            </div>
+            {/* Sign-up counts are the organizer's: a trip you joined doesn't show them. */}
+            {!asGuest(t) && (
+              <div className="mt-1 max-w-[320px]">
+                <SignupMeter t={t} />
+              </div>
+            )}
           </div>
           <div className="flex flex-wrap gap-2">{actions(t)}</div>
         </li>
@@ -162,8 +194,8 @@ export function TripList({
       </div>
       <p className="mb-2 text-sm text-muted" aria-live="polite">
         {shown.length === trips.length
-          ? `${trips.length} trips`
-          : `${shown.length} of ${trips.length} trips`}
+          ? `${trips.length} ${trips.length === 1 ? 'trip' : 'trips'}`
+          : `${shown.length} of ${trips.length} ${trips.length === 1 ? 'trip' : 'trips'}`}
       </p>
       {shown.length > 0 ? (
         <div className="flex flex-col gap-6">

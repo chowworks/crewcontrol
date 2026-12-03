@@ -5,12 +5,14 @@ import { AccountMenu } from '@/components/AccountMenu'
 import { Logo } from '@/components/Logo'
 import { ReferCard } from '@/components/ReferDialog'
 import { useToast } from '@/components/Toast'
-import { rowButton, TripList } from '@/components/TripList'
+import { asGuest, rowButton, TripList } from '@/components/TripList'
 import { api, type ListedTrip } from '@/lib/api'
 import { useLimitedPreview } from '@/lib/preview'
 
 export function TripsPage() {
   const [trips, setTrips] = useState<ListedTrip[] | null>(null)
+  // What needs you on the trips you joined: the account menu's "Pay for…" counts, by the join page they open.
+  const [guestCounts, setGuestCounts] = useState<Map<string, number>>(new Map())
   const [error, setError] = useState<string | null>(null)
 
   const toast = useToast()
@@ -27,6 +29,14 @@ export function TripsPage() {
           )
         )
     load()
+    api
+      .myActions()
+      .then((a) =>
+        setGuestCounts(
+          new Map(a.items.filter((i) => i.as === 'guest').map((i) => [i.href, i.count]))
+        )
+      )
+      .catch(() => {})
     // A trip deleted and then put back with the toast's Undo.
     window.addEventListener('cc:trips-changed', load)
     return () => window.removeEventListener('cc:trips-changed', load)
@@ -85,7 +95,13 @@ export function TripsPage() {
           <TripList
             trips={trips}
             actions={(t) =>
-              t.eraseOn ? (
+              asGuest(t) ? (
+                // A trip you joined: your join page, with what's due on it.
+                <Link to={`/t/${t.slug}/join`} className={`${rowButton(true)} gap-2`}>
+                  Your trip
+                  <Count n={guestCounts.get(`/t/${t.slug}/join`)} />
+                </Link>
+              ) : t.eraseOn ? (
                 // Deleted: hidden from everyone until it's erased; its owner can put it back.
                 <button type="button" onClick={() => restore(t)} className={rowButton(true)}>
                   Restore
@@ -95,12 +111,7 @@ export function TripsPage() {
                   <Link to={`/organize/${t.id}/control`} className={`${rowButton(true)} gap-2`}>
                     Control panel
                     {/* What needs you on this trip, as its Actions counts it. */}
-                    {Boolean(t.actionCount) && (
-                      <span className="grid h-6 min-w-6 place-items-center rounded-full bg-[#B42318] px-1.5 text-sm font-bold text-white">
-                        {t.actionCount}
-                        <span className="sr-only"> to do</span>
-                      </span>
-                    )}
+                    <Count n={t.actionCount} />
                   </Link>
                   <Link to={`/organize/${t.id}`} className={rowButton()}>
                     Edit
@@ -130,5 +141,16 @@ export function TripsPage() {
         {preview && trips?.some((t) => !t.eraseOn) && <ReferCard />}
       </main>
     </div>
+  )
+}
+
+/** The red count on a row's main button: what needs you on that trip. */
+function Count({ n }: { n: number | undefined }) {
+  if (!n) return null
+  return (
+    <span className="grid h-6 min-w-6 place-items-center rounded-full bg-[#B42318] px-1.5 text-sm font-bold text-white">
+      {n}
+      <span className="sr-only"> to do</span>
+    </span>
   )
 }
