@@ -40,6 +40,18 @@ const PLACES: Record<MyTripPlace, { label: string; style: string }> = {
 export const asGuest = (t: ListedTrip) =>
   t.place !== undefined && t.place !== 'owner' && t.place !== 'organizer'
 
+/** The filters above Your trips (multi-select): each groups the places it covers. */
+const FILTERS = [
+  { key: 'run', label: 'I run', places: ['owner', 'organizer'] },
+  { key: 'going', label: 'Going', places: ['going'] },
+  { key: 'waiting', label: 'Waiting', places: ['pending', 'waitlist'] },
+  { key: 'others', label: 'Signed up others', places: ['signed_up_others'] },
+] as const satisfies readonly { key: string; label: string; places: readonly MyTripPlace[] }[]
+type FilterKey = (typeof FILTERS)[number]['key']
+const inFilter = (t: ListedTrip, key: FilterKey) =>
+  t.place !== undefined &&
+  (FILTERS.find((f) => f.key === key)!.places as readonly MyTripPlace[]).includes(t.place)
+
 function Place({ t }: { t: ListedTrip }) {
   if (!t.place) return null
   const p = PLACES[t.place]
@@ -116,15 +128,21 @@ export function TripList({
 }) {
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<SortKey>('soonest')
+  const [picked, setPicked] = useState<FilterKey[]>([])
+  // Only the filters some trip falls under, and the row only when there are two kinds to choose between.
+  const filters = FILTERS.filter((f) => trips.some((t) => inFilter(t, f.key)))
+  const toggle = (key: FilterKey) =>
+    setPicked((p) => (p.includes(key) ? p.filter((k) => k !== key) : [...p, key]))
   const shown = useMemo(() => {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean)
     // Deleted trips (waiting to be erased) last, whatever the order.
     return trips
       .filter((t) => words.every((w) => haystack(t).includes(w)))
+      .filter((t) => picked.length === 0 || picked.some((k) => inFilter(t, k)))
       .sort(
         (a, b) => Number(Boolean(a.eraseOn)) - Number(Boolean(b.eraseOn)) || SORTS[sort].by(a, b)
       )
-  }, [trips, query, sort])
+  }, [trips, query, sort, picked])
 
   // Trips whose last day has passed go under Past trips (issue #88), in the same order.
   const current = shown.filter((t) => !t.ended)
@@ -173,7 +191,7 @@ export function TripList({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by trip, place, link or who runs it"
+            placeholder="Search by trip, place, link, or the organizers"
             className={`${field} w-full pl-11`}
           />
         </label>
@@ -192,6 +210,34 @@ export function TripList({
           </select>
         </label>
       </div>
+      {filters.length > 1 && (
+        <div role="group" aria-label="Show trips" className="-mt-2 mb-1 flex flex-wrap gap-x-2">
+          {filters.map((f) => {
+            const on = picked.includes(f.key)
+            return (
+              // A small chip, the size of the trip chips, inside a 44 px tap area.
+              <button
+                key={f.key}
+                type="button"
+                aria-pressed={on}
+                onClick={() => toggle(f.key)}
+                className="group inline-flex min-h-[44px] items-center"
+              >
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full border border-royal px-2.5 py-0.5 text-xs font-semibold ${
+                    on ? 'bg-royal text-white' : 'bg-white text-royal group-hover:bg-royal-pale'
+                  }`}
+                >
+                  {f.label}
+                  <span className={on ? 'text-white/80' : 'text-muted'}>
+                    {trips.filter((t) => inFilter(t, f.key)).length}
+                  </span>
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      )}
       <p className="mb-2 text-sm text-muted" aria-live="polite">
         {shown.length === trips.length
           ? `${trips.length} ${trips.length === 1 ? 'trip' : 'trips'}`
@@ -208,7 +254,9 @@ export function TripList({
           )}
         </div>
       ) : (
-        <p className="rounded-xl bg-royal-pale px-4 py-3 text-ink">No trip matches “{query}”.</p>
+        <p className="rounded-xl bg-royal-pale px-4 py-3 text-ink">
+          {query ? `No trip matches “${query}”.` : 'No trip matches those filters.'}
+        </p>
       )}
     </>
   )
