@@ -191,7 +191,7 @@ export function TripList({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by trip, place, link or who runs it"
+            placeholder="Search by trip, place, link, or the organizers"
             className={`${field} w-full pl-11`}
           />
         </label>
