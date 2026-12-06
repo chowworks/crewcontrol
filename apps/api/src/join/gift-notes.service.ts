@@ -8,7 +8,7 @@ import type { Caller } from '../auth/caller'
 import { runAsPublic } from '../core/tenant-context'
 import { PrismaService } from '../prisma/prisma.service'
 import { shortName, toGiftNote } from '../trips/trip-mapper'
-import type { GiftNotes, GiftOccasion } from '../trips/trip-types'
+import type { GiftNotes, GiftOccasion, MyGift } from '../trips/trip-types'
 
 /** A gift that takes notes, as trip_gift_notes_gifts hands it to a member or an accepted guest. */
 interface NotesGiftRow {
@@ -17,6 +17,16 @@ interface NotesGiftRow {
   giverName: string
   occasion: string
   guestId: string | null
+}
+
+/** The gift a guest claimed, as my_gift hands it to them. */
+interface MyGiftRow {
+  id: string
+  name: string
+  giverName: string
+  occasion: string
+  note: string
+  notesOn: boolean
 }
 
 /**
@@ -85,6 +95,32 @@ export class GiftNotesService {
       },
     })
     return this.list(slug, caller)
+  }
+
+  /**
+   * The gift the caller claimed on this trip, for their gift video (issue #147), or null. Only their own gift
+   * (my_gift); the crew's notes come only when the gift takes notes.
+   */
+  async mine(slug: string): Promise<{ gift: MyGift | null }> {
+    const tripId = await this.tripId(slug)
+    const [row] = await this.prisma.$queryRaw<MyGiftRow[]>`SELECT * FROM "my_gift"(${tripId})`
+    if (!row) return { gift: null }
+    const notes = row.notesOn
+      ? await this.prisma.giftNote.findMany({
+          where: { tripId, inviteId: row.id },
+          orderBy: { createdAt: 'asc' },
+          select: { authorName: true, body: true },
+        })
+      : []
+    return {
+      gift: {
+        name: row.name.trim().split(/\s+/)[0] ?? row.name,
+        giverName: row.giverName,
+        occasion: row.occasion as GiftOccasion,
+        note: row.note,
+        notes,
+      },
+    }
   }
 
   /**

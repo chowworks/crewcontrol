@@ -1,5 +1,5 @@
 import { useUser } from '@clerk/clerk-react'
-import type { GiftOccasion, JoinView, PublicGift, PublicTrip } from '@cc/types'
+import type { GiftOccasion, JoinView, MyGift, PublicGift, PublicTrip } from '@cc/types'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { GuestFloorPlan, YoureIn } from '@/components/SharedFloorPlan'
@@ -18,6 +18,8 @@ import { hasJoined, MyTripPanel } from './JoinPage'
 import { NotFoundPage } from './NotFoundPage'
 import { OrganizerRoom } from './OrganizerRoom'
 import { GiftNotesSection, useGiftNotes } from './GiftNotes'
+import { GiftVideoButton } from '@/components/GiftVideo'
+import { Gift } from 'lucide-react'
 
 export function GuestTripPage() {
   const { slug = '' } = useParams()
@@ -77,6 +79,20 @@ export function GuestTripPage() {
   const requests = useMyRequests(slug, !!view && hasJoined(view) && !view.claimable)
   // Notes for the trip's gifted guests (owner's decisions, 2026-12-06): for accepted guests and the trip's organizers.
   const [giftNotes, setGiftNotes] = useGiftNotes(slug, !!isSignedIn && !!view)
+  // The gift they claimed here, for their gift video (issue #147); read again when their place changes (a claim).
+  const [myGift, setMyGift] = useState<MyGift | null>(null)
+  useEffect(() => {
+    setMyGift(null)
+    if (!view || !hasJoined(view)) return
+    let live = true
+    api.getMyGift(slug).then(
+      (r) => live && setMyGift(r.gift),
+      () => {}
+    )
+    return () => {
+      live = false
+    }
+  }, [slug, view])
 
   if (error === 'not-found')
     return (
@@ -151,6 +167,7 @@ export function GuestTripPage() {
                   )}
                   {/* Until they claim it, no payment steps: the spot is a gift (owner's decision, 2026-11-28). */}
                   {!unclaimed && <MyTripPanel view={view} onChange={setView} />}
+                  {!unclaimed && myGift && <MyGiftVideo gift={myGift} trip={trip} />}
                   {/* The person a gift is for reads their notes right after their place (owner's decision, 2026-12-06). */}
                   {giftNotes
                     .filter((g) => g.forYou)
@@ -188,6 +205,26 @@ export function GuestTripPage() {
       questions={<QuestionsSection trip={trip} />}
       interest={<InterestTile trip={trip} />}
     />
+  )
+}
+
+/** Their gift as a video to keep (issue #147), on their trip page once the gift link is used up. */
+function MyGiftVideo({ gift, trip }: { gift: MyGift; trip: PublicTrip }) {
+  return (
+    <section className="flex flex-col gap-3 rounded-2xl bg-white p-5 shadow-card sm:p-6">
+      <h2 className="flex items-center gap-3 text-xl font-extrabold">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-royal-pale text-royal">
+          <Gift className="h-5 w-5" aria-hidden="true" />
+        </span>
+        Your gift from {gift.giverName}
+      </h2>
+      <p className="text-body">
+        Relive the unwrap: a short video of your gift
+        {gift.note || gift.notes.length > 0 ? ', with the notes it came with,' : ''} to keep or
+        share.
+      </p>
+      <GiftVideoButton input={{ ...gift, trip }} className="self-start" />
+    </section>
   )
 }
 

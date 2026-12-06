@@ -24,6 +24,7 @@ import {
   type ExpenseInput,
   type GiftInput,
   type GiftNotes,
+  type MyGift,
   type GuestEvent,
   type PublicGift,
   type GuestUpdate,
@@ -256,6 +257,7 @@ export const api = {
   claimGift: (slug: string, gift: string) =>
     request<JoinView>(`/join/${slug}/gift`, json('POST', { gift })),
   // Notes for a trip's gifted guests (owner's decisions, 2026-12-06).
+  getMyGift: (slug: string) => request<{ gift: MyGift | null }>(`/join/${slug}/my-gift`),
   getGiftNotes: (slug: string) => request<GiftNotes[]>(`/join/${slug}/gift-notes`),
   addGiftNote: (slug: string, giftId: string, body: string) =>
     request<GiftNotes[]>(`/join/${slug}/gift-notes/${giftId}`, json('POST', { body })),

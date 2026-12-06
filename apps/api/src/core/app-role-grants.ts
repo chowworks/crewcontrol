@@ -43,6 +43,7 @@ export const APP_ROLE_FUNCTIONS: readonly string[] = [
   'trip_gift_notes_gifts(text)',
   'gift_takes_note(text,text,text)',
   'gift_notes_by_token(text)',
+  'my_gift(text)',
   // The Admin toolbox's going and interested counts (admin only, counts only).
   'admin_trip_counts()',
   // A line in the access log each time the admin opens a trip from the Admin toolbox.
