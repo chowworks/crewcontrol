@@ -12,6 +12,7 @@ export const TENANT_TABLES: ReadonlySet<string> = new Set([
   'TripMember',
   'TripInvite',
   'GuestInvite',
+  'GiftNote',
   'Guest',
   'Room',
   'AccessLog',

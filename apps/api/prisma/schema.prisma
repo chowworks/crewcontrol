@@ -82,6 +82,7 @@ model Trip {
   members             TripMember[]
   invites             TripInvite[]
   gifts               GuestInvite[]
+  giftNotes           GiftNote[]
   rooms               Room[]
   log                 TripLog[]
   agreements          AgreementSignature[]
@@ -179,6 +180,7 @@ model Guest {
   changeRequests        TripChangeRequest[]
   requestAnswers        GuestRequestAnswer[]
   giftsClaimed          GuestInvite[]
+  giftNotes             GiftNote[]
 
   @@unique([tripId, userId])
   @@unique([id, tripId])
@@ -250,20 +252,20 @@ model GuestEvent {
 // Money the organizer pays out for the trip, a vendor's bill (migration 20261028040000_expenses). Recorded only, never
 // moved. Paid once paidOn is set; until then still owed, by dueOn when there is one. Its trip's members only.
 model Expense {
-  id              String   @id @default(dbgenerated("(gen_random_uuid())::text"))
-  tripId          String
-  payee           String
-  description     String   @default("")
-  amountCents     Int
-  paidOn          String? // 'YYYY-MM-DD'
-  dueOn           String? // 'YYYY-MM-DD'
+  id               String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  tripId           String
+  payee            String
+  description      String   @default("")
+  amountCents      Int
+  paidOn           String? // 'YYYY-MM-DD'
+  dueOn            String? // 'YYYY-MM-DD'
   // The due date the organizers were last reminded about, a week before and on the day (issue #116, migration
   // 20261128010000_vendor_reminders): a changed due date asks again. Written by trusted work only.
   remindedEarlyFor String?
   remindedDueFor   String?
-  createdAt       DateTime @default(now())
-  createdByUserId String
-  trip            Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  createdAt        DateTime @default(now())
+  createdByUserId  String
+  trip             Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
 
   @@index([tripId])
 }
@@ -467,26 +469,49 @@ model TripInvite {
 // until it's claimed or cancelled. Claiming it (claim_gift) accepts the guest and covers their price with a 'gift' on
 // their balance. Members give and cancel them; the link's secret opens one through gift_by_token.
 model GuestInvite {
-  id                String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  id                String     @id @default(dbgenerated("(gen_random_uuid())::text"))
   tripId            String
-  token             String    @unique
+  token             String     @unique
   name              String
-  note              String    @default("")
-  occasion          String    @default("just_because") // 'birthday' | 'celebration' | 'just_because'
-  surprise          Boolean   @default(true)
-  gift              Boolean   @default(true)
+  note              String     @default("")
+  occasion          String     @default("just_because") // 'birthday' | 'celebration' | 'just_because'
+  surprise          Boolean    @default(true)
+  gift              Boolean    @default(true)
   email             String? // lowercased
   giverName         String
   createdByUserId   String
-  createdAt         DateTime  @default(now())
+  createdAt         DateTime   @default(now())
   guestId           String?
   claimedAt         DateTime?
   cancelledAt       DateTime?
   cancelledByUserId String?
-  trip              Trip      @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  guest             Guest?    @relation(fields: [guestId], references: [id], onDelete: SetNull)
+  // Guests on the trip can leave notes for whoever it's for (migration 20261206010000_gift_notes).
+  notesOn           Boolean    @default(true)
+  trip              Trip       @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  guest             Guest?     @relation(fields: [guestId], references: [id], onDelete: SetNull)
+  notes             GiftNote[]
+
+  @@unique([id, tripId])
+  @@index([tripId])
+}
+
+// A note an accepted guest left for the person a gift is for (owner's decisions, 2026-12-06). Read by the trip's
+// members and accepted guests, and on the gift link; removed by its author or an owner, never changed.
+model GiftNote {
+  id           String      @id @default(dbgenerated("(gen_random_uuid())::text"))
+  tripId       String
+  inviteId     String
+  guestId      String
+  authorUserId String
+  authorName   String
+  body         String
+  createdAt    DateTime    @default(now())
+  trip         Trip        @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  invite       GuestInvite @relation(fields: [inviteId, tripId], references: [id, tripId], onDelete: Cascade)
+  guest        Guest       @relation(fields: [guestId, tripId], references: [id, tripId], onDelete: Cascade)
 
   @@index([tripId])
+  @@index([inviteId])
 }
 
 model AccessLog {

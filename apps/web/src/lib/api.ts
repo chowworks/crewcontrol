@@ -23,6 +23,7 @@ import {
   type Expense,
   type ExpenseInput,
   type GiftInput,
+  type GiftNotes,
   type GuestEvent,
   type PublicGift,
   type GuestUpdate,
@@ -254,6 +255,12 @@ export const api = {
   // A gift link opened by someone already on the trip (issue #124): their place takes the gift.
   claimGift: (slug: string, gift: string) =>
     request<JoinView>(`/join/${slug}/gift`, json('POST', { gift })),
+  // Notes for a trip's gifted guests (owner's decisions, 2026-12-06).
+  getGiftNotes: (slug: string) => request<GiftNotes[]>(`/join/${slug}/gift-notes`),
+  addGiftNote: (slug: string, giftId: string, body: string) =>
+    request<GiftNotes[]>(`/join/${slug}/gift-notes/${giftId}`, json('POST', { body })),
+  removeGiftNote: (slug: string, noteId: string) =>
+    request<GiftNotes[]>(`/join/${slug}/gift-notes/notes/${noteId}`, { method: 'DELETE' }),
   reportPayment: (slug: string, report: PaymentReport) =>
     request<JoinView>(`/join/${slug}/payments`, json('POST', report)),
   decidePayment: (id: string, paymentId: string, decision: PaymentDecision) =>

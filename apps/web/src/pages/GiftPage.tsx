@@ -5,10 +5,14 @@ import type { PublicGift } from '@cc/types'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Balloons, Confetti, GiftBox } from '@/components/GiftArt'
+import { Heart } from 'lucide-react'
 import { Logo } from '@/components/Logo'
 import { api, ApiError } from '@/lib/api'
 import { dateRange } from '@/lib/format'
 import { forgetGift, rememberGift } from '@/lib/gift-memory'
+import { NoteList } from './GiftNotes'
+import { GiftNotesRevealVariant, notesLook } from '@/components/GiftNotesReveal.variants'
+import { ReviewSwitch } from '@/ReviewSwitch'
 
 const filled =
   'inline-flex min-h-[48px] items-center justify-center rounded-lg bg-royal px-5 font-semibold text-white hover:bg-royal-dark'
@@ -141,8 +145,32 @@ export function GiftPage() {
               See the trip page
             </Link>
           </div>
+          {/* What the crew wrote them (owner's decision, 2026-12-06): here, before they even sign in. */}
+          {gift.notes.length > 0 && !notesLook() && (
+            <section className="mt-6 flex flex-col gap-3 border-t border-rule pt-5">
+              <h2 className="flex items-center gap-3 text-xl font-extrabold">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-royal-pale text-royal">
+                  <Heart className="h-5 w-5" aria-hidden="true" />
+                </span>
+                Notes from your crew
+              </h2>
+              <NoteList notes={gift.notes} />
+            </section>
+          )}
         </div>
       </main>
+      {/* REVIEW ONLY: the notes' three looks (?notes=a|b|c). */}
+      <GiftNotesRevealVariant notes={gift.notes} name={gift.name} />
+      {notesLook() && (
+        <ReviewSwitch
+          param="notes"
+          options={[
+            { value: 'a', label: 'A Sticky notes' },
+            { value: 'b', label: 'B Cards' },
+            { value: 'c', label: 'C Chat' },
+          ]}
+        />
+      )}
     </div>
   )
 }

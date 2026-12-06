@@ -52,6 +52,14 @@ export async function publicGift(
   const trip = slug && (await runAsPublic(() => trips.getPublic(slug.slug)).catch(() => null))
   if (!trip) return null
   const closed = !!gift.cancelledAt || trip.signupsClosed || trip.saveTheDate || trip.sampleJoinOff
+  // The notes the crew left (owner's decision, 2026-12-06): the person it's for reads them here, before signing in.
+  const notes =
+    gift.claimedAt || closed
+      ? []
+      : await runAsPublic(
+          () => prisma.$queryRaw<{ authorName: string; body: string; createdAt: Date }[]>`
+            SELECT * FROM "gift_notes_by_token"(${token})`
+        )
   return {
     status: gift.claimedAt ? 'claimed' : closed ? 'closed' : 'open',
     name: gift.name,
@@ -60,6 +68,11 @@ export async function publicGift(
     occasion: gift.occasion as GiftOccasion,
     surprise: gift.surprise,
     emailLocked: gift.email !== null,
+    notes: notes.map((n) => ({
+      authorName: n.authorName,
+      body: n.body,
+      createdAt: n.createdAt.toISOString(),
+    })),
     trip: {
       slug: trip.slug,
       name: trip.name,

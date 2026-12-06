@@ -17,6 +17,7 @@ import { QuestionsSection } from './GuestQuestions'
 import { hasJoined, MyTripPanel } from './JoinPage'
 import { NotFoundPage } from './NotFoundPage'
 import { OrganizerRoom } from './OrganizerRoom'
+import { GiftNotesSection, useGiftNotes } from './GiftNotes'
 
 export function GuestTripPage() {
   const { slug = '' } = useParams()
@@ -74,6 +75,8 @@ export function GuestTripPage() {
   }, [slug, isSignedIn, userId, token])
   // The organizer's requests (issue #18), for a guest on the trip: open ones lead their place.
   const requests = useMyRequests(slug, !!view && hasJoined(view) && !view.claimable)
+  // Notes for the trip's gifted guests (owner's decisions, 2026-12-06): for accepted guests and the trip's organizers.
+  const [giftNotes, setGiftNotes] = useGiftNotes(slug, !!isSignedIn && !!view)
 
   if (error === 'not-found')
     return (
@@ -148,6 +151,17 @@ export function GuestTripPage() {
                   )}
                   {/* Until they claim it, no payment steps: the spot is a gift (owner's decision, 2026-11-28). */}
                   {!unclaimed && <MyTripPanel view={view} onChange={setView} />}
+                  {/* The person a gift is for reads their notes right after their place (owner's decision, 2026-12-06). */}
+                  {giftNotes
+                    .filter((g) => g.forYou)
+                    .map((g) => (
+                      <GiftNotesSection
+                        key={g.giftId}
+                        slug={slug}
+                        gift={g}
+                        onChange={setGiftNotes}
+                      />
+                    ))}
                   {/* Accepted guests ask the organizers for a change here (issue #82). */}
                   <ChangeRequestsSection slug={slug} organizer={trip.organizerName} />
                   {requests.closed}
@@ -166,6 +180,11 @@ export function GuestTripPage() {
           </GiftTile>
         ) : undefined
       }
+      notes={giftNotes
+        .filter((g) => !g.forYou)
+        .map((g) => (
+          <GiftNotesSection key={g.giftId} slug={slug} gift={g} onChange={setGiftNotes} />
+        ))}
       questions={<QuestionsSection trip={trip} />}
       interest={<InterestTile trip={trip} />}
     />

@@ -162,6 +162,8 @@ describe('organizer alert items', () => {
       createdAt: new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000).toISOString(),
       claimedAt,
       guestId: null,
+      notesOn: true,
+      notes: [],
     })
     const t = trip([], { gifts: [gift('a', 8), gift('b', 2), gift('c', 9, at)] })
     expect(alertItems(t)).toEqual([{ key: 'gift-a', kind: 'gift' }])

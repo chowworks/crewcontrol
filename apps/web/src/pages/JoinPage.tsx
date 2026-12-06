@@ -915,6 +915,7 @@ function MyPlace({
   const [reading, setReading] = useState(false)
   const [reporting, setReporting] = useState(false)
   const [adding, setAdding] = useState(false)
+  const [history, setHistory] = useState(false)
   const toast = useToast()
   const o = trip.organizerName
   const full = trip.maxGuests !== null && trip.spotsTaken >= trip.maxGuests
@@ -942,6 +943,13 @@ function MyPlace({
     gift !== undefined &&
     me.terms !== null &&
     totalDueCents(me.terms) <= 0
+  // Payment history, behind a button (owner's ask, 2026-12-06), whenever there's a line to list, paid in full too: an
+  // organizer going lists what they put in. Never for a guest whose spot is a gift (owner's rule: no payment details).
+  const hasHistory =
+    gift === undefined &&
+    (me.payments.some(shown.payment) ||
+      me.adjustments.some(shown.adjustment) ||
+      me.ownPartCents > 0)
 
   const [title, line] =
     me.status === 'declined'
@@ -1024,6 +1032,22 @@ function MyPlace({
               ` · ${money(-me.terms.balanceCents)} more than your share`}
           </span>
         </div>
+      )}
+      {hasHistory && me.status !== 'declined' && (
+        <button type="button" onClick={() => setHistory(true)} className={`${outlined} self-start`}>
+          Payment history
+        </button>
+      )}
+      {history && (
+        <Dialog title="Your payment history" onClose={() => setHistory(false)}>
+          <MyPayments
+            payments={me.payments}
+            adjustments={me.adjustments}
+            organizer={o}
+            putInCents={me.ownPartCents}
+            title="Newest first"
+          />
+        </Dialog>
       )}
 
       {canPay && !allGift && (me.paymentMethods.length > 0 || me.paymentInstructions) && (
@@ -1119,10 +1143,6 @@ function MyPlace({
             </p>
           )}
         </div>
-      )}
-      {/* A gifted spot with nothing they paid themselves shows no amounts (owner's decision, 2026-11-28). */}
-      {(me.payments.length > 0 || me.adjustments.some((a) => !allGift || a.kind !== 'gift')) && (
-        <MyPayments payments={me.payments} adjustments={me.adjustments} organizer={o} />
       )}
 
       {me.agreement && (
@@ -1272,17 +1292,20 @@ export function MyPayments({
   adjustments,
   organizer,
   title = 'Transaction history',
+  putInCents = 0,
 }: {
   payments: MyGuest['payments']
   adjustments: MyGuest['adjustments']
   organizer: string
   title?: string
+  /** What an organizer going on their own trip put in, listed last: it has no date (owner's ask, 2026-12-06). */
+  putInCents?: number
 }) {
   const lines = [
     ...payments.filter(shown.payment).map((p) => ({ at: p.reportedAt, p, a: null })),
     ...adjustments.filter(shown.adjustment).map((a) => ({ at: a.createdAt, p: null, a })),
   ].sort((x, y) => y.at.localeCompare(x.at))
-  if (lines.length === 0) return null
+  if (lines.length === 0 && putInCents <= 0) return null
   return (
     <div className="border-t border-rule pt-4">
       <h3 className="text-sm font-semibold text-muted">{title}</h3>
@@ -1332,6 +1355,15 @@ export function MyPayments({
               )}
             </li>
           )
+        )}
+        {putInCents > 0 && (
+          <li className="flex flex-wrap justify-between gap-x-3 border-t border-rule py-2 first:border-t-0">
+            <span>
+              <span className="font-semibold">−{money(putInCents)}</span>{' '}
+              <span className="text-body">· You put in</span>
+            </span>
+            <span className="text-muted">Set in the trip editor</span>
+          </li>
         )}
       </ul>
     </div>

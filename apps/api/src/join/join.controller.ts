@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Delete,
   Get,
   Headers,
   Ip,
@@ -18,13 +19,17 @@ import { parseClaim, parseJoin, parsePaymentReport } from '../trips/trip-input'
 import { PrismaService } from '../prisma/prisma.service'
 import { TripsService } from '../trips/trips.service'
 import { publicGift } from './gift-link'
+import { GiftNotesService, parseGiftNote } from './gift-notes.service'
 import { JoinService } from './join.service'
 
 // The join page's endpoints: a signed-in guest's own place on a trip (/t/<slug>/join on the web app).
 @Controller('join')
 @UseGuards(SignedInGuard)
 export class JoinController {
-  constructor(private readonly join: JoinService) {}
+  constructor(
+    private readonly join: JoinService,
+    private readonly notes: GiftNotesService
+  ) {}
 
   // Per person and trip, so one account can't hammer a trip's sign-ups.
   private readonly limit = new RateLimiter(
@@ -78,6 +83,33 @@ export class JoinController {
       throw new BadRequestException('Which gift?')
     this.limit.hit(`${slug}|${caller.userId}`)
     return this.join.claimGift(slug, token, caller)
+  }
+
+  // Notes for a gifted guest (owner's decisions, 2026-12-06): the trip's gifts that take them, for an accepted guest.
+  @Get(':slug/gift-notes')
+  giftNotes(@Param('slug') slug: string, @CurrentCaller() caller: Caller) {
+    return this.notes.list(slug, caller)
+  }
+
+  @Post(':slug/gift-notes/:giftId')
+  addGiftNote(
+    @Param('slug') slug: string,
+    @Param('giftId') giftId: string,
+    @Body() body: unknown,
+    @CurrentCaller() caller: Caller
+  ) {
+    const text = parseGiftNote(body)
+    this.limit.hit(`${slug}|${caller.userId}`)
+    return this.notes.add(slug, giftId, text, caller)
+  }
+
+  @Delete(':slug/gift-notes/notes/:noteId')
+  removeGiftNote(
+    @Param('slug') slug: string,
+    @Param('noteId') noteId: string,
+    @CurrentCaller() caller: Caller
+  ) {
+    return this.notes.remove(slug, noteId, caller)
   }
 
   @Post(':slug/payments')

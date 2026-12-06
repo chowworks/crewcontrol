@@ -35,11 +35,12 @@ export function TripView({
   youreIn,
   myRoom,
   gift,
+  notes,
 }: {
   trip: PublicTrip
   preview?: boolean
   mine?: { place: ReactNode; announcements: ReactNode }
-  /** The trip's Questions (issue #13), last on the page, after Key dates (owner's decision, 2026-10-30). */
+  /** The trip's Questions (issue #13), last on the page (owner's decision, 2026-10-30). */
   questions?: ReactNode
   /** A save the date's "I'm interested" tile for the signed-in person (issue #47); the preview shows it inert. */
   interest?: ReactNode
@@ -62,6 +63,8 @@ export function TripView({
    * "Want in?", and no payment words show.
    */
   gift?: ReactNode
+  /** Notes for the trip's gifted guests (owner's decisions, 2026-12-06), after Key dates, for the guests writing them. */
+  notes?: ReactNode
 }) {
   const cover = trip.photos[0]
   // Once sign-ups close, nobody is still joining (issue #88).
@@ -210,31 +213,7 @@ export function TripView({
             </section>
           )}
 
-          {sections.map((s, i) => (
-            <TripSectionView key={i} section={s} />
-          ))}
-
-          {((trip.options.roomChoice && trip.rooms.length > 0) || floorPlan) && (
-            <section className="flex flex-col gap-3.5">
-              <h2 className={h2}>Rooms</h2>
-              {youreIn}
-              {trip.options.roomChoice && trip.rooms.length > 0 && myRoom}
-              {trip.options.roomChoice && trip.rooms.length > 0 && (
-                <>
-                  <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3">
-                    {trip.rooms.map((r) => (
-                      <RoomCard key={r.id} room={r} price={apart ? r.priceCents : undefined} />
-                    ))}
-                  </div>
-                  {!myRoom && !youreIn && (
-                    <p className="text-sm text-muted">You pick your room when you join.</p>
-                  )}
-                </>
-              )}
-              {floorPlan}
-            </section>
-          )}
-
+          {/* Who's going, then Key dates, right after the highlights, for everyone (owner's decision, 2026-12-06). */}
           {trip.guestNames && trip.guestNames.length > 0 && (
             <section className="flex flex-col gap-3.5">
               <h2 className={h2}>Who&apos;s going</h2>
@@ -275,6 +254,33 @@ export function TripView({
               </ol>
             </section>
           )}
+          {notes}
+
+          {sections.map((s, i) => (
+            <TripSectionView key={i} section={s} />
+          ))}
+
+          {((trip.options.roomChoice && trip.rooms.length > 0) || floorPlan) && (
+            <section className="flex flex-col gap-3.5">
+              <h2 className={h2}>Rooms</h2>
+              {youreIn}
+              {trip.options.roomChoice && trip.rooms.length > 0 && myRoom}
+              {trip.options.roomChoice && trip.rooms.length > 0 && (
+                <>
+                  <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3">
+                    {trip.rooms.map((r) => (
+                      <RoomCard key={r.id} room={r} price={apart ? r.priceCents : undefined} />
+                    ))}
+                  </div>
+                  {!myRoom && !youreIn && (
+                    <p className="text-sm text-muted">You pick your room when you join.</p>
+                  )}
+                </>
+              )}
+              {floorPlan}
+            </section>
+          )}
+
           {questions}
         </main>
       </div>

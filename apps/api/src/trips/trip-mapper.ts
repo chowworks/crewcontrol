@@ -6,6 +6,7 @@ import type {
   PayerAddress as PayerAddressRow,
   Guest as GuestRow,
   GuestInvite as GiftRow,
+  GiftNote as GiftNoteRow,
   Payment as PaymentRow,
   Room as RoomRow,
   Trip as TripRow,
@@ -36,6 +37,7 @@ import {
   type PublicTrip,
   type RefundPolicy,
   type SignedAgreement,
+  type GiftNote,
   type TripGift,
   type TripHighlight,
   type TripKeyDate,
@@ -77,11 +79,23 @@ type TripWithGuests = TripRow & {
   /** The vendor expenses still owed that have a due date, when the query asked for them (issue #116). */
   expenses?: ExpenseRow[]
   /** The gifts not cancelled, newest first, when the query asked for them (issue #124). */
-  gifts?: GiftRow[]
+  gifts?: (GiftRow & { notes?: GiftNoteRow[] })[]
 }
 
 /** A gift link as the trip's organizers see it (issue #124). */
-export const toTripGift = (row: GiftRow): TripGift => ({
+/** A note left for a gifted guest, as `caller` sees it. */
+export const toGiftNote = (row: GiftNoteRow, callerUserId?: string): GiftNote => ({
+  id: row.id,
+  authorName: row.authorName,
+  body: row.body,
+  createdAt: row.createdAt.toISOString(),
+  mine: !!callerUserId && row.authorUserId === callerUserId,
+})
+
+export const toTripGift = (
+  row: GiftRow & { notes?: GiftNoteRow[] },
+  callerUserId?: string
+): TripGift => ({
   id: row.id,
   token: row.token,
   name: row.name,
@@ -93,6 +107,8 @@ export const toTripGift = (row: GiftRow): TripGift => ({
   createdAt: row.createdAt.toISOString(),
   claimedAt: row.claimedAt?.toISOString() ?? null,
   guestId: row.guestId,
+  notesOn: row.notesOn,
+  notes: (row.notes ?? []).map((n) => toGiftNote(n, callerUserId)),
 })
 
 /** A trip's receipts address and the forwarded receipts waiting for an organizer. */
@@ -476,7 +492,7 @@ export function toOrganizerTrip(
     changeRequestsOpen: (row.changeRequests ?? []).map((r) => r.id),
     expensesDue: (row.expenses ?? []).map(toExpense),
     myGuestId: (callerUserId && row.guests.find((g) => g.userId === callerUserId)?.id) || null,
-    gifts: (row.gifts ?? []).filter((g) => !g.cancelledAt).map(toTripGift),
+    gifts: (row.gifts ?? []).filter((g) => !g.cancelledAt).map((g) => toTripGift(g, callerUserId)),
   }
 }
 

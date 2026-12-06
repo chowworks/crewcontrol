@@ -178,6 +178,7 @@ export class JoinService {
         // Where to forward a receipt instead of reporting by hand, under the same rule as how to pay.
         receiptsEmail: pay && receiptsConfig() ? receiptsEmail(row.trip.receiptsAddress) : null,
         organizerTripId: row.organizerGoingAt ? row.tripId : null,
+        ownPartCents: row.organizerGoingAt ? ownPartOf(optionsOf(row.trip)) : 0,
       }
     }
     const tripId = await this.tripId(slug)

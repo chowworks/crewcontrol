@@ -38,6 +38,11 @@ export const APP_ROLE_FUNCTIONS: readonly string[] = [
   // A gift link opened by its secret (issue #124), and the guest who signed through it claiming it.
   'gift_by_token(text)',
   'claim_gift(text,text)',
+  // Notes for a gifted guest: the gifts that take them (members and accepted guests only), whether one may take a
+  // note (policies), and the notes on a gift link, by its secret.
+  'trip_gift_notes_gifts(text)',
+  'gift_takes_note(text,text,text)',
+  'gift_notes_by_token(text)',
   // The Admin toolbox's going and interested counts (admin only, counts only).
   'admin_trip_counts()',
   // A line in the access log each time the admin opens a trip from the Admin toolbox.

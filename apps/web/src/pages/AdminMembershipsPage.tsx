@@ -10,6 +10,7 @@ import {
   BedDouble,
   ClipboardList,
   Gem,
+  Gift,
   Globe,
   Link2,
   Plus,
@@ -54,6 +55,7 @@ const FEATURE_ART: Record<PaidFeature, LucideIcon> = {
   custom_domain: Globe,
   room_planner: BedDouble,
   guest_requests: ClipboardList,
+  gifts: Gift,
 }
 
 /** Today in Eastern time (YYYY-MM-DD), the way the API decides a last day has passed. */
