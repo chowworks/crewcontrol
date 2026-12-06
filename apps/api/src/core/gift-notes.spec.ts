@@ -109,6 +109,17 @@ suite('notes for a gifted guest', () => {
     expect(rows).toEqual([{ body: 'Happy birthday!' }])
   })
 
+  it('hands the person a gift was for their own claimed gift, and nobody else', async () => {
+    const mine = async (user: string) =>
+      ((await as(user, `SELECT "id", "note" FROM "my_gift"('T')`)) as { id: string }[]).map(
+        (r) => r.id
+      )
+    expect(await mine('gif')).toEqual(['I-claimed'])
+    expect(await mine('ann')).toEqual([])
+    expect(await mine('own')).toEqual([])
+    expect(await mine('stranger')).toEqual([])
+  })
+
   it('lets authors remove their own notes and owners any, and nobody else', async () => {
     const del = (user: string, id: string) =>
       as(user, `DELETE FROM "GiftNote" WHERE "id" = '${id}' RETURNING "id"`)

@@ -10,18 +10,13 @@ import { api, ApiError } from '@/lib/api'
 import { dateRange } from '@/lib/format'
 import { forgetGift, rememberGift } from '@/lib/gift-memory'
 import { GiftStickyNotes } from '@/components/GiftStickyNotes'
+import { GiftVideoButton } from '@/components/GiftVideo'
+import { leadLine } from '@/lib/gift-video'
 
 const filled =
   'inline-flex min-h-[48px] items-center justify-center rounded-lg bg-royal px-5 font-semibold text-white hover:bg-royal-dark'
 const outlined =
   'inline-flex min-h-[48px] items-center justify-center rounded-lg border border-royal bg-white px-5 font-semibold text-royal hover:bg-royal-pale'
-
-/** The line over the trip's name on the reveal. */
-function leadLine(g: PublicGift) {
-  if (g.occasion === 'birthday') return `Happy birthday, ${g.name}! You’re going to`
-  if (g.occasion === 'celebration') return `Time to celebrate, ${g.name}! You’re going to`
-  return `Surprise, ${g.name}! You’re going to`
-}
 
 export function GiftPage() {
   const { token = '' } = useParams()
@@ -141,6 +136,8 @@ export function GiftPage() {
             <Link to={`/t/${trip.slug}?gift=${encodeURIComponent(token)}`} className={outlined}>
               See the trip page
             </Link>
+            {/* Their reveal as a video to keep (issue #147). */}
+            <GiftVideoButton input={{ ...gift, trip }} />
           </div>
         </div>
       </main>

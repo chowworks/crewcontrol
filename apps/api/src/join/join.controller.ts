@@ -91,6 +91,12 @@ export class JoinController {
     return this.notes.list(slug, caller)
   }
 
+  // The gift the caller claimed here, for their gift video (issue #147).
+  @Get(':slug/my-gift')
+  myGift(@Param('slug') slug: string) {
+    return this.notes.mine(slug)
+  }
+
   @Post(':slug/gift-notes/:giftId')
   addGiftNote(
     @Param('slug') slug: string,

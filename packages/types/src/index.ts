@@ -373,6 +373,18 @@ export interface GiftNotes {
   notes: GiftNote[]
 }
 
+/**
+ * The gift the signed-in guest claimed on a trip (issue #147), for their gift video on the trip page: who it was for and
+ * from, the occasion, the giver's note and the crew's notes. Nothing about money.
+ */
+export interface MyGift {
+  name: string
+  giverName: string
+  occasion: GiftOccasion
+  note: string
+  notes: { authorName: string; body: string }[]
+}
+
 /** An organizer giving a spot as a gift. */
 export interface GiftInput {
   name: string

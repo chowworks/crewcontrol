@@ -135,11 +135,13 @@ We don't email the gift: you text them the link yourself. The text preview never
 
 "Let the crew leave notes" is on to start. Guests accepted on the trip see a "Notes for" section on the trip page and leave notes there. The person you gifted reads them on the gift link when they open it, and on the trip page once they've claimed it. Only people on the trip see the notes, and we don't email them. Owners can remove any note from the trip page; everyone else removes only their own.
 
+The person you gifted can save a short video of their gift, with your note and the crew's notes, from "Get my gift video" on the gift link or, once they've claimed it, on the trip page. It's made on their phone and nothing is uploaded.
+
 Changed your mind before they claim it? Tap "Cancel gift" on its row and the spot opens again.
 
 When they claim it, we email you (and the trip's owners). If nobody claims it within a week, it shows up in Actions, and we email you, so you can send the link again or cancel it.
 
-Someone already on the trip? Open their Details and tap "Gift this spot". It covers what they have left to pay, and we email them the news. What they paid already stays paid. Notes from the crew come only with a gift link.`,
+Someone already on the trip? Open their Details and tap "Gift this spot". It covers what they have left to pay, and we email them the news. What they paid already stays paid. Notes from the crew and the gift video come only with a gift link.`,
     pages: ['control'],
   },
   {
