@@ -57,6 +57,17 @@ export const SECTION_TITLE_IDEAS = [
   'The area',
 ] as const
 
+/** Labels the editor offers to tap on a key date with no label yet; tapping one fills in only the label. None are
+ * about money: payment dates live in the payment plan, and key dates show to everyone, gifted guests included. */
+export const KEY_DATE_IDEAS = [
+  'Flights booked by',
+  'Theme reveal',
+  'Packing list drops',
+  'Passport check',
+  'Wheels up',
+  'Home sweet home',
+] as const
+
 /** The choices for a reminder, in days before its date. */
 export const REMIND_DAYS = [0, 1, 3, 7, 14, 30] as const
 

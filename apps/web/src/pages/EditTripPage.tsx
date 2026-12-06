@@ -1,6 +1,7 @@
 import {
   DEFAULT_TRIP_OPTIONS,
   HIGHLIGHT_ICONS,
+  KEY_DATE_IDEAS,
   MAX_TRIP_PHOTOS,
   PAYMENT_METHOD_KINDS,
   giftShortName,
@@ -668,7 +669,7 @@ export function EditTripPage() {
                       <input
                         className={`${field} min-w-0 flex-[3_1_200px]`}
                         aria-label="What happens"
-                        placeholder="Final payment due"
+                        placeholder="What’s happening?"
                         value={d.label}
                         onChange={(e) =>
                           set(
@@ -713,6 +714,38 @@ export function EditTripPage() {
                           }
                         />
                       </div>
+                      {/* Ideas to tap while the line has no label yet, like section titles; each fills in only the
+                          label, and one another line already uses isn't offered again. */}
+                      {!d.label.trim() && (
+                        <div
+                          role="group"
+                          aria-label="Ideas"
+                          className="flex w-full flex-col gap-2 pt-1"
+                        >
+                          <span className="text-sm font-semibold text-body">Ideas</span>
+                          <div className="flex flex-wrap gap-2">
+                            {KEY_DATE_IDEAS.filter(
+                              (idea) => !trip.keyDates.some((x) => x.label.trim() === idea)
+                            ).map((idea) => (
+                              <button
+                                key={idea}
+                                type="button"
+                                onClick={() =>
+                                  set(
+                                    'keyDates',
+                                    trip.keyDates.map((x, j) =>
+                                      j === i ? { ...x, label: idea } : x
+                                    )
+                                  )
+                                }
+                                className="min-h-[44px] rounded-full border-[1.5px] border-royal bg-white px-4 text-[15px] font-semibold text-royal hover:bg-royal-pale"
+                              >
+                                {idea}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   ))}
                   <AddButton

@@ -42,7 +42,8 @@ export const asGuest = (t: ListedTrip) =>
 
 /** The filters above Your trips (multi-select): each groups the places it covers. */
 const FILTERS = [
-  { key: 'run', label: 'I run', places: ['owner', 'organizer'] },
+  { key: 'owner', label: 'Owner', places: ['owner'] },
+  { key: 'organizer', label: 'Organizer', places: ['organizer'] },
   { key: 'going', label: 'Going', places: ['going'] },
   { key: 'waiting', label: 'Waiting', places: ['pending', 'waitlist'] },
   { key: 'others', label: 'Signed up others', places: ['signed_up_others'] },
