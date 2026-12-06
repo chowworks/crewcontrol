@@ -123,7 +123,12 @@ export const withGuests = {
     orderBy: [{ dueOn: 'asc' }, { createdAt: 'asc' }],
   },
   // The gifts given (issue #124): open ones hold a spot.
-  gifts: { where: { cancelledAt: null }, orderBy: { createdAt: 'desc' } },
+  gifts: {
+    where: { cancelledAt: null },
+    orderBy: { createdAt: 'desc' },
+    // The notes guests left for each (owner's decisions, 2026-12-06).
+    include: { notes: { orderBy: { createdAt: 'asc' } } },
+  },
 } satisfies Prisma.TripInclude
 
 function data(input: TripInput) {

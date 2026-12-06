@@ -342,6 +342,37 @@ export interface TripGift {
   /** When it was claimed, and the guest who claimed it; null while it still holds a spot. */
   claimedAt: string | null
   guestId: string | null
+  /** Accepted guests can leave notes for whoever it's for (owner's decision, 2026-12-06). */
+  notesOn: boolean
+  /** The notes they left, oldest first. */
+  notes: GiftNote[]
+}
+
+/** A note an accepted guest left for the person a gift is for. */
+export interface GiftNote {
+  id: string
+  /** Who wrote it, as their name showed then ("Jordan P."). */
+  authorName: string
+  body: string
+  createdAt: string
+  /** The signed-in person wrote it, so they can remove it. */
+  mine: boolean
+}
+
+/** The notes on one gift, as a guest on the trip sees them. */
+export interface GiftNotes {
+  giftId: string
+  /** Who it's for, as the giver typed it. */
+  name: string
+  giverName: string
+  occasion: GiftOccasion
+  /** The signed-in person is the one it's for: they read the notes and don't write one. */
+  forYou: boolean
+  /** The signed-in person may leave a note: accepted on the trip, and it isn't theirs. */
+  canWrite: boolean
+  /** The signed-in person owns the trip, so they can remove any note (others remove only their own). */
+  removeAny: boolean
+  notes: GiftNote[]
 }
 
 /** An organizer giving a spot as a gift. */
@@ -351,6 +382,8 @@ export interface GiftInput {
   occasion: GiftOccasion
   surprise: boolean
   email: string | null
+  /** Let accepted guests leave notes for them (on unless turned off). */
+  notesOn: boolean
 }
 
 /** A gift link as the person who opens it sees it, before signing in. Never the giver's email or anyone else's. */
@@ -364,6 +397,8 @@ export interface PublicGift {
   surprise: boolean
   /** It can be claimed only with one email (never shown here). */
   emailLocked: boolean
+  /** The notes the trip's guests left for them, oldest first, while the gift is open. */
+  notes: Omit<GiftNote, 'id' | 'mine'>[]
   trip: {
     slug: string
     name: string
@@ -1164,6 +1199,11 @@ export interface MyGuest {
    * through Trip Control's route (owner's decision, 2026-11-28). null for everyone else.
    */
   organizerTripId: string | null
+  /**
+   * What an organizer going on their own trip put in ("You put in" in the trip editor), counted as paid; 0 for everyone
+   * else. Their payment history lists it (owner's ask, 2026-12-06).
+   */
+  ownPartCents: number
 }
 
 /** The join page: the trip, the agreement to sign, and the guest's own place once they've joined. */
@@ -2261,7 +2301,8 @@ export interface OpenSignupsResult {
  * Membership_features_check constraint (a migration). `built` is false until the feature itself exists, and the
  * screens call it "Coming soon".
  */
-export type PaidFeature = 'organizer_link' | 'custom_domain' | 'room_planner' | 'guest_requests'
+export type PaidFeature =
+  'organizer_link' | 'custom_domain' | 'room_planner' | 'guest_requests' | 'gifts'
 
 /**
  * Paid features, in the order the admin sees them. `bucket` groups them in Manage Memberships; it is only a
@@ -2300,6 +2341,13 @@ export const PAID_FEATURES: {
     title: 'Trip Guest Questionnaire',
     text: 'Ask every guest the same questions, like pickup times or what they eat, and see who hasn’t answered.',
     bucket: 'Planning',
+    built: true,
+  },
+  {
+    key: 'gifts',
+    title: 'Gift a spot',
+    text: 'Give someone their spot as a gift: a link they unwrap, nothing to pay, and notes from the crew.',
+    bucket: 'Gifts',
     built: true,
   },
 ]

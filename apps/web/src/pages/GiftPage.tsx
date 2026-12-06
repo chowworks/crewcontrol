@@ -9,6 +9,7 @@ import { Logo } from '@/components/Logo'
 import { api, ApiError } from '@/lib/api'
 import { dateRange } from '@/lib/format'
 import { forgetGift, rememberGift } from '@/lib/gift-memory'
+import { GiftStickyNotes } from '@/components/GiftStickyNotes'
 
 const filled =
   'inline-flex min-h-[48px] items-center justify-center rounded-lg bg-royal px-5 font-semibold text-white hover:bg-royal-dark'
@@ -143,6 +144,8 @@ export function GiftPage() {
           </div>
         </div>
       </main>
+      {/* What the crew wrote them (owner's decision, 2026-12-06): here, before they even sign in. */}
+      <GiftStickyNotes notes={gift.notes} name={gift.name} />
     </div>
   )
 }

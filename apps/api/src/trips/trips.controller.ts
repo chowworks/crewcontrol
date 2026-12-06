@@ -3,6 +3,7 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   HttpCode,
   Param,
@@ -18,6 +19,7 @@ import { RateLimiter } from '../core/rate-limit'
 import type { Caller } from '../auth/caller'
 import { runAsPublic } from '../core/tenant-context'
 import { ClerkService } from '../auth/clerk.service'
+import { MembershipsService } from '../memberships/memberships.service'
 import { AdminOnly, CurrentCaller, SignedInGuard } from '../auth/signed-in.guard'
 import {
   parseAdjustment,
@@ -59,8 +61,15 @@ export class TripsController {
     private readonly roomPlans: RoomPlanService,
     private readonly clerk: ClerkService,
     private readonly deletion: TripDeletionService,
-    private readonly exports: TripExportService
+    private readonly exports: TripExportService,
+    private readonly memberships: MembershipsService
   ) {}
+
+  /** Gifting is a paid feature (owner's decision, 2026-12-06): new gifts need it; gifts already given keep working. */
+  private async giftsOn(id: string): Promise<void> {
+    if (!(await this.memberships.tripHas(id, 'gifts')))
+      throw new ForbiddenException('Gifting a spot is a paid feature')
+  }
 
   @Get()
   async list(@CurrentCaller() caller: Caller) {
@@ -219,8 +228,10 @@ export class TripsController {
 
   // A spot given as a gift (issue #124): a private link that holds a spot; cancelling one opens the spot again.
   @Post(':id/gifts')
-  giveGift(@Param('id') id: string, @Body() body: unknown, @CurrentCaller() caller: Caller) {
-    return this.trips.giveGift(id, parseGift(body), caller)
+  async giveGift(@Param('id') id: string, @Body() body: unknown, @CurrentCaller() caller: Caller) {
+    const input = parseGift(body)
+    await this.giftsOn(id)
+    return this.trips.giveGift(id, input, caller)
   }
 
   @Delete(':id/gifts/:giftId')
@@ -234,11 +245,12 @@ export class TripsController {
 
   // "Gift this spot" for someone already on the trip: a gift covers what they have left to pay.
   @Post(':id/guests/:guestId/gift')
-  giftGuest(
+  async giftGuest(
     @Param('id') id: string,
     @Param('guestId') guestId: string,
     @CurrentCaller() caller: Caller
   ) {
+    await this.giftsOn(id)
     return this.trips.giftGuest(id, guestId, caller)
   }
 

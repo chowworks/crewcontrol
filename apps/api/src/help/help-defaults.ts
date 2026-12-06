@@ -127,17 +127,19 @@ If the trip has rooms, pick yours in "I'm going too", or later with "Pick your r
     key: 'gift-a-spot',
     topic: 'signups',
     question: 'Can I give someone their spot as a gift?',
-    answer: `Yes. On Trip Control, tap "Gift a spot" in Manage Guests. Pick the occasion, type their first name and a note, and tap "Wrap it up". You get a private link to text them. To see what they'll see when they open it, tap "See what they'll see" in that window for a short video.
+    answer: `Yes, with gifting, a paid feature. On Trip Control, tap "Gift a spot" in Manage Guests. If your trip doesn't have gifting yet, the button shows a lock: tap it to ask for early access. Pick the occasion, type their first name and a note, and tap "Wrap it up". You get a private link to text them. To see what they'll see when they open it, tap "See what they'll see" in that window for a short video.
 
 The link holds a spot right away. They unwrap the gift, sign in, fill in their details and sign the trip agreement, and they're accepted with nothing to pay. Their share counts as money you put in, so nobody else's price changes. The link works once.
 
 We don't email the gift: you text them the link yourself. The text preview never gives the trip away: it says "You've received a Travel HQ gift" over a wrapped gift. "Keep it a surprise" is on to start, so they unwrap it to see the trip; untick it and the link opens straight onto the trip. Tick "Only they can open it" and add their email if only that person should be able to claim it.
 
+"Let the crew leave notes" is on to start. Guests accepted on the trip see a "Notes for" section on the trip page and leave notes there. The person you gifted reads them on the gift link when they open it, and on the trip page once they've claimed it. Only people on the trip see the notes, and we don't email them. Owners can remove any note from the trip page; everyone else removes only their own.
+
 Changed your mind before they claim it? Tap "Cancel gift" on its row and the spot opens again.
 
 When they claim it, we email you (and the trip's owners). If nobody claims it within a week, it shows up in Actions, and we email you, so you can send the link again or cancel it.
 
-Someone already on the trip? Open their Details and tap "Gift this spot". It covers what they have left to pay, and we email them the news. What they paid already stays paid.`,
+Someone already on the trip? Open their Details and tap "Gift this spot". It covers what they have left to pay, and we email them the news. What they paid already stays paid. Notes from the crew come only with a gift link.`,
     pages: ['control'],
   },
   {
@@ -173,7 +175,7 @@ Everyone who joined keeps their trip page, and Trip Control, payments and announ
     key: 'trip-sections',
     topic: 'tripPage',
     question: 'How do I add a section like Transportation or What to pack?',
-    answer: `In the editor's Sign-ups and the trip page step, under Sections, tap Add section. Give it a title (tap one of the ideas, like Transportation, or type your own), write what guests should know, and add up to 6 photos if you like. Sections show on the trip page after the highlights, in the order you set with the arrows. You can have up to 6.
+    answer: `In the editor's Sign-ups and the trip page step, under Sections, tap Add section. Give it a title (tap one of the ideas, like Transportation, or type your own), write what guests should know, and add up to 6 photos if you like. Sections show on the trip page after the highlights, who's going and the key dates, in the order you set with the arrows. You can have up to 6.
 
 For each one, pick who sees it. Everyone means anyone with the trip link. "Accepted guests only" keeps it off the public page, which is good for meeting points or pickup details: only guests you've accepted see it on their trip page.
 

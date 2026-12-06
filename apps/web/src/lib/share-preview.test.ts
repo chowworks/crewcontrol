@@ -70,6 +70,7 @@ describe('gift link preview', () => {
     occasion: 'birthday',
     surprise: true,
     emailLocked: false,
+    notes: [],
     trip: {
       slug: 'aruba',
       name: 'Beach Week',

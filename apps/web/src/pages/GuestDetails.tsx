@@ -1,7 +1,7 @@
 // A guest's Details dialog in Trip Control (owner's choice, 2026-10-26, "option B"): contact info in a purple panel,
 // what's paid on one line, then two tabs, Payments and Trip Status & Room.
 import type { Guest, Payment, TripRoom } from '@cc/types'
-import { Gift } from 'lucide-react'
+import { Gift, Lock } from 'lucide-react'
 import { useState } from 'react'
 import { useAdminView } from '@/components/AdminView'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
@@ -12,6 +12,8 @@ import { AdjustmentLine } from './AdjustBalance'
 import { Spot } from './ControlPanelPage'
 import { Contact, PaymentLine, type DetailsProps } from './TripGuests'
 import { GuestAnswers } from './RequestParts'
+import { GiftAd, useGiftsOn } from './TripGifts'
+import { PaidTag } from '@/components/PaidTag'
 
 const day = (iso: string) =>
   new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
@@ -70,16 +72,33 @@ function useParts(props: DetailsProps) {
     ) : null
   // "Gift this spot" (issue #124): an organizer covers what a guest who signed has left to pay, in their own name.
   const [gifting, setGifting] = useState(false)
+  // A paid feature (owner's decision, 2026-12-06): without it the button shows a lock and opens what gifting does.
+  const giftsOn = useGiftsOn(trip.id)
   const left = g.terms ? totalDueCents(g.terms) - g.terms.paidCents - g.terms.pendingCents : 0
   const giftButton =
-    !admin && onGiftGuest && g.status !== 'declined' && !g.organizer && g.terms && left > 0 ? (
-      <button type="button" onClick={() => setGifting(true)} className={outlined}>
-        <Gift className="mr-2 h-5 w-5" aria-hidden="true" />
-        Gift this spot
-      </button>
+    !admin &&
+    onGiftGuest &&
+    giftsOn !== null &&
+    g.status !== 'declined' &&
+    !g.organizer &&
+    g.terms &&
+    left > 0 ? (
+      <span className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={() => setGifting(true)} className={outlined}>
+          {giftsOn ? (
+            <Gift className="mr-2 h-5 w-5" aria-hidden="true" />
+          ) : (
+            <Lock className="mr-2 h-5 w-5" aria-hidden="true" />
+          )}
+          Gift this spot
+        </button>
+        <PaidTag locked={!giftsOn} />
+      </span>
     ) : null
   const giftConfirm =
-    gifting && onGiftGuest ? (
+    gifting && !giftsOn ? (
+      <GiftAd onClose={() => setGifting(false)} />
+    ) : gifting && onGiftGuest ? (
       <ConfirmDialog
         title={`Gift ${g.firstName}’s spot?`}
         confirmLabel="Gift this spot"

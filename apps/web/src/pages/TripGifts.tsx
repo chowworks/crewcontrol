@@ -9,13 +9,17 @@ import {
   type OrganizerTrip,
   type TripGift,
 } from '@cc/types'
-import { Cake, Gift, PartyPopper, Play, type LucideIcon } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { Cake, Check, Gift, Lock, PartyPopper, Play, type LucideIcon } from 'lucide-react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Dialog } from '@/components/Dialog'
 import { EmailTypoHint } from '@/components/EmailTypoHint'
 import { GiftBox } from '@/components/GiftArt'
+import { PaidTag } from '@/components/PaidTag'
 import { useToast } from '@/components/Toast'
+import { api } from '@/lib/api'
+import { AskDialog } from './PaidFeaturesPage'
 
 const filled =
   'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-royal px-3 text-sm font-semibold text-white hover:bg-royal-dark'
@@ -45,7 +49,61 @@ export const giftFrom = (g: Guest): string | null =>
 export const canGift = (trip: OrganizerTrip) =>
   trip.published && !trip.saveTheDate && !tripStarted(trip)
 
-/** "Gift a spot" in Manage Guests, and its dialog. */
+/**
+ * Whether the trip has gifting, a paid feature (owner's decision, 2026-12-06): null while it loads. Without it, the
+ * gift buttons show a lock and open what gifting does instead.
+ */
+export function useGiftsOn(tripId: string): boolean | null {
+  const [on, setOn] = useState<boolean | null>(null)
+  useEffect(() => {
+    api.getTripFeatures(tripId).then(
+      (f) => setOn(f.includes('gifts')),
+      () => setOn(false)
+    )
+  }, [tripId])
+  return on
+}
+
+/** What gifting does, for an organizer whose trip doesn't have it, with the way to ask for it. */
+export function GiftAd({ onClose }: { onClose: () => void }) {
+  const [asking, setAsking] = useState(false)
+  if (asking) return <AskDialog feature="gifts" onClose={onClose} onSent={() => {}} />
+  return (
+    <Dialog title="Gift a spot" onClose={onClose}>
+      <div className="flex flex-col gap-4">
+        <GiftBox className="mx-auto h-28 w-32" />
+        <p className="text-lg font-bold text-ink">
+          Give someone their spot, wrapped like a present.
+        </p>
+        <ul className="flex flex-col gap-2 text-body">
+          {[
+            'A private link they unwrap: the trip, your note, and nothing to pay.',
+            'Birthday, celebration or just because, as a surprise or not.',
+            'The crew leaves them notes they read when they open it.',
+          ].map((line) => (
+            <li key={line} className="flex gap-2">
+              <Check className="mt-1 h-4 w-4 shrink-0 text-royal" aria-hidden="true" />
+              {line}
+            </li>
+          ))}
+        </ul>
+        <p className="rounded-xl bg-royal-pale px-4 py-3 text-sm">
+          Gifting is a paid feature, being tried by a few organizers first.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => setAsking(true)} className={filled}>
+            Ask for early access
+          </button>
+          <Link to="/organize/features" className={outlined}>
+            See paid features
+          </Link>
+        </div>
+      </div>
+    </Dialog>
+  )
+}
+
+/** "Gift a spot" in Manage Guests, and its dialog: a paid feature, marked as one either way. */
 export function GiftButton({
   trip,
   onGive,
@@ -58,16 +116,23 @@ export function GiftButton({
   error?: string | null
 }) {
   const [open, setOpen] = useState(false)
+  const on = useGiftsOn(trip.id)
+  if (on === null) return null
+  const Icon = on ? Gift : Lock
   return (
-    <>
+    <span className="flex flex-wrap items-center gap-2">
       <button type="button" onClick={() => setOpen(true)} className={`${outlined} self-start`}>
-        <Gift className="h-5 w-5" aria-hidden="true" />
+        <Icon className="h-5 w-5" aria-hidden="true" />
         Gift a spot
       </button>
-      {open && (
-        <GiftDialog trip={trip} onGive={onGive} error={error} onClose={() => setOpen(false)} />
-      )}
-    </>
+      <PaidTag locked={!on} />
+      {open &&
+        (on ? (
+          <GiftDialog trip={trip} onGive={onGive} error={error} onClose={() => setOpen(false)} />
+        ) : (
+          <GiftAd onClose={() => setOpen(false)} />
+        ))}
+    </span>
   )
 }
 
@@ -123,6 +188,7 @@ function GiftDialog({
   const [name, setName] = useState('')
   const [note, setNote] = useState('')
   const [surprise, setSurprise] = useState(true)
+  const [notesOn, setNotesOn] = useState(true)
   const [locked, setLocked] = useState(false)
   const [email, setEmail] = useState('')
   const [tried, setTried] = useState(false)
@@ -149,6 +215,7 @@ function GiftDialog({
         occasion,
         surprise,
         email: locked ? email.trim().toLowerCase() : null,
+        notesOn,
       })
       if (!saved) {
         setFailed(true)
@@ -274,6 +341,22 @@ function GiftDialog({
           <p className="pl-8 text-sm text-muted">
             They unwrap the gift to see the trip. Untick it and the link opens straight onto the
             trip. Either way, the text preview is a wrapped gift.
+          </p>
+        </div>
+        <div>
+          <label className="flex min-h-[44px] items-center gap-3">
+            <input
+              type="checkbox"
+              checked={notesOn}
+              onChange={(e) => setNotesOn(e.target.checked)}
+              className="h-5 w-5 accent-royal"
+            />
+            Let the crew leave notes for {who}
+          </label>
+          <p className="pl-8 text-sm text-muted">
+            Accepted guests write them on the trip page.{' '}
+            {who === 'them' ? 'They read' : `${who} reads`} them on the gift link, then on the trip
+            page.
           </p>
         </div>
         <div>

@@ -440,6 +440,7 @@ export function parseGift(raw: unknown): GiftInput {
   if (!GIFT_OCCASIONS.includes(body.occasion as GiftOccasion))
     fail('occasion must be birthday, celebration or just_because')
   const surprise = bool(body, 'surprise')
+  const notesOn = body.notesOn === undefined ? true : bool(body, 'notesOn')
   let email: string | null = null
   if (body.email !== null && body.email !== undefined && body.email !== '') {
     email = text(body, 'email', 254)
@@ -451,6 +452,7 @@ export function parseGift(raw: unknown): GiftInput {
     occasion: body.occasion as GiftOccasion,
     surprise,
     email: email?.toLowerCase() ?? null,
+    notesOn,
   }
 }
 
