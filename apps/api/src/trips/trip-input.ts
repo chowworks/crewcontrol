@@ -481,6 +481,18 @@ export function parseGuestUpdate(raw: unknown): GuestUpdate {
     update.status = body.status
   }
   if (body.refundSent !== undefined) update.refundSent = bool(body, 'refundSent')
+  if (body.dropOut !== undefined) {
+    const d = body.dropOut as { refundCents?: unknown } | null
+    if (
+      typeof d !== 'object' ||
+      d === null ||
+      typeof d.refundCents !== 'number' ||
+      !Number.isInteger(d.refundCents) ||
+      d.refundCents < 0
+    )
+      fail('dropOut must give the refund as whole cents, 0 or more')
+    update.dropOut = { refundCents: d.refundCents }
+  }
   if (body.offerSpot !== undefined) update.offerSpot = bool(body, 'offerSpot')
   if (body.withdrawOffer !== undefined) update.withdrawOffer = bool(body, 'withdrawOffer')
   if (body.roomId !== undefined) {

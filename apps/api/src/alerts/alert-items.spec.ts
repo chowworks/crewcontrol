@@ -46,6 +46,8 @@ const guest = (id: string, extra: Partial<Guest> = {}): Guest => ({
   createdAt: at,
   spotPaidAt: null,
   refundSentAt: null,
+  droppedOutAt: null,
+  dropOutRefundCents: null,
   waitlistedAt: null,
   offeredAt: null,
   payments: [],

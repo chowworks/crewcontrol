@@ -33,6 +33,7 @@ import { agreementPreview, money } from '../join/agreement'
 import { newGiftToken } from '../join/gift-link'
 import { sendText } from '../join/send-text'
 import { EmailsService } from '../messaging/emails.service'
+import type { EmailContext } from '../messaging/email-template'
 import {
   eraseOn,
   optionsOf,
@@ -1037,6 +1038,30 @@ export class TripsService {
     }
     if (update.refundSent && status !== 'declined')
       throw new BadRequestException('Tick “Refund sent” only when turning a guest down')
+    // A drop-out (owner's decision, 2026-12-06): an accepted guest comes off the trip with the refund the organizer
+    // sent, which the dialog works out from what they paid and the refund terms they signed and the organizer can change.
+    // Their payments stay confirmed; the refund is one amount, never more than arrived. Again on a guest who already
+    // dropped out, it changes the refund (sent once their spot was filled).
+    const dropOut = update.dropOut
+    if (dropOut) {
+      if (update.status || update.refundSent !== undefined)
+        throw new BadRequestException('A drop-out is its own step')
+      if (guest.status !== 'approved' && !guest.droppedOutAt)
+        throw new BadRequestException(`Only an accepted guest can drop out`)
+      if (guest.payments.some((p) => p.status === 'reported'))
+        throw new BadRequestException(
+          `${guest.firstName} says they sent a payment. Confirm it or mark it not received first.`
+        )
+      const arrived = guest.payments
+        .filter((p) => p.status === 'confirmed')
+        .reduce((n, p) => n + (p.receivedPaymentAmount ?? 0), 0)
+      if (dropOut.refundCents > arrived)
+        throw new BadRequestException(
+          `The refund can’t be more than ${guest.firstName} paid (${money(arrived)})`
+        )
+    }
+    // Leaving the turned-down list (put back, or Undo on a drop-out) clears the drop-out.
+    const backFromDropOut = Boolean(guest.droppedOutAt) && status !== 'declined'
     // Who looks after the guest (issue #11): another guest on the trip with an account of their own, or the guest
     // themselves, which needs an account of their own too.
     let managedByUserId: string | null | undefined
@@ -1124,7 +1149,15 @@ export class TripsService {
         await tx.guest.update({
           where: { id: guestId },
           data: {
-            status,
+            status: dropOut ? 'declined' : status,
+            ...(dropOut
+              ? {
+                  roomId: null,
+                  droppedOutAt: guest.droppedOutAt ? new Date(guest.droppedOutAt) : new Date(),
+                  dropOutRefundCents: dropOut.refundCents,
+                }
+              : {}),
+            ...(backFromDropOut ? { droppedOutAt: null, dropOutRefundCents: null } : {}),
             ...emailFix,
             // A guest turned down gives up the room they asked for.
             ...(status === 'declined'
@@ -1178,6 +1211,27 @@ export class TripsService {
       await this.sendGuestEmail('accepted', after, guestId)
     if (update.offerSpot) await this.sendGuestEmail('spot_offered', after, guestId)
     if (update.withdrawOffer) await this.sendGuestEmail('offer_withdrawn', after, guestId)
+    // The guest hears what the organizer saw: what they paid, what was kept and what was sent back; a gifted spot says
+    // nothing about money (they never see payment details). Again when the refund changes.
+    if (dropOut && dropOut.refundCents !== guest.dropOutRefundCents) {
+      const paidCents = guest.payments
+        .filter((p) => p.status === 'confirmed')
+        .reduce((n, p) => n + (p.receivedPaymentAmount ?? 0), 0)
+      await this.sendGuestEmail(
+        'dropped_out',
+        after,
+        guestId,
+        {},
+        {
+          dropOut: {
+            paid: money(paidCents),
+            refund: money(dropOut.refundCents),
+            kept: money(paidCents - dropOut.refundCents),
+            gifted: (guest.terms?.giftCents ?? 0) > 0,
+          },
+        }
+      )
+    }
     return after
   }
 
@@ -1288,7 +1342,8 @@ export class TripsService {
     kind: string,
     trip: OrganizerTrip,
     guestId: string,
-    extra: { giftFrom?: string } = {}
+    extra: { giftFrom?: string } = {},
+    context?: Pick<EmailContext, 'dropOut'>
   ): Promise<void> {
     const me = trip.guests.find((g) => g.id === guestId)
     if (!me) return
@@ -1310,7 +1365,8 @@ export class TripsService {
         replyTo: (await this.organizerContact(trip.id))?.email || undefined,
         ...extra,
       },
-      (process.env.FRONTEND_URL ?? 'http://localhost:5173').split(',')[0].trim()
+      (process.env.FRONTEND_URL ?? 'http://localhost:5173').split(',')[0].trim(),
+      ...(context ? [context] : [])
     )
   }
 

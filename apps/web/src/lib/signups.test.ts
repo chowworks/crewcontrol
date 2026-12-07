@@ -20,6 +20,8 @@ const g = (
   waitlistedAt: null,
   offeredAt: null,
   refundSentAt: null,
+  droppedOutAt: null,
+  dropOutRefundCents: null,
   organizer: false,
   adjustments: [],
   payments: sent

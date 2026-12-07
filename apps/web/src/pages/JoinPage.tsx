@@ -952,65 +952,68 @@ function MyPlace({
       me.ownPartCents > 0)
 
   const [title, line] =
-    me.status === 'declined'
-      ? [
-          'Not this time',
-          me.refundSentAt
-            ? `${o} didn’t take you on this trip and sent your refund on ${day(me.refundSentAt)}.`
-            : sentAny
-              ? `${o} didn’t take you on this trip and refunds everything you sent, in full.`
-              : `${o} didn’t take you on this trip.`,
-        ]
-      : allGift
-        ? ['Your spot is a gift', `${gift!.reason}. You have nothing to pay. See you there!`]
-        : me.status === 'approved'
-          ? // Once they're in, the card is about their payments (owner's decision, 2026-10-29); a line only when they act.
-            [
-              'Payment details',
-              // An organizer going on their own trip holds their spot already (issue #53).
-              trip.joinMode !== 'accept_first' || me.spotPaidAt || me.organizerTripId
-                ? ''
-                : reported
-                  ? `Payment sent: ${o} will confirm it arrived.`
-                  : `Now pay ${o} ${dueNow ? money(dueNow) : first}${firstDue} to hold your spot.`,
-            ]
-          : waiting
-            ? [
-                'You’re on the waitlist',
-                `${o} will text you if a spot opens. You pay nothing until then.`,
-              ]
-            : trip.joinMode === 'accept_first'
-              ? [
-                  'Signed. Your copy is below',
-                  `${o} accepts the crew next. Once you’re in, you’ll see how to pay.`,
-                ]
-              : me.refundSentAt
-                ? ['Payment refunded', `${o} sent your money back on ${day(me.refundSentAt)}.`]
-                : me.spotPaidAt
-                  ? full
-                    ? [
-                        'The trip filled first',
-                        `${o} confirmed your payment and refunds you in full.`,
-                      ]
-                    : ['Payment confirmed', `${o} accepts the crew next. You’ll hear either way.`]
+    me.status === 'declined' && me.droppedOutAt
+      ? // Just that they're off the trip (owner's decision, 2026-12-06); the email has the money.
+        ['You dropped out', `You’re no longer on this trip.`]
+      : me.status === 'declined'
+        ? [
+            'Not this time',
+            me.refundSentAt
+              ? `${o} didn’t take you on this trip and sent your refund on ${day(me.refundSentAt)}.`
+              : sentAny
+                ? `${o} didn’t take you on this trip and refunds everything you sent, in full.`
+                : `${o} didn’t take you on this trip.`,
+          ]
+        : allGift
+          ? ['Your spot is a gift', `${gift!.reason}. You have nothing to pay. See you there!`]
+          : me.status === 'approved'
+            ? // Once they're in, the card is about their payments (owner's decision, 2026-10-29); a line only when they act.
+              [
+                'Payment details',
+                // An organizer going on their own trip holds their spot already (issue #53).
+                trip.joinMode !== 'accept_first' || me.spotPaidAt || me.organizerTripId
+                  ? ''
                   : reported
-                    ? ['Payment sent', `${o} will confirm it arrived.`]
-                    : paidCents > 0
+                    ? `Payment sent: ${o} will confirm it arrived.`
+                    : `Now pay ${o} ${dueNow ? money(dueNow) : first}${firstDue} to hold your spot.`,
+              ]
+            : waiting
+              ? [
+                  'You’re on the waitlist',
+                  `${o} will text you if a spot opens. You pay nothing until then.`,
+                ]
+              : trip.joinMode === 'accept_first'
+                ? [
+                    'Signed. Your copy is below',
+                    `${o} accepts the crew next. Once you’re in, you’ll see how to pay.`,
+                  ]
+                : me.refundSentAt
+                  ? ['Payment refunded', `${o} sent your money back on ${day(me.refundSentAt)}.`]
+                  : me.spotPaidAt
+                    ? full
                       ? [
-                          'Part paid',
-                          `${o} confirmed ${money(paidCents)}. ${money(dueNow)} more saves your spot.`,
+                          'The trip filled first',
+                          `${o} confirmed your payment and refunds you in full.`,
                         ]
-                      : me.offeredAt
-                        ? ['A spot opened', `${o} offered you a spot. Pay ${first} to take it.`]
-                        : full
-                          ? [
-                              'The trip filled up',
-                              `Every spot is taken. ${o} will text you if one opens. Don’t send money until then.`,
-                            ]
-                          : [
-                              'Signed. Your copy is below',
-                              `Now pay ${o} ${first}${firstDue} to save your spot.`,
-                            ]
+                      : ['Payment confirmed', `${o} accepts the crew next. You’ll hear either way.`]
+                    : reported
+                      ? ['Payment sent', `${o} will confirm it arrived.`]
+                      : paidCents > 0
+                        ? [
+                            'Part paid',
+                            `${o} confirmed ${money(paidCents)}. ${money(dueNow)} more saves your spot.`,
+                          ]
+                        : me.offeredAt
+                          ? ['A spot opened', `${o} offered you a spot. Pay ${first} to take it.`]
+                          : full
+                            ? [
+                                'The trip filled up',
+                                `Every spot is taken. ${o} will text you if one opens. Don’t send money until then.`,
+                              ]
+                            : [
+                                'Signed. Your copy is below',
+                                `Now pay ${o} ${first}${firstDue} to save your spot.`,
+                              ]
 
   return (
     <div className="flex flex-col gap-4">
@@ -1271,6 +1274,7 @@ function Travelers({ view, onChange }: { view: JoinView; onChange: (v: JoinView)
 /** Where a traveler someone signed up stands, in a few words. */
 export function travelerStatus(trip: PublicTrip, g: MyGuest): string {
   const full = trip.maxGuests !== null && trip.spotsTaken >= trip.maxGuests
+  if (g.status === 'declined' && g.droppedOutAt) return 'Dropped out'
   if (g.status === 'declined') return g.refundSentAt ? 'Not taken, refunded' : 'Not taken'
   if (g.status === 'approved') return 'Accepted'
   if (trip.joinMode === 'accept_first') return `Waiting for ${trip.organizerName} to accept`

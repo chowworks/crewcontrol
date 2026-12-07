@@ -154,6 +154,23 @@ ${plan('Your')}
 <p><a href="{{trip.pageLink}}" style="display:inline-block;background:#5A2D91;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px;">Open your trip page</a></p>`,
   },
   {
+    kind: 'dropped_out',
+    name: 'Dropped out',
+    when: 'To an accepted guest the organizer marks as dropped out, with what they paid, what was kept and what was sent back. Again if the refund changes.',
+    groups: ['trip', 'guest', 'dropOut'],
+    subject: 'You’re off {{trip.name}}',
+    body: `<p>Hi {{guest.firstName}},</p>
+<p>{{trip.organizerName}} marked you as dropped out of <strong>{{trip.name}}</strong>, {{trip.dates}}. You’re no longer on the trip, and your spot is open for someone else.</p>
+{{#unless dropOut.gifted}}<p>Here’s where your money stands, under the refund terms in the agreement you signed:</p>
+<ul>
+<li>You paid: <strong>{{dropOut.paid}}</strong></li>
+<li>{{trip.organizerName}} kept: <strong>{{dropOut.kept}}</strong></li>
+<li>Sent back to you: <strong>{{dropOut.refund}}</strong></li>
+</ul>
+<p>{{trip.organizerName}} sends refunds directly; Travel HQ never handles money.</p>{{/unless}}
+<p>If something here looks wrong, reply to this email to sort it out with {{trip.organizerName}}.</p>`,
+  },
+  {
     kind: 'guest_removed',
     name: 'Removed from the trip',
     when: 'To a guest the organizer removed from the trip, for a sign-up made by mistake (only when no payment was recorded).',
@@ -608,6 +625,7 @@ export function sampleContext(guest: PreviewGuest): Required<EmailContext> {
       dueToday: false,
       link: 'https://travel-hq.app/organize/sample/control',
     },
+    dropOut: { paid: '$750', kept: '$300', refund: '$450', gifted: false },
     giftClaimed: {
       firstName: 'Nia',
       guestName: 'Marcus Reed',

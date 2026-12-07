@@ -280,6 +280,20 @@ Once a payment is recorded for someone (even one marked not received or refunded
     pages: ['control'],
   },
   {
+    key: 'drop-outs',
+    topic: 'payments',
+    question: 'Someone dropped out. How do I handle their refund?',
+    answer: `Open their Details in Trip Control, go to Trip Status & Room, and tap "Dropped out". We work out the refund from what they paid and the refund terms they signed:
+
+- Keep the deposit: everything they paid except the first payment.
+- Refund only if you fill their spot: nothing for now. Once someone takes the spot, open their Details again and tap "Change refund".
+
+You can change the amount, but never above what they paid. Send the money yourself (Travel HQ never handles it), tick that you sent it, and tap Record drop-out. They come off the trip, their spot opens, and we email them what they paid, what you kept and what you sent back. The refund shows under Refunded in Trip Financials.
+
+A guest whose spot was a gift just comes off the trip, with nothing to refund. Use Turn down instead when you're the one taking someone off the trip: that refunds everything they paid.`,
+    pages: ['control'],
+  },
+  {
     key: 'vendor-reminders',
     topic: 'payments',
     question: 'Will Travel HQ remind me to pay the house, the resort or other vendors?',

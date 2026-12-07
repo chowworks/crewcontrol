@@ -10,6 +10,7 @@ import type {
   Payment,
   PaymentDecision,
   PaymentLog,
+  RefundPolicy,
   SignedAgreement,
   TripGift,
   TripRoom,
@@ -28,7 +29,8 @@ import { Logo } from '@/components/Logo'
 import { useToast } from '@/components/Toast'
 import { api } from '@/lib/api'
 import { money, shortDate } from '@/lib/format'
-import { confirmedLookalike } from '@/lib/payments'
+import { centsFrom, confirmedLookalike, dollarsFor } from '@/lib/payments'
+import { Money } from '@/components/EditorParts'
 import { DangerZone } from './DeleteTrip'
 import { PeopleStrip } from './PeopleStrip'
 import { ActionsCard, GuestsCard, transferOf } from './TripGuests'
@@ -108,7 +110,21 @@ export function ControlPanelPage() {
     const saved = await save(() => api.updateGuest(id, guest.id, update))
     if (!saved) return false
     const name = guest.firstName
-    if (update.offerSpot) toast({ text: `Spot offered to ${name}. We texted them.` })
+    if (update.dropOut)
+      toast(
+        guest.droppedOutAt
+          ? {
+              text: `${name}’s refund is now ${money(update.dropOut.refundCents)}. We emailed them.`,
+            }
+          : {
+              text: `${name} dropped out. We emailed them.`,
+              action: {
+                label: 'Undo',
+                onClick: () => void updateGuest(guest, { status: 'approved' }),
+              },
+            }
+      )
+    else if (update.offerSpot) toast({ text: `Spot offered to ${name}. We texted them.` })
     else if (update.withdrawOffer)
       toast({ text: `Offer to ${name} withdrawn. They’re back on the waitlist.` })
     else if (update.status === 'approved' && guest.status !== 'approved')
@@ -524,12 +540,15 @@ export function Spot({
   guest: g,
   full,
   payFirst,
+  refundPolicy,
   onUpdate,
   row = false,
 }: {
   guest: Guest
   full: boolean
   payFirst: boolean
+  /** The refund terms the trip's guests signed, for working out a drop-out's refund. */
+  refundPolicy: RefundPolicy
   onUpdate: (guest: Guest, update: GuestUpdate) => void
   /** Buttons side by side (the Details layouts under review), not stacked. */
   row?: boolean
@@ -556,50 +575,74 @@ export function Spot({
           : 'Trip full'
         : null
   const [label, detail, actions] =
-    g.status === 'declined'
+    g.status === 'declined' && g.droppedOutAt
       ? [
-          'Turned down',
-          g.refundSentAt ? `Refund sent ${when(g.refundSentAt)}` : null,
-          <button
-            type="button"
-            onClick={() => onUpdate(g, { status: 'interested' })}
-            className={smallOutlined}
-          >
-            Undo
-          </button>,
+          'Dropped out',
+          `${money(g.dropOutRefundCents ?? 0)} refunded`,
+          <>
+            <DropOut guest={g} refundPolicy={refundPolicy} onUpdate={onUpdate} />
+            <button
+              type="button"
+              onClick={() => onUpdate(g, { status: 'interested' })}
+              className={smallOutlined}
+            >
+              Undo
+            </button>
+          </>,
         ]
-      : g.status === 'approved'
+      : g.status === 'declined'
         ? [
-            'Accepted',
-            payment,
-            <>
-              <PutBack name={g.firstName} onPutBack={() => onUpdate(g, { status: 'interested' })} />
-              <TurnDown guest={g} onUpdate={onUpdate} />
-            </>,
+            'Turned down',
+            g.refundSentAt ? `Refund sent ${when(g.refundSentAt)}` : null,
+            <button
+              type="button"
+              onClick={() => onUpdate(g, { status: 'interested' })}
+              className={smallOutlined}
+            >
+              Undo
+            </button>,
           ]
-        : [
-            // A spot opens to any guest who signed and, where guests pay first, whose payment arrived: on a first
-            // come trip that is someone put back to waiting, or waiting when a spot freed up.
-            'Waiting',
-            g.refundSentAt
-              ? `Refund sent ${when(g.refundSentAt)}`
-              : g.waitlistedAt && !g.offeredAt
-                ? 'On the waitlist'
-                : waiting,
-            <>
-              {!waiting && (
-                <button
-                  type="button"
-                  onClick={() => onUpdate(g, { status: 'approved' })}
-                  className={smallOutlined}
-                >
-                  Accept
-                </button>
-              )}
-              {g.offeredAt && !paid && !reported && <WithdrawOffer guest={g} onUpdate={onUpdate} />}
-              <TurnDown guest={g} onUpdate={onUpdate} />
-            </>,
-          ]
+        : g.status === 'approved'
+          ? [
+              'Accepted',
+              payment,
+              <>
+                <PutBack
+                  name={g.firstName}
+                  onPutBack={() => onUpdate(g, { status: 'interested' })}
+                />
+                <TurnDown guest={g} onUpdate={onUpdate} />
+                {/* An organizer going on their own trip uses Not going instead. */}
+                {!g.organizer && (
+                  <DropOut guest={g} refundPolicy={refundPolicy} onUpdate={onUpdate} />
+                )}
+              </>,
+            ]
+          : [
+              // A spot opens to any guest who signed and, where guests pay first, whose payment arrived: on a first
+              // come trip that is someone put back to waiting, or waiting when a spot freed up.
+              'Waiting',
+              g.refundSentAt
+                ? `Refund sent ${when(g.refundSentAt)}`
+                : g.waitlistedAt && !g.offeredAt
+                  ? 'On the waitlist'
+                  : waiting,
+              <>
+                {!waiting && (
+                  <button
+                    type="button"
+                    onClick={() => onUpdate(g, { status: 'approved' })}
+                    className={smallOutlined}
+                  >
+                    Accept
+                  </button>
+                )}
+                {g.offeredAt && !paid && !reported && (
+                  <WithdrawOffer guest={g} onUpdate={onUpdate} />
+                )}
+                <TurnDown guest={g} onUpdate={onUpdate} />
+              </>,
+            ]
   return (
     <span className="flex flex-col items-start gap-2 text-sm">
       <span>
@@ -736,6 +779,145 @@ function TurnDown({
             </p>
           ) : (
             <p>They come off the trip. You can undo this.</p>
+          )}
+        </ConfirmDialog>
+      )}
+    </>
+  )
+}
+
+/**
+ * An accepted guest dropping out (owner's decisions, 2026-12-06), or changing the refund of one who did. The refund
+ * starts from what arrived and the refund terms they signed: everything but the deposit (the first payment) on a trip
+ * that keeps it, nothing on one that refunds only once the spot is filled. The organizer can change it, never above what
+ * arrived, and ticks that they sent it. A guest whose spot was a gift and who paid nothing just comes off the trip.
+ * Travel HQ records it and moves no money.
+ */
+function DropOut({
+  guest: g,
+  refundPolicy,
+  onUpdate,
+}: {
+  guest: Guest
+  refundPolicy: RefundPolicy
+  onUpdate: (guest: Guest, update: GuestUpdate) => void
+}) {
+  const again = Boolean(g.droppedOutAt)
+  const arrived = g.payments
+    .filter((p) => p.status === 'confirmed')
+    .reduce((n, p) => n + (p.receivedPaymentAmount ?? 0), 0)
+  const deposit = Math.min(arrived, g.terms?.firstInstallmentCents ?? 0)
+  const suggested = again
+    ? (g.dropOutRefundCents ?? 0)
+    : refundPolicy === 'first_payment_kept'
+      ? arrived - deposit
+      : 0
+  const [asking, setAsking] = useState(false)
+  const [text, setText] = useState(dollarsFor(suggested))
+  const [sent, setSent] = useState(false)
+  const reported = g.payments.some((p) => p.status === 'reported')
+  const gift = (g.terms?.giftCents ?? 0) > 0 && arrived === 0
+  const refund = centsFrom(text)
+  const problem =
+    text.trim() && !/^\$?\s*[\d,]*(\.\d{0,2})?$/.test(text.trim())
+      ? 'Type an amount, like 450.'
+      : refund > arrived
+        ? `That’s more than ${g.firstName} paid (${money(arrived)}).`
+        : null
+  const name = g.firstName
+  // Money going out now needs the tick: all of it the first time, the extra when a refund grows later.
+  const before = again ? (g.dropOutRefundCents ?? 0) : 0
+  const sending = gift || problem ? 0 : refund - before
+  const close = () => {
+    setAsking(false)
+    setSent(false)
+    setText(dollarsFor(suggested))
+  }
+  const row = (what: string, amount: string, strong = false) => (
+    <div
+      className={`flex justify-between gap-3 ${strong ? 'border-t border-royal/20 pt-1.5 font-bold' : ''}`}
+    >
+      <span>{what}</span>
+      <span>{amount}</span>
+    </div>
+  )
+  return (
+    <>
+      <button type="button" onClick={() => setAsking(true)} className={smallOutlined}>
+        {again ? 'Change refund' : 'Dropped out'}
+      </button>
+      {asking && (
+        <ConfirmDialog
+          title={again ? `Change ${name}’s refund?` : `${name} dropped out?`}
+          confirmLabel={again ? 'Save refund' : 'Record drop-out'}
+          disabled={reported || Boolean(problem) || (sending > 0 && !sent)}
+          onConfirm={() => {
+            close()
+            onUpdate(g, { dropOut: { refundCents: gift ? 0 : refund } })
+          }}
+          onCancel={close}
+        >
+          {reported ? (
+            <p>
+              {name} says they sent a payment. Confirm it or mark it not received first, so the
+              refund is right.
+            </p>
+          ) : gift ? (
+            <p>
+              {name}’s spot was a gift, so there’s nothing to refund. They come off the trip and
+              their spot opens.
+            </p>
+          ) : (
+            <>
+              <p>
+                {again
+                  ? `Record a refund you sent ${name} later, like once someone took their spot.`
+                  : refundPolicy === 'first_payment_kept'
+                    ? `Your trip keeps the deposit, the first payment (${money(g.terms?.firstInstallmentCents ?? 0)}), when someone drops out. The rest goes back.`
+                    : 'Your trip gives money back to someone who drops out only once you fill their spot, and only as much as the new person pays for it.'}
+              </p>
+              <div className="flex flex-col gap-1.5 rounded-xl bg-royal-pale px-4 py-3 text-ink">
+                {row(`${name} paid`, money(arrived))}
+                {again
+                  ? row('Refunded so far', money(g.dropOutRefundCents ?? 0), true)
+                  : refundPolicy === 'first_payment_kept'
+                    ? [
+                        <span key="d">{row('Deposit you keep', `−${money(deposit)}`)}</span>,
+                        <span key="r">{row('Refund', money(arrived - deposit), true)}</span>,
+                      ]
+                    : row('Refund now', money(0), true)}
+              </div>
+              <label className="flex flex-col gap-1.5 text-sm font-semibold">
+                Refund you’re sending
+                <Money value={text} onChange={setText} />
+                {problem ? (
+                  <span className="font-semibold text-[#B42318]">{problem}</span>
+                ) : (
+                  <span className="font-normal text-muted">
+                    Worked out from {name}’s payments and their agreement. You can change it, never
+                    above what they paid.
+                  </span>
+                )}
+              </label>
+              {sending > 0 && (
+                <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-royal-pale px-4 py-3 text-ink">
+                  <input
+                    type="checkbox"
+                    checked={sent}
+                    onChange={(e) => setSent(e.target.checked)}
+                    className="mt-0.5 h-5 w-5 shrink-0 accent-royal"
+                  />
+                  <span>
+                    I sent {name} {money(sending)}
+                  </span>
+                </label>
+              )}
+              <p className="text-sm text-muted">
+                {again
+                  ? `We email ${name} the new amount.`
+                  : `${name} comes off the trip and their spot opens. We email them what they paid, what you kept and what you sent back.`}
+              </p>
+            </>
           )}
         </ConfirmDialog>
       )}

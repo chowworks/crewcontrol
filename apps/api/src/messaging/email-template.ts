@@ -114,6 +114,16 @@ export interface EmailContext {
     /** Why it didn't arrive, in the organizer's words; "" when they gave none. */
     reason: string
   }
+  /**
+   * In the email to a guest who dropped out (owner's decision, 2026-12-06): what they paid, what the organizer kept and
+   * what they sent back, as the organizer saw it. A gifted spot says nothing about money.
+   */
+  dropOut?: {
+    paid: string
+    kept: string
+    refund: string
+    gifted: boolean
+  }
   /** In an announcement (issue #12): who posted it and what they wrote. */
   announcement?: {
     from: string
@@ -277,6 +287,7 @@ export type VariableGroup =
   | 'alert'
   | 'vendor'
   | 'giftClaimed'
+  | 'dropOut'
   | 'help'
 
 export interface Variable {
@@ -412,6 +423,12 @@ export const VARIABLES: Record<VariableGroup, Variable[]> = {
     { path: 'vendor.when', label: 'How soon (“in 1 week”, “today”)' },
     { path: 'vendor.dueToday', label: 'Due today (yes or no)' },
     { path: 'vendor.link', label: 'Its Trip Control link' },
+  ],
+  dropOut: [
+    { path: 'dropOut.paid', label: 'What they paid' },
+    { path: 'dropOut.kept', label: 'What the organizer kept' },
+    { path: 'dropOut.refund', label: 'What the organizer sent back' },
+    { path: 'dropOut.gifted', label: 'Their spot was a gift (yes or no)' },
   ],
   giftClaimed: [
     { path: 'giftClaimed.firstName', label: 'Organizer’s first name' },

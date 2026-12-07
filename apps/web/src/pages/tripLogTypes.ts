@@ -19,6 +19,7 @@ const PAYMENT_EVENTS: GuestEvent['kind'][] = [
   'payment_undone',
   'refund_sent',
   'refund_undone',
+  'drop_out_refund_changed',
   'credit_added',
   'charge_added',
   'credit_removed',

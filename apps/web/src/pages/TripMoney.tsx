@@ -30,9 +30,11 @@ function moneyOf(g: Guest) {
   const gift = g.terms?.giftCents ?? 0
   // An organizer going on their own trip: what they put in themselves is their price, already paid (issue #65).
   const own = (g.organizer ? (g.terms?.priceCents ?? 0) : 0) + gift
-  const paid = sum(g.payments, 'confirmed') + own
+  // A drop-out's refund (owner's decision, 2026-12-06) is one amount sent back out of payments that stay confirmed.
+  const dropOut = g.dropOutRefundCents ?? 0
+  const paid = sum(g.payments, 'confirmed') + own - dropOut
   const waiting = sum(g.payments, 'reported', false)
-  const refunded = sum(g.payments, 'refunded')
+  const refunded = sum(g.payments, 'refunded') + dropOut
   const signed = g.terms?.priceCents ?? 0
   const adjusted = g.terms?.adjustmentCents ?? 0
   const price = signed + adjusted
@@ -55,7 +57,11 @@ const STATUS: Record<Guest['status'], string> = {
   declined: 'Turned down',
 }
 const statusOf = (g: Guest) =>
-  g.status === 'interested' && g.waitlistedAt && !g.offeredAt ? 'Waitlist' : STATUS[g.status]
+  g.droppedOutAt
+    ? 'Dropped out'
+    : g.status === 'interested' && g.waitlistedAt && !g.offeredAt
+      ? 'Waitlist'
+      : STATUS[g.status]
 
 const outlined =
   'inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-royal px-3 text-sm font-semibold text-royal hover:bg-royal-pale'
