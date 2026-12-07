@@ -228,15 +228,25 @@ export function MoneyCard({
   const toCome = Math.max(0, totals.agreed - acceptedPaid - acceptedWaiting)
   const pct = (cents: number) => (totals.agreed ? (cents / totals.agreed) * 100 : 0)
   const paidUp = accepted.filter((r) => r.g.terms && r.m.left === 0).length
-  // Where the money arrived, so it can be checked against Zelle, Cash App and the rest.
-  const byMethod = new Map<string, number>()
-  for (const g of trip.guests)
-    for (const p of g.payments)
-      if (p.status === 'confirmed') {
-        const name = p.method.split(' · ')[0]
-        byMethod.set(name, (byMethod.get(name) ?? 0) + (p.receivedPaymentAmount ?? 0))
-      }
-  const methods = [...byMethod].sort((a, b) => b[1] - a[1])
+  // Where the money arrived, so it can be checked against Zelle, Cash App and the rest. A drop-out's refund comes off
+  // the method of their payments, latest first, and shows as the marigold part of that bar (owner's ask, 2026-12-06).
+  const byMethod = new Map<string, { kept: number; refunded: number }>()
+  const methodOf = (name: string) =>
+    byMethod.get(name) ?? byMethod.set(name, { kept: 0, refunded: 0 }).get(name)!
+  for (const g of trip.guests) {
+    let refund = g.dropOutRefundCents ?? 0
+    const confirmed = g.payments.filter((p) => p.status === 'confirmed')
+    for (const p of [...confirmed].reverse()) {
+      const m = methodOf(p.method.split(' · ')[0])
+      const cents = p.receivedPaymentAmount ?? 0
+      const back = Math.min(refund, cents)
+      refund -= back
+      m.kept += cents - back
+      m.refunded += back
+    }
+  }
+  const methods = [...byMethod].sort((a, b) => b[1].kept - a[1].kept)
+  const methodsTotal = methods.reduce((n, [, m]) => n + m.kept + m.refunded, 0)
   // Gifted spots, by who gave them (the gift's "Gift from Simone"), with gift links nobody has claimed yet.
   const gifts = new Map<string, { cents: number; who: string[] }>()
   const giftLine = (giver: string) =>
@@ -350,16 +360,27 @@ export function MoneyCard({
         <div>
           <h3 className="mb-2 text-sm font-semibold text-muted">Confirmed, by how it was paid</h3>
           <ul className="flex flex-col gap-2">
-            {methods.map(([name, cents]) => (
+            {methods.map(([name, m]) => (
               <li key={name} className="flex items-center gap-3 text-sm">
                 <span className="w-28 shrink-0 truncate font-semibold">{name}</span>
-                <span className="h-2 flex-1 overflow-hidden rounded-full bg-royal-pale">
+                <span className="flex h-2 flex-1 overflow-hidden rounded-full bg-royal-pale">
                   <span
-                    className="block h-full rounded-full bg-royal"
-                    style={{ width: `${totals.collected ? (cents / totals.collected) * 100 : 0}%` }}
+                    className="block h-full bg-royal"
+                    style={{ width: `${methodsTotal ? (m.kept / methodsTotal) * 100 : 0}%` }}
                   />
+                  {m.refunded > 0 && (
+                    <span
+                      className="block h-full bg-marigold"
+                      style={{ width: `${(m.refunded / methodsTotal) * 100}%` }}
+                    />
+                  )}
                 </span>
-                <span className="w-20 shrink-0 text-right">{money(cents)}</span>
+                <span className="w-24 shrink-0 whitespace-nowrap text-right">
+                  {money(m.kept)}
+                  {m.refunded > 0 && (
+                    <span className="block text-xs text-muted">{money(m.refunded)} refunded</span>
+                  )}
+                </span>
               </li>
             ))}
           </ul>
