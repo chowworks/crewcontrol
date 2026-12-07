@@ -1148,7 +1148,8 @@ function MyPlace({
         </div>
       )}
 
-      {me.agreement && (
+      {/* Someone who dropped out is off the trip: the email they got when they signed has their copy. */}
+      {me.agreement && !me.droppedOutAt && (
         <button type="button" onClick={() => setReading(true)} className={`${outlined} self-start`}>
           Review signed trip agreement
         </button>
