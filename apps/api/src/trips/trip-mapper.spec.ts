@@ -53,6 +53,8 @@ const guest = (id: string, status: string, firstName: string, lastName: string):
   waitlistedAt: null,
   offeredAt: null,
   refundSentAt: null,
+  droppedOutAt: null,
+  dropOutRefundCents: null,
   userId: null,
   managedByUserId: null,
   emailProblem: null,

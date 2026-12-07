@@ -192,6 +192,12 @@ export interface Guest {
   createdAt: string
   spotPaidAt: string | null
   refundSentAt: string | null
+  /**
+   * An accepted guest who dropped out (owner's decision, 2026-12-06): when, and the refund the organizer says they sent
+   * (whole cents, 0 when none yet). Both null unless they dropped out; they're turned down (declined) then.
+   */
+  droppedOutAt: string | null
+  dropOutRefundCents: number | null
   /** When they joined onto the waitlist (the trip was full), and when an organizer offered them a spot. */
   waitlistedAt: string | null
   offeredAt: string | null
@@ -617,6 +623,8 @@ export interface GuestEvent {
     | 'put_back'
     | 'refund_sent'
     | 'refund_undone'
+    | 'dropped_out'
+    | 'drop_out_refund_changed'
     | 'room_changed'
     | 'contact_changed'
     | 'credit_added'
@@ -634,7 +642,7 @@ export interface GuestEvent {
   fields: ('name' | 'email' | 'phone')[]
   /**
    * For the payment kinds: what the guest said they sent, or with payment_confirmed what arrived (whole cents). For the
-   * adjustment kinds, the adjustment's amount.
+   * adjustment kinds, the adjustment's amount. For dropped_out and drop_out_refund_changed, the refund.
    */
   amount: number | null
   /** For the adjustment kinds: the organizer's reason, and the organizer's name. */
@@ -1198,6 +1206,8 @@ export interface MyGuest {
   lastName: string
   spotPaidAt: string | null
   refundSentAt: string | null
+  /** When they dropped out (their page says only that, owner's decision 2026-12-06); null unless they did. */
+  droppedOutAt: string | null
   /** On the waitlist, and whether an organizer offered them a spot. */
   waitlistedAt: string | null
   offeredAt: string | null
@@ -1286,6 +1296,11 @@ export interface GuestUpdate {
   withdrawOffer?: boolean
   /** Turning down a guest whose payment arrived needs this: the organizer says the refund went out. */
   refundSent?: boolean
+  /**
+   * An accepted guest dropped out: they come off the trip with this refund (whole cents), which the organizer says they
+   * sent. Again on a guest who already dropped out, it changes the refund (one sent later, once their spot is filled).
+   */
+  dropOut?: { refundCents: number }
   /** Move the guest to a room, or null for no room. */
   roomId?: string | null
   /** Who looks after them: another guest on the trip with an account (by guest id), or null for themselves. */

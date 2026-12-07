@@ -151,6 +151,10 @@ model Guest {
   offeredAt             DateTime?
   // When the organizer, turning a paid guest down, said the refund went out. Records it; moves no money.
   refundSentAt          DateTime?
+  // An accepted guest who dropped out (owner's decision, 2026-12-06): when, and the refund the organizer sent them, which
+  // they can change later (migration 20261207020000_drop_outs). Both null unless they dropped out.
+  droppedOutAt          DateTime?
+  dropOutRefundCents    Int?
   // The room the guest asked for (the organizer can change it), and who they'd like to share with.
   roomId                String?
   roomNote              String                  @default("")
@@ -228,7 +232,8 @@ model GuestEvent {
   guestId      String
   at           DateTime @default(now())
   // 'joined' | 'signed' | 'said_paid' | 'payment_confirmed' | 'payment_not_received' | 'payment_undone' |
-  // 'accepted' | 'turned_down' | 'put_back' | 'refund_sent' | 'refund_undone' | 'room_changed' | 'contact_changed'
+  // 'accepted' | 'turned_down' | 'put_back' | 'refund_sent' | 'refund_undone' | 'room_changed' | 'contact_changed' |
+  // 'dropped_out' | 'drop_out_refund_changed' (amount: the refund)
   kind         String
   actorUserId  String?
   actor        String // 'guest' | 'organizer' | 'system'

@@ -67,6 +67,8 @@ function guest(id: string, extra: Record<string, unknown> = {}) {
     createdAt: at,
     spotPaidAt: null as Date | null,
     refundSentAt: null as Date | null,
+    droppedOutAt: null as Date | null,
+    dropOutRefundCents: null as number | null,
     waitlistedAt: null as Date | null,
     offeredAt: null as Date | null,
     roomId: null,
@@ -451,6 +453,62 @@ describe('a guest’s spot in Trip Control', () => {
       refundSentAt: expect.any(Date),
     })
     expect(guests[0].payments[0].status).toBe('refunded')
+  })
+
+  it('records a drop-out with the refund sent, keeps the payments, frees the room and emails the guest', async () => {
+    const { service, writes, guests, emails } = setup({}, [
+      paidGuest('jo', {
+        status: 'approved',
+        roomId: 'r1',
+        payments: [payment('p1'), payment('p2', 'confirmed', 250)],
+      }),
+    ])
+    await service.updateGuest('t1', 'jo', { dropOut: { refundCents: 250 } }, caller)
+    expect(writes[0]).toMatchObject({
+      status: 'declined',
+      roomId: null,
+      droppedOutAt: expect.any(Date),
+      dropOutRefundCents: 250,
+    })
+    // Their payments stay as they arrived: the refund is one amount on the guest.
+    expect(guests[0].payments.map((p) => p.status)).toEqual(['confirmed', 'confirmed'])
+    expect(emails.sendToGuest).toHaveBeenCalledWith(
+      'dropped_out',
+      expect.anything(),
+      expect.anything(),
+      expect.any(String),
+      { dropOut: { paid: '$7.50', kept: '$5', refund: '$2.50', gifted: false } }
+    )
+  })
+
+  it('refuses a drop-out refund over what arrived, a guest not accepted, and a payment still to confirm', async () => {
+    const { service } = setup({}, [
+      paidGuest('jo', { status: 'approved' }),
+      paidGuest('waiting'),
+      guest('said', { status: 'approved', payments: [payment('p9', 'reported')] }),
+    ])
+    await expect(
+      service.updateGuest('t1', 'jo', { dropOut: { refundCents: 501 } }, caller)
+    ).rejects.toThrow(/can’t be more than jo paid/)
+    await expect(
+      service.updateGuest('t1', 'waiting', { dropOut: { refundCents: 0 } }, caller)
+    ).rejects.toThrow(/Only an accepted guest/)
+    await expect(
+      service.updateGuest('t1', 'said', { dropOut: { refundCents: 0 } }, caller)
+    ).rejects.toThrow(/Confirm it or mark it not received/)
+  })
+
+  it('changes a drop-out’s refund later, and putting them back clears the drop-out', async () => {
+    const dropped = { status: 'declined', droppedOutAt: at, dropOutRefundCents: 0 }
+    const { service, writes } = setup({}, [paidGuest('jo', dropped)])
+    await service.updateGuest('t1', 'jo', { dropOut: { refundCents: 200 } }, caller)
+    expect(writes[0]).toMatchObject({ droppedOutAt: at, dropOutRefundCents: 200 })
+    await service.updateGuest('t1', 'jo', { status: 'approved' }, caller)
+    expect(writes[1]).toMatchObject({
+      status: 'approved',
+      droppedOutAt: null,
+      dropOutRefundCents: null,
+    })
   })
 
   it('turns down an unpaid guest with no refund to send', async () => {

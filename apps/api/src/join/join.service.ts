@@ -147,6 +147,7 @@ export class JoinService {
         lastName: row.lastName,
         spotPaidAt: row.spotPaidAt?.toISOString() ?? null,
         refundSentAt: row.refundSentAt?.toISOString() ?? null,
+        droppedOutAt: row.droppedOutAt?.toISOString() ?? null,
         waitlistedAt: row.waitlistedAt?.toISOString() ?? null,
         offeredAt: row.offeredAt?.toISOString() ?? null,
         roomId: row.roomId,

@@ -40,6 +40,7 @@ const GROUP_NAMES: Record<VariableGroup, string> = {
   alert: 'What needs them',
   vendor: 'Vendor payment',
   giftClaimed: 'Gift claimed',
+  dropOut: 'Dropped out',
   help: 'Help question',
 }
 
@@ -151,7 +152,7 @@ export class EmailsService {
     /** A reminder's date, a payment not received, an announcement, a request to guests or a deleted trip's record, and the "Stop updates for this trip" link. */
     extra: Pick<
       EmailContext,
-      'reminder' | 'payment' | 'announcement' | 'request' | 'deletion' | 'stopLink'
+      'reminder' | 'payment' | 'announcement' | 'request' | 'deletion' | 'stopLink' | 'dropOut'
     > = {},
     attachments?: Email['attachments']
   ): Promise<void> {

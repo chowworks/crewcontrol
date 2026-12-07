@@ -135,6 +135,8 @@ function standing(g: Guest, trip: OrganizerTrip, full: boolean): string {
   const payFirst = trip.joinMode !== 'accept_first'
   const paid = confirmedCents(g)
   const reported = g.payments.filter((p) => p.status === 'reported').at(-1)
+  if (g.status === 'declined' && g.droppedOutAt)
+    return `Dropped out · ${money(g.dropOutRefundCents ?? 0)} refunded`
   if (g.status === 'declined')
     return g.refundSentAt ? `Turned down · refunded ${day(g.refundSentAt)}` : 'Turned down'
   if (g.status === 'approved') {
@@ -1182,6 +1184,10 @@ export function eventText(e: GuestEvent): string {
       return 'Refund marked as sent'
     case 'refund_undone':
       return 'Refund mark taken off'
+    case 'dropped_out':
+      return `Dropped out, refund${amount} sent`
+    case 'drop_out_refund_changed':
+      return `Drop-out refund changed to${amount}`
     case 'room_changed':
       return e.toRoom
         ? e.fromRoom
@@ -1247,7 +1253,9 @@ function GuestHistory({
     k === 'said_paid' ||
     k === 'accepted' ||
     k === 'turned_down' ||
-    k === 'refund_sent'
+    k === 'refund_sent' ||
+    k === 'dropped_out' ||
+    k === 'drop_out_refund_changed'
   const time = (iso: string) =>
     new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
   return (

@@ -387,6 +387,8 @@ function toGuest(
     createdAt: row.createdAt.toISOString(),
     spotPaidAt: row.spotPaidAt?.toISOString() ?? null,
     refundSentAt: row.refundSentAt?.toISOString() ?? null,
+    droppedOutAt: row.droppedOutAt?.toISOString() ?? null,
+    dropOutRefundCents: row.dropOutRefundCents ?? null,
     waitlistedAt: row.waitlistedAt?.toISOString() ?? null,
     offeredAt: row.offeredAt?.toISOString() ?? null,
     payments,
