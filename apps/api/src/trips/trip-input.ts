@@ -125,7 +125,7 @@ function section(item: Body): TripSection {
   }
 }
 
-function paymentMethod(item: Body): PaymentMethod {
+function paymentMethod(item: Body, installmentCount: number): PaymentMethod {
   const kind = item.kind
   if (!PAYMENT_METHOD_KINDS.some((k) => k.kind === kind))
     fail(
@@ -137,7 +137,37 @@ function paymentMethod(item: Body): PaymentMethod {
     label: custom ? text(item, 'label', 40) : '',
     // A custom method may be just its name ("Pay in person").
     handle: text(item, 'handle', 120, !custom),
+    ...usedFor(item, installmentCount),
   }
+}
+
+/**
+ * Which payments a way to pay is for (issue #154): whole numbers from 1 to the number of payments, each once. Left out
+ * when it's every payment, so a trip that never splits is stored as before.
+ */
+function usedFor(item: Body, installmentCount: number): { usedFor?: number[] } {
+  const raw = item.usedFor
+  if (raw === undefined || raw === null) return {}
+  if (!Array.isArray(raw)) fail('usedFor must be a list of payment numbers')
+  const numbers = [...new Set(raw as unknown[])]
+  if (
+    numbers.some(
+      (n) => !Number.isInteger(n) || (n as number) < 1 || (n as number) > installmentCount
+    )
+  )
+    fail(`usedFor must list payments from 1 to ${installmentCount}`)
+  if (numbers.length === 0) fail('Tick at least one payment for each way to pay')
+  return numbers.length === installmentCount
+    ? {}
+    : { usedFor: (numbers as number[]).sort((a, b) => a - b) }
+}
+
+/** Every payment needs at least one way to pay, once the trip lists any. */
+function everyPaymentPayable(methods: PaymentMethod[], installmentCount: number) {
+  if (methods.length === 0) return
+  for (let n = 1; n <= installmentCount; n++)
+    if (!methods.some((m) => !m.usedFor || m.usedFor.includes(n)))
+      fail(`Payment ${n} has no way to pay`)
 }
 
 /** Days before a date to remind guests: one of REMIND_DAYS, or null for no reminder. */
@@ -224,6 +254,11 @@ export function parseTripInput(raw: unknown): TripInput {
   // One limit for the whole trip, the sections' photos included (owner's decision, 2026-11-15).
   if (photos.length + sections.reduce((n, s) => n + s.photos.length, 0) > MAX_TRIP_PHOTOS)
     fail(`A trip can have at most ${MAX_TRIP_PHOTOS} photos, its sections' photos included`)
+  const paymentMethods =
+    body.paymentMethods === undefined
+      ? []
+      : list(body, 'paymentMethods', 8).map((m) => paymentMethod(m, installmentCount))
+  everyPaymentPayable(paymentMethods, installmentCount)
   return {
     name: text(body, 'name', 80),
     destination: text(body, 'destination', 80),
@@ -239,8 +274,7 @@ export function parseTripInput(raw: unknown): TripInput {
     paymentShares: shares,
     galleryTitle: text(body, 'galleryTitle', 40, false) || 'Photos',
     showGuestNames: bool(body, 'showGuestNames'),
-    paymentMethods:
-      body.paymentMethods === undefined ? [] : list(body, 'paymentMethods', 8).map(paymentMethod),
+    paymentMethods,
     paymentInstructions: text(body, 'paymentInstructions', 1000, false),
     published: bool(body, 'published'),
     photos,

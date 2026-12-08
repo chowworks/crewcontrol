@@ -478,7 +478,42 @@ export interface PaymentMethod {
   label: string
   /** The handle (a $cashtag, phone, email or @username), or for a custom method how to do it. */
   handle: string
+  /**
+   * Which payments of the plan this way is for, by number from 1 (issue #154): payments 1 and 2 to Kendra's Cash App,
+   * 3 and 4 to the resort. Left out when it's for every payment, as on every trip before.
+   */
+  usedFor?: number[]
 }
+
+/** Whether a way to pay is for payment `n` (from 1). */
+export const usedForPayment = (m: PaymentMethod, n: number): boolean =>
+  !m.usedFor || m.usedFor.includes(n)
+
+/** Whether the trip sends different payments different ways (issue #154). */
+export const splitsWaysToPay = (methods: PaymentMethod[]): boolean =>
+  methods.some((m) => m.usedFor !== undefined)
+
+/**
+ * The payment a guest pays next, by number from 1: the first one that what they paid and reported doesn't cover yet.
+ * The last one when everything is covered.
+ */
+export function nextPaymentNumber(
+  terms: Pick<GuestTerms, 'schedule' | 'paidCents' | 'pendingCents'>
+): number {
+  const counted = terms.paidCents + terms.pendingCents
+  let sum = 0
+  for (let i = 0; i < terms.schedule.length; i++) {
+    sum += terms.schedule[i].amountCents
+    if (counted < sum) return i + 1
+  }
+  return Math.max(1, terms.schedule.length)
+}
+
+/** A way to pay's name without its handle: "Cash App", or a custom way's own name ("Aruba Resort"). */
+export const paymentMethodName = (m: PaymentMethod): string =>
+  m.kind === 'custom'
+    ? m.label.trim() || 'Other'
+    : (PAYMENT_METHOD_KINDS.find((k) => k.kind === m.kind)?.name ?? 'Other')
 
 /** A payment method in one line: "Zelle · (555) 010-0199", "Pay in person · Hand it to me at dinner". */
 export function paymentMethodLabel(m: PaymentMethod): string {

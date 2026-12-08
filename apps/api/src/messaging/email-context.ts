@@ -1,7 +1,10 @@
 import { money } from '../join/agreement'
 import { canPay, owed } from '../join/guest-pay'
 import {
-  PAYMENT_METHOD_KINDS,
+  nextPaymentNumber,
+  paymentMethodName,
+  splitsWaysToPay,
+  usedForPayment,
   datedSchedule,
   receiptToForward,
   totalDueCents,
@@ -100,6 +103,8 @@ export function guestEmailContext(
     'paymentPlan' in trip ? trip.paymentPlan.map((p) => p.dueOn) : trip.paymentDueDates
   const plan = terms ? datedSchedule(terms, tripDue) : []
   const hasDeposit = plan.length > 1 && plan[0].amountCents !== plan[1].amountCents
+  const nextPayment = terms ? nextPaymentNumber(terms) : 1
+  const ways = facts.paymentMethods.filter((m) => usedForPayment(m, nextPayment))
   return {
     trip: {
       name: trip.name,
@@ -135,17 +140,15 @@ export function guestEmailContext(
     paymentDetails:
       terms && left
         ? {
-            methods: facts.paymentMethods.map((m) => ({
-              name:
-                m.kind === 'custom'
-                  ? m.label.trim() || 'Other'
-                  : (PAYMENT_METHOD_KINDS.find((k) => k.kind === m.kind)?.name ?? 'Other'),
-              handle: m.handle.trim(),
-            })),
-            oneMethod: facts.paymentMethods.length === 1,
+            // Only the ways for the payment they pay next (issue #154): payment 3 may go to the resort, not Kendra.
+            methods: ways.map((m) => ({ name: paymentMethodName(m), handle: m.handle.trim() })),
+            oneMethod: ways.length === 1,
+            // Every payment goes the same ways, so "Send Kendra $400"; once they differ, just "Send $600".
+            toOrganizer: !splitsWaysToPay(facts.paymentMethods),
+            nextPayment,
             instructions: facts.paymentInstructions,
             receiptsEmail: facts.receiptsEmail ?? '',
-            receiptToForward: receiptToForward(facts.paymentMethods),
+            receiptToForward: receiptToForward(ways),
             price: money(terms.priceCents),
             // The organizer's credits and charges (issue #17), signed, and the price with them.
             adjustments:
@@ -156,9 +159,16 @@ export function guestEmailContext(
             total: money(totalDueCents(terms)),
             firstPayment: money(terms.firstInstallmentCents),
             firstDue: plan[0]?.dueOn ? day(plan[0].dueOn) : '',
-            plan: plan.map((p) => ({
+            plan: plan.map((p, i) => ({
               date: p.dueOn ? day(p.dueOn) : '',
               amount: money(p.amountCents),
+              // Where each payment goes, once the trip sends them different ways: "Cash App", "Aruba Resort".
+              way: splitsWaysToPay(facts.paymentMethods)
+                ? facts.paymentMethods
+                    .filter((m) => usedForPayment(m, i + 1))
+                    .map(paymentMethodName)
+                    .join(' or ')
+                : '',
             })),
             onePayment: plan.length <= 1,
             datesSet: plan.length > 0 && plan.every((p) => p.dueOn),

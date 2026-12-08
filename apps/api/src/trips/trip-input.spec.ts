@@ -250,6 +250,36 @@ describe('payments', () => {
       expect(() => parseTripInput({ ...valid, paymentMethods: [bad] })).toThrow(BadRequestException)
   })
 
+  it('keeps which payments each way to pay is for, and needs a way for every payment (issue #154)', () => {
+    const four = { ...valid, installmentCount: 4 }
+    const cash = { kind: 'cashapp', label: '', handle: '$kendra' }
+    const resort = { kind: 'custom', label: 'Aruba Resort', handle: 'Call (555) 010-0142' }
+    expect(
+      parseTripInput({
+        ...four,
+        paymentMethods: [
+          { ...cash, usedFor: [2, 1, 2] },
+          { ...resort, usedFor: [3, 4] },
+        ],
+      }).paymentMethods
+    ).toEqual([
+      { kind: 'cashapp', label: '', handle: '$kendra', usedFor: [1, 2] },
+      { kind: 'custom', label: 'Aruba Resort', handle: 'Call (555) 010-0142', usedFor: [3, 4] },
+    ])
+    // Every payment ticked is stored as for all of them, as before.
+    expect(
+      parseTripInput({ ...four, paymentMethods: [{ ...cash, usedFor: [1, 2, 3, 4] }] })
+        .paymentMethods
+    ).toEqual([{ kind: 'cashapp', label: '', handle: '$kendra' }])
+    expect(() =>
+      parseTripInput({ ...four, paymentMethods: [{ ...cash, usedFor: [1, 2] }] })
+    ).toThrow(/Payment 3 has no way to pay/)
+    for (const usedFor of [[], [5], [0], ['1'], 'all'])
+      expect(() =>
+        parseTripInput({ ...four, paymentMethods: [{ ...cash, usedFor }, resort] })
+      ).toThrow(BadRequestException)
+  })
+
   it('takes a payment report only when the guest certifies it', () => {
     const report = { guestPaymentAmount: 50000, methodIndex: 0, sentOn: '2026-10-24', note: ' ' }
     expect(() => parsePaymentReport(report)).toThrow(/I sent this payment/)
