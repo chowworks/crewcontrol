@@ -119,6 +119,8 @@ export function Expenses({
   )
   const onHand = collected - paid
   const atEnd = agreed - paid - owed
+  // A trip that doesn't collect payments (issue #153) tracks only the organizer's own costs: nothing comes in.
+  const pays = trip.collectsPayments
 
   return (
     <div className="flex flex-col gap-3 border-t border-[#E4E9EE] pt-5">
@@ -130,17 +132,19 @@ export function Expenses({
           {error}
         </p>
       )}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className={`grid grid-cols-2 gap-3 ${pays ? 'sm:grid-cols-4' : ''}`}>
         {stat('Paid to vendors', paid)}
         {stat('Still owed', owed)}
-        {stat('On hand now', onHand, onHand < 0)}
-        {stat('Left after bills', atEnd, atEnd < 0)}
+        {pays && stat('On hand now', onHand, onHand < 0)}
+        {pays && stat('Left after bills', atEnd, atEnd < 0)}
       </div>
 
-      <p className="text-sm text-muted">
-        On hand now is all money in less what you’ve paid. Left after bills is what accepted guests
-        agreed to pay, less every cost.
-      </p>
+      {pays && (
+        <p className="text-sm text-muted">
+          On hand now is all money in less what you’ve paid. Left after bills is what accepted
+          guests agreed to pay, less every cost.
+        </p>
+      )}
       {!admin && (
         <button type="button" className={`${filled} self-end`} onClick={() => setEditing('new')}>
           <Plus className="h-4 w-4" aria-hidden="true" />
@@ -149,8 +153,9 @@ export function Expenses({
       )}
       {expenses.length === 0 ? (
         <p className="rounded-xl bg-royal-pale px-4 py-3 text-ink">
-          Add what you pay for the trip (the house, the resort, a chef) to see what’s left after
-          costs. Travel HQ only records it; the money still goes from you to them.
+          {pays
+            ? 'Add what you pay for the trip (the house, the resort, a chef) to see what’s left after costs. Travel HQ only records it; the money still goes from you to them.'
+            : 'Add what you pay for the trip (the house, a chef, the boat) with its due date, and we remind you a week before. Travel HQ only records it; the money still goes from you to them.'}
         </p>
       ) : (
         <ul className="flex flex-col divide-y divide-[#E4E9EE]">

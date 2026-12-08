@@ -100,6 +100,7 @@ const EMPTY: TripInput = {
   maxGuests: null,
   joinMode: 'accept_first',
   refundPolicy: 'spot_filled',
+  collectsPayments: true,
   options: DEFAULT_TRIP_OPTIONS,
 }
 
@@ -272,7 +273,14 @@ export function EditTripPage() {
   const [savedTrip, setSavedTrip] = useState(JSON.stringify(EMPTY))
   const [savedRooms, setSavedRooms] = useState('[]')
   const [params, setParams] = useSearchParams()
-  const step = Math.min(STEPS.length, Math.max(1, Number(params.get('step')) || 1))
+  const asked = Math.min(STEPS.length, Math.max(1, Number(params.get('step')) || 1))
+  // A trip that doesn't collect payments (issue #153) leaves out Pricing and Payments: the steps it shows, by number.
+  const shown = trip.collectsPayments ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 6]
+  // A step it leaves out (an old link) opens the next one it shows.
+  const step = shown.find((n) => n >= asked) ?? STEPS.length
+  const at = shown.indexOf(step)
+  const next = shown[at + 1] ?? null
+  const prev = shown[at - 1] ?? null
   const roomsDirty = Boolean(id) && JSON.stringify(rooms) !== savedRooms
   const goingPending = Boolean(id) && goingWant === true && !going
   const dirty =
@@ -297,7 +305,9 @@ export function EditTripPage() {
   }, [cheapestRoom, trip.costPerPersonCents])
 
   // Rooms priced apart from the trip need guests to pick one (owner's decision, 2026-10-29): both switches stay on.
-  const pricedApart = roomsPricedApart(rooms, trip.costPerPersonCents)
+  const pricedApart = trip.collectsPayments && roomsPricedApart(rooms, trip.costPerPersonCents)
+  // Priced by room (step 4), which a trip that doesn't collect payments never is.
+  const byRoom = trip.collectsPayments && trip.options.costSplit === 'room'
   useEffect(() => {
     if (pricedApart && !(trip.options.roomChoice && trip.options.roomRequired))
       setTrip((t) => ({ ...t, options: { ...t.options, roomChoice: true, roomRequired: true } }))
@@ -385,17 +395,23 @@ export function EditTripPage() {
   /** Saves the trip and, when they changed, its rooms. True when everything saved. */
   async function save(): Promise<boolean> {
     const roomsBad = roomsDirty && rooms.some((r) => roomProblem(r))
+    // A trip that doesn't collect payments (issue #153) never shows Pricing or Payments, so nothing there can be wrong.
+    const pays = trip.collectsPayments
     const roomPricesBad =
-      roomsDirty && trip.options.costSplit === 'room' && rooms.some((r) => roomProblem(r, true))
-    const methodsBad = trip.paymentMethods.some((m) => methodProblem(m))
+      pays &&
+      roomsDirty &&
+      trip.options.costSplit === 'room' &&
+      rooms.some((r) => roomProblem(r, true))
+    const methodsBad = pays && trip.paymentMethods.some((m) => methodProblem(m))
     const planBad =
-      trip.paymentDueDates.some((d, i) => i > 0 && d < trip.paymentDueDates[i - 1]) ||
-      (trip.firstPaymentCents ?? 0) > trip.costPerPersonCents ||
-      sharesProblem(
-        trip.paymentShares,
-        trip.costPerPersonCents,
-        trip.options.costSplit === 'room' && roomsPricedApart(rooms, trip.costPerPersonCents)
-      ) !== null
+      pays &&
+      (trip.paymentDueDates.some((d, i) => i > 0 && d < trip.paymentDueDates[i - 1]) ||
+        (trip.firstPaymentCents ?? 0) > trip.costPerPersonCents ||
+        sharesProblem(
+          trip.paymentShares,
+          trip.costPerPersonCents,
+          trip.options.costSplit === 'room' && roomsPricedApart(rooms, trip.costPerPersonCents)
+        ) !== null)
     // A problem can sit on another step than this one: open that step, where it shows beside its field.
     const problemStep = goingPhoneProblem
       ? 2
@@ -457,7 +473,7 @@ export function EditTripPage() {
         const created = await api.createTrip(trip, chosen)
         // A new trip is made on its first save, and the editor carries on at the next step.
         setSavedTrip(JSON.stringify(trip))
-        navigate(`/organize/${created.id}?step=${Math.min(step + 1, STEPS.length)}`, {
+        navigate(`/organize/${created.id}?step=${next ?? STEPS.length}`, {
           replace: true,
         })
         return false
@@ -578,9 +594,9 @@ export function EditTripPage() {
       ) : (
         <StepsFrame
           title={admin ? 'View trip' : id ? 'Edit trip' : 'New trip'}
-          steps={STEPS}
-          step={step}
-          onStep={goTo}
+          steps={shown.map((n) => STEPS[n - 1])}
+          step={at + 1}
+          onStep={(i) => goTo(shown[i - 1])}
         >
           {admin && id && <AdminViewNote tripId={id} />}
           {/* An admin's look changes nothing: every field and button on the steps is disabled. */}
@@ -645,6 +661,18 @@ export function EditTripPage() {
                     />
                     <FormattingHint />
                   </label>
+                  <CollectsPaymentsQuestion
+                    value={trip.collectsPayments}
+                    locked={guests.some((g) => !g.organizer)}
+                    onChange={(v) =>
+                      setTrip((t) => ({
+                        ...t,
+                        collectsPayments: v,
+                        // Paying first needs a payment: without payments the nearest is the first to join getting in.
+                        joinMode: !v && t.joinMode === 'pay_first' ? 'first_come' : t.joinMode,
+                      }))
+                    }
+                  />
                 </Card>
                 <Card title="Key dates">
                   {trip.keyDates.map((d, i) => (
@@ -755,7 +783,8 @@ export function EditTripPage() {
                   </AddButton>
                   <p className="text-sm text-muted">
                     Dates sort themselves when you save. A reminder goes out in the morning, by
-                    email, with a link to stop them. Payment due dates go in step 5, Payments.
+                    email, with a link to stop them.
+                    {trip.collectsPayments && ' Payment due dates go in step 5, Payments.'}
                   </p>
                 </Card>
               </>
@@ -780,13 +809,17 @@ export function EditTripPage() {
                       className={`${field} min-h-[80px]`}
                       value={
                         trip.options.signupNote ||
-                        defaultSignupNote(trip.organizerName, trip.joinMode)
+                        defaultSignupNote(trip.organizerName, trip.joinMode, trip.collectsPayments)
                       }
                       maxLength={500}
                       onChange={(e) => {
                         // Left as the default, it stays empty, so it follows the host's name and the join mode.
                         const v = e.target.value
-                        const fallback = defaultSignupNote(trip.organizerName, trip.joinMode)
+                        const fallback = defaultSignupNote(
+                          trip.organizerName,
+                          trip.joinMode,
+                          trip.collectsPayments
+                        )
                         setOption('signupNote', v.trim() === fallback ? '' : v)
                       }}
                     />
@@ -805,6 +838,7 @@ export function EditTripPage() {
                   />
                   {id && !admin && (
                     <GoingQuestion
+                      signs={trip.collectsPayments}
                       going={going}
                       want={goingWant}
                       phone={goingPhone}
@@ -816,15 +850,16 @@ export function EditTripPage() {
                   <fieldset className="flex flex-col gap-2.5">
                     <legend className="mb-1 text-sm font-semibold">Who gets a spot</legend>
                     <p className="mb-1 text-sm text-muted">
-                      Guests sign in and sign the trip agreement before they get a spot. You choose
-                      whether they pay before or after you accept them.
+                      {trip.collectsPayments
+                        ? 'Guests sign in and sign the trip agreement before they get a spot. You choose whether they pay before or after you accept them.'
+                        : 'Guests sign in and press Join. You choose whether you accept each one, or the first to join get in.'}
                     </p>
                     {guests.some((g) => g.signedAt) && (
                       <p className="rounded-xl bg-royal-pale px-4 py-3 text-sm text-ink">
                         Guests have signed under this choice, so it can’t change now.
                       </p>
                     )}
-                    {JOIN_MODES.map((m) => (
+                    {(trip.collectsPayments ? JOIN_MODES : JOIN_MODES_NO_PAYMENTS).map((m) => (
                       <label
                         key={m.value}
                         className={`flex cursor-pointer items-start gap-3 rounded-xl border-2 p-3.5 ${
@@ -846,44 +881,46 @@ export function EditTripPage() {
                       </label>
                     ))}
                   </fieldset>
-                  <fieldset className="flex flex-col gap-2.5">
-                    <legend className="mb-1 text-sm font-semibold">
-                      Refunds when someone drops out
-                    </legend>
-                    <p className="mb-1 text-sm text-muted">
-                      Whatever you pick, anyone you turn down or remove gets everything back.
-                    </p>
-                    {guests.some((g) => g.signedAt) && (
-                      <p className="rounded-xl bg-royal-pale px-4 py-3 text-sm text-ink">
-                        Guests have signed under these terms, so they can’t change now.
+                  {trip.collectsPayments && (
+                    <fieldset className="flex flex-col gap-2.5">
+                      <legend className="mb-1 text-sm font-semibold">
+                        Refunds when someone drops out
+                      </legend>
+                      <p className="mb-1 text-sm text-muted">
+                        Whatever you pick, anyone you turn down or remove gets everything back.
                       </p>
-                    )}
-                    {REFUND_POLICIES.map((r) => (
-                      <label
-                        key={r.value}
-                        className={`flex cursor-pointer items-start gap-3 rounded-xl border-2 p-3.5 ${
-                          trip.refundPolicy === r.value
-                            ? 'border-royal bg-royal-pale'
-                            : 'border-rule'
-                        }`}
-                      >
-                        <input
-                          type="radio"
-                          name="refundPolicy"
-                          checked={trip.refundPolicy === r.value}
-                          disabled={guests.some((g) => g.signedAt)}
-                          onChange={() => set('refundPolicy', r.value)}
-                          className="mt-1 h-4 w-4 accent-royal"
-                        />
-                        <span className="flex flex-col gap-0.5">
-                          <span className="font-semibold">{r.label}</span>
-                          <span className="text-sm text-muted">{r.hint}</span>
-                        </span>
-                      </label>
-                    ))}
-                    <SuggestTerms tripId={id} />
-                  </fieldset>
-                  <AgreementButton tripId={id} />
+                      {guests.some((g) => g.signedAt) && (
+                        <p className="rounded-xl bg-royal-pale px-4 py-3 text-sm text-ink">
+                          Guests have signed under these terms, so they can’t change now.
+                        </p>
+                      )}
+                      {REFUND_POLICIES.map((r) => (
+                        <label
+                          key={r.value}
+                          className={`flex cursor-pointer items-start gap-3 rounded-xl border-2 p-3.5 ${
+                            trip.refundPolicy === r.value
+                              ? 'border-royal bg-royal-pale'
+                              : 'border-rule'
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="refundPolicy"
+                            checked={trip.refundPolicy === r.value}
+                            disabled={guests.some((g) => g.signedAt)}
+                            onChange={() => set('refundPolicy', r.value)}
+                            className="mt-1 h-4 w-4 accent-royal"
+                          />
+                          <span className="flex flex-col gap-0.5">
+                            <span className="font-semibold">{r.label}</span>
+                            <span className="text-sm text-muted">{r.hint}</span>
+                          </span>
+                        </label>
+                      ))}
+                      <SuggestTerms tripId={id} />
+                    </fieldset>
+                  )}
+                  {trip.collectsPayments && <AgreementButton tripId={id} />}
                 </Card>
                 <Card title="Who's going">
                   <Toggle
@@ -1085,7 +1122,7 @@ export function EditTripPage() {
                     </p>
                   )}
                   <Toggle
-                    disabled={pricedApart || trip.options.costSplit === 'room'}
+                    disabled={pricedApart || byRoom}
                     checked={trip.options.roomChoice}
                     onChange={(v) =>
                       setTrip((t) => ({
@@ -1095,7 +1132,7 @@ export function EditTripPage() {
                     }
                     label="Guests pick their room"
                     hint={
-                      trip.options.costSplit === 'room'
+                      byRoom
                         ? 'Guests pick one of the rooms below when they sign up, and the trip page shows who’s in each. Always on while the trip prices by room (step 4).'
                         : 'Guests pick one of the rooms below when they sign up, and the trip page shows who’s in each. Off: you place guests in rooms.'
                     }
@@ -1230,10 +1267,10 @@ export function EditTripPage() {
               </p>
             )}
             <div className="flex flex-wrap justify-between gap-3">
-              {step > 1 ? (
+              {prev ? (
                 <button
                   type="button"
-                  onClick={() => goTo(step - 1)}
+                  onClick={() => goTo(prev)}
                   disabled={saving || uploading}
                   className={outlineButton}
                 >
@@ -1245,7 +1282,7 @@ export function EditTripPage() {
               {!(admin && step === STEPS.length) && (
                 <button
                   type="button"
-                  onClick={() => (step < STEPS.length ? goTo(step + 1) : void save())}
+                  onClick={() => (next ? goTo(next) : void save())}
                   disabled={saving || uploading}
                   className="min-h-[44px] rounded-xl bg-royal px-5 font-semibold text-white hover:bg-royal-dark disabled:opacity-60"
                 >
@@ -1253,11 +1290,11 @@ export function EditTripPage() {
                     ? 'Saving…'
                     : !id
                       ? 'Create trip and continue'
-                      : step === STEPS.length
+                      : !next
                         ? 'Save'
                         : dirty
-                          ? `Save and continue to ${STEPS[step]}`
-                          : `Continue to ${STEPS[step]}`}
+                          ? `Save and continue to ${STEPS[next - 1]}`
+                          : `Continue to ${STEPS[next - 1]}`}
                 </button>
               )}
             </div>
@@ -1617,6 +1654,85 @@ const JOIN_MODES = [
     hint: 'Spots go in the order you confirm payments arrived. You don’t choose; the money does. Best for popular trips where fairness matters more than picking. Anyone who pays after the trip fills gets a full refund from you.',
   },
 ] as const
+
+/** Who gets a spot on a trip that doesn't collect payments (issue #153): nobody pays first. */
+const JOIN_MODES_NO_PAYMENTS = [
+  {
+    value: 'accept_first',
+    label: 'You accept each guest',
+    hint: 'You pick who comes. Each guest who joins waits in Actions until you accept them or turn them down.',
+  },
+  {
+    value: 'first_come',
+    label: 'First to join gets in',
+    hint: 'Guests are in as soon as they join, while spots are left. After that, they go on the waitlist.',
+  },
+] as const
+
+/**
+ * Whether the trip collects payments (issue #153; owner's decisions, 2026-12-07). No: Travel HQ runs the crew (who's
+ * in, key dates, reminders, announcements) and leaves out Pricing, Payments and everything about money. Fixed once a
+ * guest has joined.
+ */
+function CollectsPaymentsQuestion({
+  value,
+  locked,
+  onChange,
+}: {
+  value: boolean
+  locked: boolean
+  onChange: (v: boolean) => void
+}) {
+  const choices = [
+    {
+      v: true,
+      label: 'Yes',
+      hint: 'Guests pay you (or whoever you say), and you track who’s paid.',
+    },
+    {
+      v: false,
+      label: 'No',
+      hint: 'Use Travel HQ to run the crew: who’s in, key dates, reminders and announcements. No money in the app.',
+    },
+  ]
+  return (
+    <fieldset className="flex flex-col gap-2.5">
+      <legend className="mb-1 font-semibold">Are you collecting payments in Travel HQ?</legend>
+      {locked && (
+        <p className="rounded-xl bg-royal-pale px-4 py-3 text-sm text-ink">
+          Guests have joined, so this can’t change now.
+        </p>
+      )}
+      <div className="grid gap-2.5 sm:grid-cols-2">
+        {choices.map((c) => (
+          <label
+            key={c.label}
+            className={`flex cursor-pointer items-start gap-3 rounded-xl border-2 p-3.5 ${
+              value === c.v ? 'border-royal bg-royal-pale' : 'border-rule'
+            }`}
+          >
+            <input
+              type="radio"
+              name="collectsPayments"
+              checked={value === c.v}
+              disabled={locked}
+              onChange={() => onChange(c.v)}
+              className="mt-1 h-4 w-4 accent-royal"
+            />
+            <span className="flex flex-col gap-0.5">
+              <span className="font-semibold">{c.label}</span>
+              <span className="text-sm text-muted">{c.hint}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+      <span className="text-sm text-muted">
+        With No, the Pricing and Payments steps are left out. You can change this until the first
+        guest joins.
+      </span>
+    </fieldset>
+  )
+}
 
 /**
  * The agreement guests sign, read-only: Travel HQ writes it and fills in the trip's saved facts, and organizers

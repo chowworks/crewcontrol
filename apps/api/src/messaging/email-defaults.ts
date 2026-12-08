@@ -34,7 +34,7 @@ export const EMAIL_KINDS: EmailKind[] = [
     groups: ['trip', 'guest', 'paymentDetails'],
     subject: 'You signed up for {{trip.name}}',
     body: `<p>Hi {{guest.firstName}},</p>
-<p>You signed the trip agreement for <strong>{{trip.name}}</strong>, {{trip.dates}}.</p>
+{{#if trip.collectsPayments}}<p>You signed the trip agreement for <strong>{{trip.name}}</strong>, {{trip.dates}}.</p>{{else}}<p>You joined <strong>{{trip.name}}</strong>, {{trip.dates}}.</p>{{/if}}
 {{#if guest.waitlisted}}
 <p>The trip is full right now, so you're on the waitlist. {{trip.organizerName}} will let you know if a spot opens.</p>
 {{else}}{{#if guest.canPay}}
@@ -46,11 +46,13 @@ ${plan('Your')}
 {{/each}}</ul>
 {{#if paymentDetails.instructions}}<p>{{paymentDetails.instructions}}</p>{{/if}}
 {{#if paymentDetails.receiptsEmail}}<p>Then forward the {{paymentDetails.receiptToForward}} to <strong>{{paymentDetails.receiptsEmail}}</strong> from the email you sign in with, and it’s recorded for you. Or press "I've paid" on your trip page so {{trip.organizerName}} knows to look for it.</p>{{else}}<p>Then press "I've paid" on your trip page so {{trip.organizerName}} knows to look for it.</p>{{/if}}
+{{else}}{{#if guest.accepted}}
+<p>You’re in. You’re going!</p>
 {{else}}
-<p>{{trip.organizerName}} will look at your spot next. Once you're accepted, your trip page shows how to pay.</p>
-{{/if}}{{/if}}
+<p>{{trip.organizerName}} will look at your spot next.{{#if trip.collectsPayments}} Once you're accepted, your trip page shows how to pay.{{/if}}</p>
+{{/if}}{{/if}}{{/if}}
 <p><a href="{{trip.pageLink}}" style="display:inline-block;background:#5A2D91;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px;">Open your trip page</a></p>
-<p>Your copy of the agreement is there too.</p>`,
+{{#if trip.collectsPayments}}<p>Your copy of the agreement is there too.</p>{{/if}}`,
   },
   {
     kind: 'accepted',
@@ -73,7 +75,7 @@ ${plan('Your')}
 {{#if paymentDetails.receiptsEmail}}<p>Then forward the {{paymentDetails.receiptToForward}} to <strong>{{paymentDetails.receiptsEmail}}</strong> from the email you sign in with, and it’s recorded for you. Or press "I've paid" on your trip page so {{trip.organizerName}} knows to look for it.</p>{{else}}<p>Then press "I've paid" on your trip page so {{trip.organizerName}} knows to look for it.</p>{{/if}}
 {{/if}}{{/if}}
 <p><a href="{{trip.pageLink}}" style="display:inline-block;background:#5A2D91;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px;">Open your trip page</a></p>
-<p>Your payment plan, your payments and your copy of the agreement are there.</p>`,
+{{#if trip.collectsPayments}}<p>Your payment plan, your payments and your copy of the agreement are there.</p>{{/if}}`,
   },
   {
     kind: 'gift_joined',
@@ -161,13 +163,13 @@ ${plan('Your')}
     subject: 'You’re off {{trip.name}}',
     body: `<p>Hi {{guest.firstName}},</p>
 <p>{{trip.organizerName}} marked you as dropped out of <strong>{{trip.name}}</strong>, {{trip.dates}}. You’re no longer on the trip, and your spot is open for someone else.</p>
-{{#unless dropOut.gifted}}<p>Here’s where your money stands, under the refund terms in the agreement you signed:</p>
+{{#if trip.collectsPayments}}{{#unless dropOut.gifted}}<p>Here’s where your money stands, under the refund terms in the agreement you signed:</p>
 <ul>
 <li>You paid: <strong>{{dropOut.paid}}</strong></li>
 <li>{{trip.organizerName}} kept: <strong>{{dropOut.kept}}</strong></li>
 <li>Sent back to you: <strong>{{dropOut.refund}}</strong></li>
 </ul>
-<p>{{trip.organizerName}} sends refunds directly; Travel HQ never handles money.</p>{{/unless}}
+<p>{{trip.organizerName}} sends refunds directly; Travel HQ never handles money.</p>{{/unless}}{{/if}}
 <p>If something here looks wrong, reply to this email to sort it out with {{trip.organizerName}}.</p>`,
   },
   {
@@ -178,7 +180,7 @@ ${plan('Your')}
     subject: 'You’ve been removed from {{trip.name}}',
     body: `<p>Hi {{guest.firstName}},</p>
 <p>{{trip.organizerName}} removed you from <strong>{{trip.name}}</strong>, {{trip.dates}}. You’re no longer signed up, and no spot is held for you.</p>
-<p>No payments were recorded for you, so there’s nothing to refund.</p>
+{{#if trip.collectsPayments}}<p>No payments were recorded for you, so there’s nothing to refund.</p>{{/if}}
 <p>If you think this was a mistake, reply to this email to sort it out with {{trip.organizerName}}.</p>
 <p><a href="{{trip.pageLink}}" style="display:inline-block;background:#5A2D91;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px;">Open the trip page</a></p>`,
   },
@@ -189,7 +191,7 @@ ${plan('Your')}
     groups: ['trip', 'guest', 'paymentDetails'],
     subject: 'You signed {{guest.firstName}} up for {{trip.name}}',
     body: `<p>Hi {{guest.signedByFirstName}},</p>
-<p>You signed <strong>{{guest.fullName}}</strong> up for <strong>{{trip.name}}</strong>, {{trip.dates}}, and signed the trip agreement for them.</p>
+<p>You signed <strong>{{guest.fullName}}</strong> up for <strong>{{trip.name}}</strong>, {{trip.dates}}{{#if trip.collectsPayments}}, and signed the trip agreement for them{{/if}}.</p>
 {{#if guest.waitlisted}}
 <p>The trip is full right now, so {{guest.firstName}} is on the waitlist. {{trip.organizerName}} will let you know if a spot opens.</p>
 {{else}}{{#if guest.canPay}}
@@ -201,11 +203,13 @@ ${plan('{{guest.firstName}}’s')}
 {{/each}}</ul>
 {{#if paymentDetails.instructions}}<p>{{paymentDetails.instructions}}</p>{{/if}}
 {{#if paymentDetails.receiptsEmail}}<p>Then forward the {{paymentDetails.receiptToForward}} to <strong>{{paymentDetails.receiptsEmail}}</strong> from the email you sign in with, and it’s recorded for you. Or press "I've paid" on the trip page so {{trip.organizerName}} knows to look for it.</p>{{else}}<p>Then press "I've paid" on the trip page so {{trip.organizerName}} knows to look for it.</p>{{/if}}
+{{else}}{{#if guest.accepted}}
+<p>{{guest.firstName}} is in. They’re going!</p>
 {{else}}
-<p>{{trip.organizerName}} will look at {{guest.firstName}}’s spot next. Once they’re accepted, the trip page shows how to pay.</p>
-{{/if}}{{/if}}
+<p>{{trip.organizerName}} will look at {{guest.firstName}}’s spot next.{{#if trip.collectsPayments}} Once they’re accepted, the trip page shows how to pay.{{/if}}</p>
+{{/if}}{{/if}}{{/if}}
 <p><a href="{{trip.pageLink}}" style="display:inline-block;background:#5A2D91;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px;">Open the trip page</a></p>
-<p>Your copy of the agreement is there too.</p>`,
+{{#if trip.collectsPayments}}<p>Your copy of the agreement is there too.</p>{{/if}}`,
   },
   {
     kind: 'signed_up_by',
@@ -214,7 +218,7 @@ ${plan('{{guest.firstName}}’s')}
     groups: ['trip', 'guest'],
     subject: '{{guest.signedByFirstName}} signed you up for {{trip.name}}',
     body: `<p>Hi {{guest.firstName}},</p>
-<p>{{guest.signedBy}} signed you up for <strong>{{trip.name}}</strong>, {{trip.dates}}, and signed the trip agreement for you. {{guest.signedByFirstName}} looks after your payments.</p>
+<p>{{guest.signedBy}} signed you up for <strong>{{trip.name}}</strong>, {{trip.dates}}{{#if trip.collectsPayments}}, and signed the trip agreement for you. {{guest.signedByFirstName}} looks after your payments{{/if}}.</p>
 {{#if guest.waitlisted}}<p>The trip is full right now, so you’re on the waitlist.</p>{{/if}}
 <p>To see the trip and your place on it, sign in to Travel HQ with this email address, <strong>{{guest.email}}</strong>, and press "That’s me" on the join page.</p>
 <p><a href="{{trip.joinLink}}" style="display:inline-block;background:#5A2D91;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px;">Open the join page</a></p>
@@ -524,6 +528,7 @@ export function sampleContext(guest: PreviewGuest): Required<EmailContext> {
       pricePerPerson: '$1,200',
       installmentCount: 3,
       paysFirst: false,
+      collectsPayments: true,
       pageLink: 'https://travel-hq.app/t/aruba-2028',
       joinLink: 'https://travel-hq.app/t/aruba-2028/join',
       highlights: [

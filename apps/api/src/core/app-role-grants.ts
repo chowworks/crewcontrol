@@ -38,6 +38,9 @@ export const APP_ROLE_FUNCTIONS: readonly string[] = [
   // A gift link opened by its secret (issue #124), and the guest who signed through it claiming it.
   'gift_by_token(text)',
   'claim_gift(text,text)',
+  // On a trip that doesn't collect payments and lets the first to join in (issue #153), the guest just joined taking
+  // their spot.
+  'accept_on_join(text)',
   // Notes for a gifted guest: the gifts that take them (members and accepted guests only), whether one may take a
   // note (policies), and the notes on a gift link, by its secret.
   'trip_gift_notes_gifts(text)',

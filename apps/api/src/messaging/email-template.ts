@@ -26,6 +26,8 @@ export interface EmailContext {
     installmentCount: number
     /** Guests pay before they're accepted (pay first, or first come, first served). */
     paysFirst: boolean
+    /** The trip collects payments (issue #153); false: no price, no payments, and guests join without an agreement. */
+    collectsPayments: boolean
     /** The public trip page, and the guest's join page. */
     pageLink: string
     joinLink: string
@@ -312,6 +314,7 @@ export const VARIABLES: Record<VariableGroup, Variable[]> = {
     { path: 'trip.pageLink', label: 'Trip page link' },
     { path: 'trip.joinLink', label: 'Guest’s join page link' },
     { path: 'trip.paysFirst', label: 'Guests pay before they’re accepted (yes or no)' },
+    { path: 'trip.collectsPayments', label: 'The trip collects payments (yes or no)' },
     {
       path: 'trip.highlights',
       label: 'Highlights',
@@ -711,6 +714,9 @@ export function render(
     trip: Handlebars.escapeExpression(context.question.tripName),
     answered: context.question.answer !== '',
   }
+  // A trip that doesn't collect payments (issue #153): nobody signed an agreement, and nobody pays anyone through it.
+  const pays = context.trip?.collectsPayments !== false
+  const payLine = pays ? ` Travel HQ never handles money: you pay ${organizer} directly.` : ''
   const footer =
     context.stopLink && context.interest
       ? // An announcement to the Interested list (issue #77): no trip context, since they aren't on the trip.
@@ -719,20 +725,24 @@ export function render(
         `Don’t want updates like this one? <a href="${Handlebars.escapeExpression(context.stopLink)}" style="color:#5A2D91;">Stop updates for this trip</a>.`
       : context.stopLink
         ? `You’re getting this ${context.announcement ? 'update' : 'reminder'} because you’re on ${trip}, which ${organizer} runs on Travel HQ. ` +
-          `Don’t want ${context.announcement ? 'updates' : 'reminders'} like this one? <a href="${Handlebars.escapeExpression(context.stopLink)}" style="color:#5A2D91;">Stop updates for this trip</a>. ` +
-          `Travel HQ never handles money: you pay ${organizer} directly.`
+          `Don’t want ${context.announcement ? 'updates' : 'reminders'} like this one? <a href="${Handlebars.escapeExpression(context.stopLink)}" style="color:#5A2D91;">Stop updates for this trip</a>.` +
+          payLine
         : context.deletion
           ? `You’re getting this because you signed the trip agreement for ${trip}, which ${organizer} deleted from Travel HQ. ` +
             `Travel HQ never handles money: payments go to ${organizer} directly.`
           : context.guest?.signedBy
             ? // Someone signed a traveler up (issue #46): the same line fits the one who signed and the traveler.
-              `You’re getting this because ${Handlebars.escapeExpression(context.guest.signedBy)} signed the trip agreement for ` +
-              `${Handlebars.escapeExpression(context.guest.firstName)} on ${trip}, which ${organizer} runs on Travel HQ. ` +
-              `Travel HQ never handles money: you pay ${organizer} directly.`
+              `You’re getting this because ${Handlebars.escapeExpression(context.guest.signedBy)} ` +
+              (pays
+                ? `signed the trip agreement for ${Handlebars.escapeExpression(context.guest.firstName)} on ${trip}`
+                : `signed ${Handlebars.escapeExpression(context.guest.firstName)} up for ${trip}`) +
+              `, which ${organizer} runs on Travel HQ.` +
+              payLine
             : context.trip
-              ? `You’re getting this because you signed the trip agreement for ${trip}, which ${organizer} runs on Travel HQ. ` +
-                `While you’re on the trip, you’ll get emails about your spot and your payments. To stop them, reply to this email to ask ` +
-                `${organizer} to take you off the trip. Travel HQ never handles money: you pay ${organizer} directly.`
+              ? `You’re getting this because you ${pays ? 'signed the trip agreement for' : 'joined'} ${trip}, which ${organizer} runs on Travel HQ. ` +
+                `While you’re on the trip, you’ll get emails about your spot${pays ? ' and your payments' : ''}. To stop them, reply to this email to ask ` +
+                `${organizer} to take you off the trip.` +
+                payLine
               : invite
                 ? `You’re getting this because ${invite.by} added you to help run ${invite.trip} on Travel HQ. ` +
                   `If you weren’t expecting it, reply to this email to tell ${invite.by}.`

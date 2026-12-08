@@ -148,7 +148,8 @@ export function TravelersCard({ view, onPay, onAdd, onJoinMyself }: TravelersPro
   const left = everyone.reduce((n, g) => n + (g.terms?.balanceCents ?? 0), 0)
   // Nobody to pay for right now: say why rather than leave the box out.
   const signed = everyone.filter((g) => g.status !== 'declined' && g.terms).map((g) => g.terms!)
-  const why = people.length === 0 ? nothingDue(signed, trip.organizerName) : null
+  const pays = trip.collectsPayments
+  const why = pays && people.length === 0 ? nothingDue(signed, trip.organizerName) : null
   return (
     <section className="flex flex-col gap-4 rounded-2xl bg-white p-5 shadow-card sm:p-6">
       <div className="flex items-center gap-3">
@@ -158,8 +159,8 @@ export function TravelersCard({ view, onPay, onAdd, onJoinMyself }: TravelersPro
         <div>
           <h2 className="text-xl font-extrabold">Your travelers</h2>
           <p className="text-sm text-body">
-            {managed.length} {managed.length === 1 ? 'traveler' : 'travelers'} you look after ·{' '}
-            {money(left)} left to pay in all
+            {managed.length} {managed.length === 1 ? 'traveler' : 'travelers'} you look after
+            {pays && ` · ${money(left)} left to pay in all`}
           </p>
         </div>
       </div>
@@ -205,9 +206,12 @@ export function TravelersCard({ view, onPay, onAdd, onJoinMyself }: TravelersPro
                 </span>
               )}
             </span>
-            <button type="button" onClick={() => setOpen(g)} className={`${outlined} shrink-0`}>
-              Details
-            </button>
+            {/* Details is their price and payments: nothing to show on a trip that doesn't collect them. */}
+            {pays && (
+              <button type="button" onClick={() => setOpen(g)} className={`${outlined} shrink-0`}>
+                Details
+              </button>
+            )}
           </li>
         ))}
       </ul>

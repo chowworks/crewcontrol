@@ -116,6 +116,11 @@ export interface PublicTrip {
   sampleJoinOff: boolean
   maxGuests: number | null
   joinMode: JoinMode
+  /**
+   * False for a trip that doesn't collect payments (issue #153): no price card, no payment plan, and guests join
+   * without a trip agreement.
+   */
+  collectsPayments: boolean
   /** The payment plan the agreement quotes: each installment's amount and due date (terms, not anything private). */
   paymentPlan: PlannedPayment[]
   /** The trip agreement quotes it, so the join page needs it (terms, not anything private). */
@@ -742,6 +747,7 @@ export type TripChangeField =
   | 'paymentInstructions'
   | 'reminders'
   | 'saveTheDate'
+  | 'collectsPayments'
   | 'timeZone'
   | 'roomChoice'
   | 'signupNote'
@@ -922,6 +928,12 @@ export interface TripInput {
   maxGuests: number | null
   joinMode: JoinMode
   refundPolicy: RefundPolicy
+  /**
+   * Whether guests pay through the trip (issue #153; owner's decisions, 2026-12-07). False: no Pricing or Payments
+   * steps, nothing about money anywhere, guests join without a trip agreement, and joinMode is never 'pay_first'.
+   * Fixed once a guest has joined.
+   */
+  collectsPayments: boolean
   options: TripOptions
   /**
    * Save the date (issue #47; owner's decisions, 2026-10-31): the trip page shows "I'm interested" instead of "I want to
@@ -1139,12 +1151,15 @@ export interface JoinInput {
   roomNote?: string
   /** They take the room to themselves, at its upgraded price. */
   wholeRoom?: boolean
-  /** Their full name, typed as their signature. */
+  /** Their full name, typed as their signature; '' on a trip that doesn't collect payments (no agreement, issue #153). */
   typedName: string
-  /** The "I agree" box, unticked until they tick it. */
+  /** The "I agree" box, unticked until they tick it; false with no agreement. */
   agreed: boolean
-  /** The SHA-256 of the agreement they were shown, so a trip changed in the meantime is never signed unseen. */
-  agreementHash: string
+  /**
+   * The SHA-256 of the agreement they were shown, so a trip changed in the meantime is never signed unseen; left out
+   * on a trip that doesn't collect payments.
+   */
+  agreementHash?: string
   /**
    * The version of Travel HQ's Terms of Use they ticked, when the join page asked (only someone who hasn't accepted
    * the current version is asked). Refused unless it is the current version.
@@ -1486,7 +1501,8 @@ function tripSteps(g: Guest, trip: OrganizerTrip): GuestAction[] {
   const full = tripFull(trip)
   // Someone on the waitlist waits for the organizer to pick them (waitlistSpotOpen), not for an action of their own.
   if (g.status === 'interested' && g.waitlistedAt && !g.offeredAt) return []
-  const payFirst = trip.joinMode !== 'accept_first'
+  // Without payments (issue #153) nobody pays first: a guest waiting is one to accept.
+  const payFirst = trip.joinMode !== 'accept_first' && trip.collectsPayments
   const paid = confirmedCents(g)
   const out: GuestAction[] = g.payments
     .filter((p) => p.status === 'reported')
@@ -1519,7 +1535,9 @@ function tripSteps(g: Guest, trip: OrganizerTrip): GuestAction[] {
  */
 export function waitlistSpotOpen(trip: OrganizerTrip): boolean {
   if (waitlist(trip.guests).length === 0 || tripFull(trip)) return false
-  if (trip.joinMode === 'accept_first' || trip.maxGuests === null) return true
+  // Without payments (issue #153) the organizer accepts someone from the waitlist straight away, as on accept-first.
+  if (trip.joinMode === 'accept_first' || !trip.collectsPayments || trip.maxGuests === null)
+    return true
   const spotsLeft = trip.maxGuests - spotsTaken(trip)
   const inLine = trip.guests.filter(
     (g) => g.status === 'interested' && !g.refundSentAt && (!g.waitlistedAt || g.offeredAt)

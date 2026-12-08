@@ -257,6 +257,7 @@ export function toPublicTrip(
     maxGuests: row.maxGuests,
     joinMode: row.joinMode as JoinMode,
     refundPolicy: row.refundPolicy as RefundPolicy,
+    collectsPayments: row.collectsPayments,
     // Places left counts everyone who asked for the room; the organizer can move people.
     // Organizer-only options (vendor costs) stay off the guest's page.
     options: {
@@ -370,7 +371,7 @@ function toGuest(
   row: GuestWithAgreement,
   all: GuestWithAgreement[],
   priceOfRoom: (roomId: string) => number | null,
-  trip: { startDate: string; endDate: string; options: TripOptions }
+  trip: { startDate: string; endDate: string; options: TripOptions; collectsPayments: boolean }
 ): Guest {
   const payments = paymentsOf(row.payments)
   const adjustments = adjustmentsOf(row.adjustments)
@@ -396,18 +397,23 @@ function toGuest(
     roomId: row.roomId,
     wholeRoom: row.roomId !== null && row.wholeRoomId === row.roomId,
     roomNote: row.roomNote,
-    signedAt: row.agreement?.signedAt.toISOString() ?? null,
-    terms: row.agreement
-      ? termsOf(row.agreement, payments, adjustments)
-      : row.organizerGoingAt
-        ? organizerTerms(
-            trip,
-            payments,
-            adjustments,
-            ownPartOf(trip.options),
-            organizerPartOf(trip.options, row.roomId ? priceOfRoom(row.roomId) : null)
-          )
-        : null,
+    // On a trip that doesn't collect payments (issue #153) nobody signs: joining stands in for it, and nobody owes.
+    signedAt:
+      row.agreement?.signedAt.toISOString() ??
+      (trip.collectsPayments ? null : row.createdAt.toISOString()),
+    terms: !trip.collectsPayments
+      ? null
+      : row.agreement
+        ? termsOf(row.agreement, payments, adjustments)
+        : row.organizerGoingAt
+          ? organizerTerms(
+              trip,
+              payments,
+              adjustments,
+              ownPartOf(trip.options),
+              organizerPartOf(trip.options, row.roomId ? priceOfRoom(row.roomId) : null)
+            )
+          : null,
     organizer: Boolean(row.organizerGoingAt),
     hasAccount: row.userId !== null,
     emailProblem: (row.emailProblem as Guest['emailProblem']) ?? null,
@@ -472,6 +478,7 @@ export function toOrganizerTrip(
     maxGuests: row.maxGuests,
     joinMode: row.joinMode as JoinMode,
     refundPolicy: row.refundPolicy as RefundPolicy,
+    collectsPayments: row.collectsPayments,
     options: optionsOf(row),
     saveTheDate: row.saveTheDate,
     timeZone: row.timeZone,

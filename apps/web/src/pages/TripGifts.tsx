@@ -47,7 +47,8 @@ export const giftFrom = (g: Guest): string | null =>
 
 /** Whether the trip takes gifts now: published, open for sign-ups, not started. */
 export const canGift = (trip: OrganizerTrip) =>
-  trip.published && !trip.saveTheDate && !tripStarted(trip)
+  // Gifting covers what a guest pays, so a trip that doesn't collect payments has none (issue #153).
+  trip.collectsPayments && trip.published && !trip.saveTheDate && !tripStarted(trip)
 
 /**
  * Whether the trip has gifting, a paid feature (owner's decision, 2026-12-06): null while it loads. Without it, the

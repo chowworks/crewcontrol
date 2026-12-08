@@ -13,6 +13,7 @@ const context: GuestEmailContext = {
     pricePerPerson: '$1,200',
     installmentCount: 3,
     paysFirst: false,
+    collectsPayments: true,
     pageLink: 'https://travel-hq.app/t/aruba-2028',
     joinLink: 'https://travel-hq.app/t/aruba-2028/join',
     highlights: [{ title: 'Beach', detail: 'Steps from the water' }],

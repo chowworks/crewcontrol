@@ -543,10 +543,13 @@ export function Spot({
   refundPolicy,
   onUpdate,
   row = false,
+  collectsPayments = true,
 }: {
   guest: Guest
   full: boolean
   payFirst: boolean
+  /** False on a trip that doesn't collect payments (issue #153): no word about payments or refunds. */
+  collectsPayments?: boolean
   /** The refund terms the trip's guests signed, for working out a drop-out's refund. */
   refundPolicy: RefundPolicy
   onUpdate: (guest: Guest, update: GuestUpdate) => void
@@ -558,13 +561,15 @@ export function Spot({
   // 2026-10-26: the status never sits among the buttons as if it were one).
   const paid = g.payments.some((p) => p.status === 'confirmed')
   const reported = g.payments.some((p) => p.status === 'reported')
-  const payment = g.spotPaidAt
-    ? `Paid ${when(g.spotPaidAt)}`
-    : reported
-      ? 'Says they paid'
-      : paid
-        ? 'Part paid'
-        : 'Waiting on payment'
+  const payment = !collectsPayments
+    ? null
+    : g.spotPaidAt
+      ? `Paid ${when(g.spotPaidAt)}`
+      : reported
+        ? 'Says they paid'
+        : paid
+          ? 'Part paid'
+          : 'Waiting on payment'
   const waiting = !g.signedAt
     ? 'Not signed'
     : payFirst && !paid
@@ -578,9 +583,11 @@ export function Spot({
     g.status === 'declined' && g.droppedOutAt
       ? [
           'Dropped out',
-          `${money(g.dropOutRefundCents ?? 0)} refunded`,
+          collectsPayments ? `${money(g.dropOutRefundCents ?? 0)} refunded` : null,
           <>
-            <DropOut guest={g} refundPolicy={refundPolicy} onUpdate={onUpdate} />
+            {collectsPayments && (
+              <DropOut guest={g} refundPolicy={refundPolicy} onUpdate={onUpdate} />
+            )}
             <button
               type="button"
               onClick={() => onUpdate(g, { status: 'interested' })}
@@ -609,12 +616,18 @@ export function Spot({
               <>
                 <PutBack
                   name={g.firstName}
+                  payments={collectsPayments}
                   onPutBack={() => onUpdate(g, { status: 'interested' })}
                 />
                 <TurnDown guest={g} onUpdate={onUpdate} />
                 {/* An organizer going on their own trip uses Not going instead. */}
                 {!g.organizer && (
-                  <DropOut guest={g} refundPolicy={refundPolicy} onUpdate={onUpdate} />
+                  <DropOut
+                    guest={g}
+                    refundPolicy={refundPolicy}
+                    onUpdate={onUpdate}
+                    collectsPayments={collectsPayments}
+                  />
                 )}
               </>,
             ]
@@ -663,7 +676,16 @@ export function Spot({
 }
 
 /** Taking an accepted guest's spot away asks first, in a modal. */
-function PutBack({ name, onPutBack }: { name: string; onPutBack: () => void }) {
+function PutBack({
+  name,
+  payments,
+  onPutBack,
+}: {
+  name: string
+  /** The trip collects payments, so they have some recorded. */
+  payments: boolean
+  onPutBack: () => void
+}) {
   const [asking, setAsking] = useState(false)
   return (
     <>
@@ -680,7 +702,7 @@ function PutBack({ name, onPutBack }: { name: string; onPutBack: () => void }) {
           }}
           onCancel={() => setAsking(false)}
         >
-          <p>They lose their spot. Their payments stay recorded.</p>
+          <p>They lose their spot.{payments && ' Their payments stay recorded.'}</p>
         </ConfirmDialog>
       )}
     </>
@@ -797,10 +819,13 @@ function DropOut({
   guest: g,
   refundPolicy,
   onUpdate,
+  collectsPayments = true,
 }: {
   guest: Guest
   refundPolicy: RefundPolicy
   onUpdate: (guest: Guest, update: GuestUpdate) => void
+  /** False on a trip that doesn't collect payments (issue #153): nothing to refund. */
+  collectsPayments?: boolean
 }) {
   const again = Boolean(g.droppedOutAt)
   const arrived = g.payments
@@ -816,7 +841,8 @@ function DropOut({
   const [text, setText] = useState(dollarsFor(suggested))
   const [sent, setSent] = useState(false)
   const reported = g.payments.some((p) => p.status === 'reported')
-  const gift = (g.terms?.giftCents ?? 0) > 0 && arrived === 0
+  // Nothing to refund: a gifted spot nobody paid toward, or a trip that doesn't collect payments.
+  const gift = !collectsPayments || ((g.terms?.giftCents ?? 0) > 0 && arrived === 0)
   const refund = centsFrom(text)
   const problem =
     text.trim() && !/^\$?\s*[\d,]*(\.\d{0,2})?$/.test(text.trim())
@@ -864,8 +890,9 @@ function DropOut({
             </p>
           ) : gift ? (
             <p>
-              {name}’s spot was a gift, so there’s nothing to refund. They come off the trip and
-              their spot opens.
+              {collectsPayments
+                ? `${name}’s spot was a gift, so there’s nothing to refund. They come off the trip and their spot opens.`
+                : `${name} comes off the trip and their spot opens. We email them that they’re off the trip.`}
             </p>
           ) : (
             <>
