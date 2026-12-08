@@ -200,7 +200,8 @@ function useParts(props: DetailsProps) {
       >
         History
       </button>
-      {g.signedAt ? (
+      {/* A trip that doesn't collect payments has no agreement to sign (issue #153). */}
+      {!trip.collectsPayments ? null : g.signedAt ? (
         <button
           type="button"
           onClick={() => {
@@ -284,7 +285,9 @@ export function GuestDetails(props: DetailsProps) {
     props
   const { logButton, adjustButton, giftButton, giftConfirm, list, room, records } = useParts(props)
   const admin = useAdminView()
-  const [tab, setTab] = useState<'payments' | 'spot'>('payments')
+  // A trip that doesn't collect payments has no Transactions tab, only where the guest stands (issue #153).
+  const pays = trip.collectsPayments
+  const [tab, setTab] = useState<'payments' | 'spot'>(pays ? 'payments' : 'spot')
   // Addresses an organizer said are this guest's when matching a receipt from them (issue #12).
   const senders = trip.receipts.senders.filter((s) => s.guestId === g.id)
   const transactions =
@@ -333,7 +336,10 @@ export function GuestDetails(props: DetailsProps) {
         </p>
       )}
       {g.terms && g.status !== 'declined' && <PaidBar terms={g.terms} organizer={g.organizer} />}
-      <div role="tablist" className="mb-4 flex gap-1 rounded-xl bg-ground p-1">
+      <div
+        role="tablist"
+        className={`mb-4 flex gap-1 rounded-xl bg-ground p-1 ${pays ? '' : 'hidden'}`}
+      >
         {tabs.map((t) => (
           <button
             key={t.key}
@@ -371,7 +377,8 @@ export function GuestDetails(props: DetailsProps) {
                 key={g.status}
                 guest={g}
                 full={full}
-                payFirst={trip.joinMode !== 'accept_first'}
+                payFirst={trip.joinMode !== 'accept_first' && pays}
+                collectsPayments={pays}
                 refundPolicy={trip.refundPolicy}
                 methods={trip.paymentMethods}
                 onUpdate={onUpdate}
@@ -393,13 +400,17 @@ export function GuestDetails(props: DetailsProps) {
                   <dt className="text-muted">Joined</dt>
                   <dd className="font-semibold">{day(g.createdAt)}</dd>
                 </div>
-                <div>
-                  <dt className="text-muted">Signed</dt>
-                  <dd className="font-semibold">{g.signedAt ? day(g.signedAt) : 'Not yet'}</dd>
-                </div>
+                {pays && (
+                  <div>
+                    <dt className="text-muted">Signed</dt>
+                    <dd className="font-semibold">{g.signedAt ? day(g.signedAt) : 'Not yet'}</dd>
+                  </div>
+                )}
                 {/* Who signed them up and pays for them, when it wasn't them (issue #11). */}
                 <div className="col-span-2">
-                  <dt className="text-muted">Sign-up and payments handled by</dt>
+                  <dt className="text-muted">
+                    {pays ? 'Sign-up and payments handled by' : 'Sign-up handled by'}
+                  </dt>
                   <dd className="flex items-center justify-between gap-3 font-semibold">
                     {g.managedBy ? g.managedBy.name : `${g.firstName} themselves`}
                     {!admin && g.status !== 'declined' && (
@@ -426,6 +437,7 @@ export function GuestDetails(props: DetailsProps) {
                 <h3 className="mb-1.5 text-sm font-semibold text-muted">Remove from trip</h3>
                 <RemoveGuest
                   guest={g}
+                  signs={pays}
                   gifted={trip.gifts.some((x) => x.guestId === g.id)}
                   onRemove={onRemoveGuest}
                 />
@@ -446,9 +458,12 @@ export function GuestDetails(props: DetailsProps) {
 function RemoveGuest({
   guest: g,
   gifted,
+  signs,
   onRemove,
 }: {
   guest: Guest
+  /** The trip has an agreement to sign (it collects payments). */
+  signs: boolean
   /** They claimed a gift, which opens again for its link. */
   gifted: boolean
   onRemove: (guest: Guest) => Promise<boolean>
@@ -478,7 +493,11 @@ function RemoveGuest({
         >
           <p>They come off the trip completely. You can’t undo this.</p>
           <ul className="list-disc pl-5">
-            <li>Their sign-up, signed agreement and history are deleted.</li>
+            <li>
+              {signs
+                ? 'Their sign-up, signed agreement and history are deleted.'
+                : 'Their sign-up and history are deleted.'}
+            </li>
             {gifted && <li>The gift they claimed opens again, so its link works.</li>}
             <li>We email {g.firstName} that they were removed.</li>
           </ul>

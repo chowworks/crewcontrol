@@ -87,6 +87,7 @@ function service(rows: ReturnType<typeof row>[]) {
         { dueOn: null, amountCents: 500 },
       ],
       joinMode: 'pay_first',
+      collectsPayments: true,
       refundPolicy: 'spot_filled',
       maxGuests: null,
       spotsTaken: 0,
@@ -245,6 +246,7 @@ describe('emails when someone signs a traveler up', () => {
         name: 'Trip',
         organizerName: 'Chris',
         joinMode: 'pay_first',
+        collectsPayments: true,
         refundPolicy: 'spot_filled',
         installmentCount: 1,
         startDate: 's',
@@ -348,5 +350,100 @@ describe('a save the date (issue #47)', () => {
         { ip: '', userAgent: '' }
       )
     ).rejects.toThrow(/aren’t open yet/)
+  })
+})
+
+describe('joining a trip that doesn’t collect payments (issue #153)', () => {
+  async function joinFree(joinMode: string, input: Partial<Parameters<JoinService['join']>[1]>) {
+    const signatures: unknown[] = []
+    const raw: string[] = []
+    const sendToGuest = jest.fn()
+    const view = {
+      trip: {
+        slug: 'trip',
+        name: 'Trip',
+        organizerName: 'Chris',
+        joinMode,
+        collectsPayments: false,
+        refundPolicy: 'spot_filled',
+        installmentCount: 1,
+        startDate: 's',
+        endDate: 'e',
+        costPerPersonCents: 0,
+        paymentPlan: [{ dueOn: null, amountCents: 0 }],
+        rooms: [],
+        options: {},
+      },
+      roomAgreements: [],
+      agreement: { text: 't', textHash: 'h' },
+      agreementOnBehalf: { text: 't', textHash: 'h' },
+      me: null,
+      managed: [] as unknown[],
+      termsOfUse: { accepted: true, version: 'v' },
+    }
+    const tx = {
+      guest: { create: async () => ({ id: 'g1' }) },
+      agreementSignature: { create: async (x: unknown) => signatures.push(x) },
+    }
+    const s = new JoinService(
+      {
+        trip: { findUniqueOrThrow: async () => ({ id: 't1' }) },
+        guest: { findFirst: async () => null },
+        $transaction: async (fn: (t: unknown) => Promise<void>) => fn(tx),
+        $queryRaw: async (parts: TemplateStringsArray) => {
+          raw.push(parts.join('?'))
+          return [{ ok: true }]
+        },
+      } as unknown as PrismaService,
+      {
+        organizerContact: async () => ({ name: 'Chris', email: 'chris@example.com' }),
+        organizerContacts: async () => [{ name: 'Chris', email: 'chris@example.com' }],
+      } as unknown as TripsService,
+      {} as unknown as TermsService,
+      {
+        contact: async () => ({ name: 'Dana Reyes', email: 'dana@example.com' }),
+      } as unknown as ClerkService,
+      { sendToGuest } as unknown as EmailsService
+    )
+    const traveler = { id: 'g1', status: 'interested', firstName: 'Ava', lastName: 'Reyes' }
+    jest
+      .spyOn(s, 'view')
+      .mockResolvedValueOnce(view as never)
+      .mockResolvedValueOnce({ ...view, managed: [traveler], me: traveler } as never)
+    await s.join(
+      'trip',
+      {
+        name: 'Ava Reyes',
+        phone: '555 010 0100',
+        email: 'ava@example.com',
+        typedName: '',
+        agreed: false,
+        ...input,
+      },
+      caller,
+      { ip: '', userAgent: '' }
+    )
+    return { signatures, raw, sendToGuest }
+  }
+
+  it('signs nothing, and lets the first to join in at once', async () => {
+    const { signatures, raw, sendToGuest } = await joinFree('first_come', {})
+    expect(signatures).toEqual([])
+    expect(raw.some((q) => q.includes('accept_on_join'))).toBe(true)
+    expect(sendToGuest.mock.calls[0][0]).toBe('joined')
+  })
+
+  it('leaves the organizer to accept each guest on an accept-first trip', async () => {
+    const { signatures, raw } = await joinFree('accept_first', {})
+    expect(signatures).toEqual([])
+    expect(raw.some((q) => q.includes('accept_on_join'))).toBe(false)
+  })
+
+  it('names whoever signed a traveler up from their sign-in, since nobody typed a name', async () => {
+    const { sendToGuest } = await joinFree('accept_first', { onBehalf: true })
+    expect(sendToGuest.mock.calls.map(([kind, , facts]) => [kind, facts.signedBy])).toEqual([
+      ['signed_up_for', 'Dana Reyes'],
+      ['signed_up_by', 'Dana Reyes'],
+    ])
   })
 })

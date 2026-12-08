@@ -188,13 +188,17 @@ export function joinProblems(
   roomRequired = false,
   termsAsked = false,
   readAgreement = true,
-  behalf = false
+  behalf = false,
+  /** False on a trip that doesn't collect payments (issue #153): there's no agreement to sign. */
+  signs = true
 ): Partial<Record<keyof Draft, string>> {
   const out: Partial<Record<keyof Draft, string>> = {}
   if (!d.name.trim()) out.name = behalf ? 'Add their name.' : 'Add your name.'
   if (d.phone.replace(/\D/g, '').length < 7) out.phone = 'Add a phone number we can text.'
   if (!/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(d.email.trim())) out.email = 'Add an email address.'
-  if (!d.typedName.trim())
+  if (!signs) {
+    // Nothing to sign: the details, a room where one is needed, and the Terms of Use.
+  } else if (!d.typedName.trim())
     out.typedName = behalf
       ? 'Type your own full name to sign for them.'
       : 'Type your full name to sign.'
@@ -203,7 +207,9 @@ export function joinProblems(
   else if (!behalf && d.name.trim() && !sameName(d.typedName, d.name))
     out.typedName = 'Type your name exactly as you wrote it above.'
   if (roomRequired && !d.roomId) out.roomId = 'Pick a room.'
-  if (!readAgreement) out.agreed = 'Scroll to the end of the trip agreement first.'
+  if (!signs) {
+    // No agreement.
+  } else if (!readAgreement) out.agreed = 'Scroll to the end of the trip agreement first.'
   else if (!d.agreed) out.agreed = 'Tick this to sign.'
   if (termsAsked && !d.termsAccepted) out.termsAccepted = 'Tick this to join.'
   return out
@@ -347,6 +353,9 @@ function JoinForm({
   const { trip, termsOfUse } = view
   const gifted = Boolean(gift && view.gift)
   const termsAsked = !termsOfUse.accepted
+  // A trip that doesn't collect payments (issue #153; owner's decision, 2026-12-07) has no agreement: the details and
+  // the Terms of Use are the whole form, and the button says Join.
+  const signs = trip.collectsPayments
   const { user } = useUser()
   const toast = useToast()
   const [who, setWho] = useState<'self' | 'behalf'>(fixed ?? 'self')
@@ -409,9 +418,9 @@ function JoinForm({
     const el = agreementRef.current
     if (el && el.scrollTop + el.clientHeight >= el.scrollHeight - 8) setReadTo(agreement.textHash)
   }
-  const pricedApart = roomsPricedApart(trip.rooms, trip.costPerPersonCents)
+  const pricedApart = signs && roomsPricedApart(trip.rooms, trip.costPerPersonCents)
   const roomRequired = trip.rooms.length > 0 && (trip.options.roomRequired || pricedApart)
-  const problems = joinProblems(draft, roomRequired, termsAsked, readAll, behalf)
+  const problems = joinProblems(draft, roomRequired, termsAsked, readAll, behalf, signs)
   // A field's problem shows once the guest has left it, and every one shows after they press Sign.
   const [left, setLeft] = useState<Partial<Record<keyof Draft, true>>>({})
   const shown = tried
@@ -457,7 +466,8 @@ function JoinForm({
     if (busy) return
     setTried(true)
     if (Object.keys(problems).length > 0) {
-      if (!readAll) agreementRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      if (signs && !readAll)
+        agreementRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
       return
     }
     setBusy(true)
@@ -469,9 +479,9 @@ function JoinForm({
       roomId: draft.roomId || null,
       ...(wholeRoom ? { wholeRoom: true } : {}),
       roomNote: draft.roomNote,
-      typedName: draft.typedName,
-      agreed: draft.agreed,
-      agreementHash: agreement.textHash,
+      typedName: signs ? draft.typedName : '',
+      agreed: signs && draft.agreed,
+      ...(signs ? { agreementHash: agreement.textHash } : {}),
       ...(termsAsked ? { termsVersion: termsOfUse.version, termsAgreed: draft.termsAccepted } : {}),
       ...(behalf ? { onBehalf: true } : {}),
       ...(gifted && !behalf ? { gift } : {}),
@@ -532,7 +542,9 @@ function JoinForm({
                 [
                   'behalf',
                   'Someone I look after',
-                  'A child or a roommate. You sign and pay for them, and can add more after.',
+                  signs
+                    ? 'A child or a roommate. You sign and pay for them, and can add more after.'
+                    : 'A child or a roommate. You sign them up, and can add more after.',
                 ],
               ] as const
             ).map(([key, title, line]) => (
@@ -560,8 +572,9 @@ function JoinForm({
       )}
       {trip.waitlisting && !behalf && !gifted && (
         <p className="rounded-xl bg-royal-pale px-4 py-3 text-ink">
-          Every spot is spoken for. Sign to join the waitlist: {trip.organizerName} texts you if a
-          spot opens, and you pay nothing until then.
+          {signs
+            ? `Every spot is spoken for. Sign to join the waitlist: ${trip.organizerName} texts you if a spot opens, and you pay nothing until then.`
+            : `Every spot is spoken for. Join the waitlist: ${trip.organizerName} texts you if a spot opens.`}
         </p>
       )}
       {trip.options.signupNote.trim() && (
@@ -572,24 +585,31 @@ function JoinForm({
           {meWaiting
             ? 'You’re on the waitlist, so they join it with you.'
             : 'Every spot is spoken for, so they join the waitlist.'}{' '}
-          {trip.organizerName} texts you if a spot opens, and you pay nothing for them until then.
+          {trip.organizerName} texts you if a spot opens
+          {signs ? ', and you pay nothing for them until then.' : '.'}
         </p>
       )}
       {behalf && (
         <p className="text-body">
-          Sign the trip agreement for them. They get a spot of their own, and you can pay for them.
+          {signs
+            ? 'Sign the trip agreement for them. They get a spot of their own, and you can pay for them.'
+            : 'They get a spot of their own.'}
         </p>
       )}
       {/* On the waitlist there's nothing to pay yet, so the usual "sign, then pay" line would mislead. */}
       {!trip.waitlisting && !behalf && !gifted && (
         <p className="text-body">
-          {trip.joinMode === 'accept_first'
-            ? `Sign the trip agreement, and ${trip.organizerName} accepts the crew. Once you’re accepted, you make your first payment.`
-            : `Sign the trip agreement, then make your first payment to ${trip.organizerName}. ${
-                trip.joinMode === 'first_come'
-                  ? 'Spots go first come, first served, in the order payments are confirmed.'
-                  : `${trip.organizerName} accepts the crew once payments arrive.`
-              } If you don’t get a spot, ${trip.organizerName} refunds you in full.`}
+          {!signs
+            ? trip.joinMode === 'first_come'
+              ? 'Join while spots last: the first to join get the spots.'
+              : `Join, and ${trip.organizerName} accepts the crew.`
+            : trip.joinMode === 'accept_first'
+              ? `Sign the trip agreement, and ${trip.organizerName} accepts the crew. Once you’re accepted, you make your first payment.`
+              : `Sign the trip agreement, then make your first payment to ${trip.organizerName}. ${
+                  trip.joinMode === 'first_come'
+                    ? 'Spots go first come, first served, in the order payments are confirmed.'
+                    : `${trip.organizerName} accepts the crew once payments arrive.`
+                } If you don’t get a spot, ${trip.organizerName} refunds you in full.`}
         </p>
       )}
       {(error || (tried && Object.keys(problems).length > 0)) && (
@@ -673,7 +693,7 @@ function JoinForm({
                   }))
                 }
                 wholeRoom={
-                  draft.roomId === r.id && r.wholeRoom
+                  signs && draft.roomId === r.id && r.wholeRoom
                     ? {
                         checked: wholeRoom,
                         behalf,
@@ -727,58 +747,64 @@ function JoinForm({
         </fieldset>
       )}
 
-      <div className="flex flex-col gap-2">
-        <h3 className="text-lg font-extrabold">The trip agreement</h3>
-        <div
-          tabIndex={0}
-          aria-label="The trip agreement"
-          ref={agreementRef}
-          onScroll={checkRead}
-          className="max-h-80 overflow-y-auto whitespace-pre-line rounded-xl bg-ground p-4 text-[15px] text-body focus:outline-none focus:ring-2 focus:ring-royal"
-        >
-          {behalf
-            ? fillAgreementNames(agreement.text, draft.typedName, draft.name)
-            : agreement.text}
+      {signs && (
+        <div className="flex flex-col gap-2">
+          <h3 className="text-lg font-extrabold">The trip agreement</h3>
+          <div
+            tabIndex={0}
+            aria-label="The trip agreement"
+            ref={agreementRef}
+            onScroll={checkRead}
+            className="max-h-80 overflow-y-auto whitespace-pre-line rounded-xl bg-ground p-4 text-[15px] text-body focus:outline-none focus:ring-2 focus:ring-royal"
+          >
+            {behalf
+              ? fillAgreementNames(agreement.text, draft.typedName, draft.name)
+              : agreement.text}
+          </div>
+          <p
+            id="agreement-read"
+            role="status"
+            className={`text-sm font-semibold ${readAll ? 'text-royal' : 'text-muted'}`}
+          >
+            {readAll
+              ? '✓ You’ve read to the end of the trip agreement.'
+              : '↓ Scroll to the end of the trip agreement to sign.'}
+          </p>
         </div>
-        <p
-          id="agreement-read"
-          role="status"
-          className={`text-sm font-semibold ${readAll ? 'text-royal' : 'text-muted'}`}
-        >
-          {readAll
-            ? '✓ You’ve read to the end of the trip agreement.'
-            : '↓ Scroll to the end of the trip agreement to sign.'}
-        </p>
-      </div>
-      <label className="flex flex-col gap-1.5 text-sm font-semibold">
-        {behalf ? 'Type your own full name to sign for them' : 'Type your full name to sign'}
-        <input
-          className={input}
-          value={draft.typedName}
-          onChange={(e) => set('typedName', e.target.value)}
-          onBlur={leave('typedName')}
-          maxLength={120}
-          autoComplete="off"
-        />
-        {shown.typedName && <Problem>{shown.typedName}</Problem>}
-      </label>
-      <label className="flex min-h-[44px] cursor-pointer items-start gap-3 text-sm">
-        <input
-          type="checkbox"
-          checked={draft.agreed}
-          aria-describedby="agreement-read"
-          onChange={(e) => set('agreed', e.target.checked)}
-          className="mt-0.5 h-5 w-5 shrink-0 accent-royal"
-        />
-        <span>
-          {shown.agreed && (
-            <span className="block font-semibold text-[#B42318]">{shown.agreed}</span>
-          )}
-          {behalf
-            ? 'I agree to the trip agreement above, for them.'
-            : 'I agree to the trip agreement above.'}
-        </span>
-      </label>
+      )}
+      {signs && (
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
+          {behalf ? 'Type your own full name to sign for them' : 'Type your full name to sign'}
+          <input
+            className={input}
+            value={draft.typedName}
+            onChange={(e) => set('typedName', e.target.value)}
+            onBlur={leave('typedName')}
+            maxLength={120}
+            autoComplete="off"
+          />
+          {shown.typedName && <Problem>{shown.typedName}</Problem>}
+        </label>
+      )}
+      {signs && (
+        <label className="flex min-h-[44px] cursor-pointer items-start gap-3 text-sm">
+          <input
+            type="checkbox"
+            checked={draft.agreed}
+            aria-describedby="agreement-read"
+            onChange={(e) => set('agreed', e.target.checked)}
+            className="mt-0.5 h-5 w-5 shrink-0 accent-royal"
+          />
+          <span>
+            {shown.agreed && (
+              <span className="block font-semibold text-[#B42318]">{shown.agreed}</span>
+            )}
+            {behalf
+              ? 'I agree to the trip agreement above, for them.'
+              : 'I agree to the trip agreement above.'}
+          </span>
+        </label>
+      )}
       {termsAsked && (
         <div className="flex flex-col">
           <label className="flex min-h-[44px] cursor-pointer items-start gap-3 text-sm">
@@ -795,8 +821,8 @@ function JoinForm({
               )}
               I agree to Travel HQ&apos;s Terms of Use and Privacy.
               <span id="terms-note" className="mt-0.5 block text-muted">
-                These are between you and Travel HQ, the app. The trip agreement is between you and{' '}
-                {trip.organizerName}.
+                These are between you and Travel HQ, the app.
+                {signs && ` The trip agreement is between you and ${trip.organizerName}.`}
               </span>
             </span>
           </label>
@@ -821,16 +847,28 @@ function JoinForm({
           </div>
         </div>
       )}
-      <p className="text-sm text-muted">
-        You&apos;re signing electronically. You can ask {trip.organizerName} for a paper copy
-        instead.
-      </p>
+      {signs && (
+        <p className="text-sm text-muted">
+          You&apos;re signing electronically. You can ask {trip.organizerName} for a paper copy
+          instead.
+        </p>
+      )}
       <button
         type="submit"
         aria-disabled={busy}
         className={`${primary} ${busy ? 'opacity-60' : ''}`}
       >
-        {busy ? 'Signing…' : behalf ? 'Sign them up' : gifted ? 'Sign and take my spot' : 'Sign'}
+        {busy
+          ? signs
+            ? 'Signing…'
+            : 'Joining…'
+          : behalf
+            ? 'Sign them up'
+            : gifted
+              ? 'Sign and take my spot'
+              : signs
+                ? 'Sign'
+                : 'Join'}
       </button>
     </form>
   )
@@ -865,6 +903,7 @@ function payable(trip: PublicTrip, g: MyGuest): boolean {
   const full = trip.maxGuests !== null && trip.spotsTaken >= trip.maxGuests
   const waiting = g.status === 'interested' && Boolean(g.waitlistedAt) && !g.offeredAt
   return (
+    trip.collectsPayments &&
     g.status !== 'declined' &&
     !g.refundSentAt &&
     !waiting &&
@@ -977,56 +1016,66 @@ function MyPlace({
                 ? `${o} didn’t take you on this trip and refunds everything you sent, in full.`
                 : `${o} didn’t take you on this trip.`,
           ]
-        : allGift
-          ? ['Your spot is a gift', `${gift!.reason}. You have nothing to pay. See you there!`]
-          : me.status === 'approved'
-            ? // Once they're in, the card is about their payments (owner's decision, 2026-10-29); a line only when they act.
-              [
-                'Payment details',
-                // An organizer going on their own trip holds their spot already (issue #53).
-                trip.joinMode !== 'accept_first' || me.spotPaidAt || me.organizerTripId
-                  ? ''
-                  : reported
-                    ? `Payment sent: ${o} will confirm it arrived.`
-                    : `Now pay ${o} ${dueNow ? money(dueNow) : first}${firstDue} to hold your spot.`,
-              ]
+        : !trip.collectsPayments
+          ? // A trip that doesn't collect payments: where they stand, and no word about money (issue #153).
+            me.status === 'approved'
+            ? ['You’re in', 'You’re going. See you there!']
             : waiting
-              ? [
-                  'You’re on the waitlist',
-                  `${o} will text you if a spot opens. You pay nothing until then.`,
-                ]
-              : trip.joinMode === 'accept_first'
-                ? [
-                    'Signed. Your copy is below',
-                    `${o} accepts the crew next. Once you’re in, you’ll see how to pay.`,
-                  ]
-                : me.refundSentAt
-                  ? ['Payment refunded', `${o} sent your money back on ${day(me.refundSentAt)}.`]
-                  : me.spotPaidAt
-                    ? full
-                      ? [
-                          'The trip filled first',
-                          `${o} confirmed your payment and refunds you in full.`,
-                        ]
-                      : ['Payment confirmed', `${o} accepts the crew next. You’ll hear either way.`]
+              ? ['You’re on the waitlist', `${o} will text you if a spot opens.`]
+              : ['You joined', `${o} looks at your spot next. You’ll hear either way.`]
+          : allGift
+            ? ['Your spot is a gift', `${gift!.reason}. You have nothing to pay. See you there!`]
+            : me.status === 'approved'
+              ? // Once they're in, the card is about their payments (owner's decision, 2026-10-29); a line only when they act.
+                [
+                  'Payment details',
+                  // An organizer going on their own trip holds their spot already (issue #53).
+                  trip.joinMode !== 'accept_first' || me.spotPaidAt || me.organizerTripId
+                    ? ''
                     : reported
-                      ? ['Payment sent', `${o} will confirm it arrived.`]
-                      : paidCents > 0
+                      ? `Payment sent: ${o} will confirm it arrived.`
+                      : `Now pay ${o} ${dueNow ? money(dueNow) : first}${firstDue} to hold your spot.`,
+                ]
+              : waiting
+                ? [
+                    'You’re on the waitlist',
+                    `${o} will text you if a spot opens. You pay nothing until then.`,
+                  ]
+                : trip.joinMode === 'accept_first'
+                  ? [
+                      'Signed. Your copy is below',
+                      `${o} accepts the crew next. Once you’re in, you’ll see how to pay.`,
+                    ]
+                  : me.refundSentAt
+                    ? ['Payment refunded', `${o} sent your money back on ${day(me.refundSentAt)}.`]
+                    : me.spotPaidAt
+                      ? full
                         ? [
-                            'Part paid',
-                            `${o} confirmed ${money(paidCents)}. ${money(dueNow)} more saves your spot.`,
+                            'The trip filled first',
+                            `${o} confirmed your payment and refunds you in full.`,
                           ]
-                        : me.offeredAt
-                          ? ['A spot opened', `${o} offered you a spot. Pay ${first} to take it.`]
-                          : full
-                            ? [
-                                'The trip filled up',
-                                `Every spot is taken. ${o} will text you if one opens. Don’t send money until then.`,
-                              ]
-                            : [
-                                'Signed. Your copy is below',
-                                `Now pay ${o} ${first}${firstDue} to save your spot.`,
-                              ]
+                        : [
+                            'Payment confirmed',
+                            `${o} accepts the crew next. You’ll hear either way.`,
+                          ]
+                      : reported
+                        ? ['Payment sent', `${o} will confirm it arrived.`]
+                        : paidCents > 0
+                          ? [
+                              'Part paid',
+                              `${o} confirmed ${money(paidCents)}. ${money(dueNow)} more saves your spot.`,
+                            ]
+                          : me.offeredAt
+                            ? ['A spot opened', `${o} offered you a spot. Pay ${first} to take it.`]
+                            : full
+                              ? [
+                                  'The trip filled up',
+                                  `Every spot is taken. ${o} will text you if one opens. Don’t send money until then.`,
+                                ]
+                              : [
+                                  'Signed. Your copy is below',
+                                  `Now pay ${o} ${first}${firstDue} to save your spot.`,
+                                ]
 
   return (
     <div className="flex flex-col gap-4">
@@ -1294,7 +1343,9 @@ export function travelerStatus(trip: PublicTrip, g: MyGuest): string {
   if (g.status === 'declined' && g.droppedOutAt) return 'Dropped out'
   if (g.status === 'declined') return g.refundSentAt ? 'Not taken, refunded' : 'Not taken'
   if (g.status === 'approved') return 'Accepted'
-  if (trip.joinMode === 'accept_first') return `Waiting for ${trip.organizerName} to accept`
+  if (!trip.collectsPayments && g.waitlistedAt) return 'On the waitlist'
+  if (trip.joinMode === 'accept_first' || !trip.collectsPayments)
+    return `Waiting for ${trip.organizerName} to accept`
   if (g.refundSentAt) return 'Payment refunded'
   if (g.waitlistedAt && !g.offeredAt) return 'On the waitlist'
   if (g.spotPaidAt)

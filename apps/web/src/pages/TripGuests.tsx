@@ -132,6 +132,13 @@ const methodName = (p: Payment) => p.method.split(' · ')[0]
 
 /** Where a guest stands, in a few words. */
 function standing(g: Guest, trip: OrganizerTrip, full: boolean): string {
+  if (!trip.collectsPayments) {
+    // No payments (issue #153): where they stand, and nothing about money or agreements.
+    if (g.status === 'declined') return g.droppedOutAt ? 'Dropped out' : 'Turned down'
+    if (g.status === 'approved') return g.organizer ? 'Going' : 'Accepted'
+    if (g.waitlistedAt) return `On the waitlist since ${day(g.waitlistedAt)}`
+    return full ? 'Waiting · trip full' : 'Waiting for you to accept'
+  }
   const payFirst = trip.joinMode !== 'accept_first'
   const paid = confirmedCents(g)
   const reported = g.payments.filter((p) => p.status === 'reported').at(-1)
@@ -220,8 +227,9 @@ function actionsFor(g: Guest, trip: OrganizerTrip): Action[] {
         return {
           kind: 'accept',
           key: a.key,
-          text:
-            trip.joinMode === 'accept_first'
+          text: !trip.collectsPayments
+            ? `Requested to join your trip on ${day(g.createdAt)}`
+            : trip.joinMode === 'accept_first'
               ? `Requested to join your trip on ${day(g.createdAt)} and signed the trip agreement`
               : g.spotPaidAt
                 ? `Requested to join your trip on ${day(g.createdAt)} and paid the required ${first}`
@@ -1431,7 +1439,8 @@ function WaitlistDialog({
 }) {
   const [busy, setBusy] = useState<string | null>(null)
   const people = waitlist(trip.guests)
-  const acceptFirst = trip.joinMode === 'accept_first'
+  // Without payments (issue #153) there's nothing to pay for a spot, so it's accepted straight away too.
+  const acceptFirst = trip.joinMode === 'accept_first' || !trip.collectsPayments
   const accepted = trip.guests.filter((g) => g.status === 'approved').length
   const left = trip.maxGuests === null ? Infinity : Math.max(0, trip.maxGuests - accepted)
   // Offered a spot and not accepted yet: on the pay-first trips they may still pay for one of the spots left.
@@ -1456,9 +1465,11 @@ function WaitlistDialog({
           {left === 0
             ? 'Every spot is taken. When one opens, you can give it to anyone here.'
             : `${left === Infinity ? 'Spots are open' : `${plural(left, 'spot', 'spots')} open`}. ${
-                acceptFirst
-                  ? 'Accept anyone here, and they see how to pay you.'
-                  : 'Offer one to anyone here. We text them, and they can pay you.'
+                !trip.collectsPayments
+                  ? 'Accept anyone here, and they’re in.'
+                  : acceptFirst
+                    ? 'Accept anyone here, and they see how to pay you.'
+                    : 'Offer one to anyone here. We text them, and they can pay you.'
               }`}
           {!acceptFirst &&
             offered > 0 &&
@@ -1555,11 +1566,15 @@ export function GuestsCard(props: Props) {
         Manage Guests
       </h2>
       <p className="text-body">
-        {trip.joinMode === 'first_come'
-          ? 'First come, first served: confirming a payment gives that guest the next spot.'
-          : trip.joinMode === 'pay_first'
-            ? 'Accept each guest once they’ve signed and their payment arrived.'
-            : 'Accept each guest once they’ve signed. Then they see how to pay you.'}{' '}
+        {!trip.collectsPayments
+          ? trip.joinMode === 'first_come'
+            ? 'First to join gets in, while spots last.'
+            : 'Accept each guest who joins.'
+          : trip.joinMode === 'first_come'
+            ? 'First come, first served: confirming a payment gives that guest the next spot.'
+            : trip.joinMode === 'pay_first'
+              ? 'Accept each guest once they’ve signed and their payment arrived.'
+              : 'Accept each guest once they’ve signed. Then they see how to pay you.'}{' '}
         {max ? `${taken} of ${max} spots taken.` : `${accepted} accepted. No limit set.`}
         {held > 0 && ` ${held} held by ${held === 1 ? 'a gift' : 'gifts'}.`}
       </p>
@@ -1569,8 +1584,11 @@ export function GuestsCard(props: Props) {
             <GoingButton
               spotsLeft={max ? max - taken : null}
               rooms={roomsToPick(props.rooms, trip)}
-              byRoom={trip.options.costSplit === 'room'}
-              priced={roomsPricedApart(props.rooms, trip.costPerPersonCents)}
+              byRoom={trip.collectsPayments && trip.options.costSplit === 'room'}
+              priced={
+                trip.collectsPayments && roomsPricedApart(props.rooms, trip.costPerPersonCents)
+              }
+              pays={trip.collectsPayments}
               onGoing={props.onGoing}
             />
           )}

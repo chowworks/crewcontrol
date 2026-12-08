@@ -23,6 +23,7 @@ const trip = {
   keyDates: [{ date: '2028-01-05', label: 'Final payment' }],
   rooms: [{ id: 'R1', name: 'Ocean view' }],
   joinMode: 'accept_first',
+  collectsPayments: true,
   paymentPlan: [],
 } as unknown as PublicTrip
 

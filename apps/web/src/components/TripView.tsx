@@ -76,7 +76,7 @@ export function TripView({
   // A full trip keeps taking sign-ups onto its waitlist, where nobody is asked to send money.
   const full = trip.waitlisting
   // Rooms priced apart (issue #30): the trip shows its cheapest room's price, "From $X".
-  const apart = roomsPricedApart(trip.rooms, trip.costPerPersonCents)
+  const apart = trip.collectsPayments && roomsPricedApart(trip.rooms, trip.costPerPersonCents)
   const cheapest = apart
     ? [...trip.rooms].sort((a, b) => a.priceCents - b.priceCents)[0]
     : undefined
@@ -152,6 +152,24 @@ export function TripView({
             </div>
           ) : gift ? (
             gift
+          ) : !trip.collectsPayments ? (
+            // A trip that doesn't collect payments (issue #153): no price, and never the word "free", since guests may
+            // still pay their own way. The organizer says what costs what in their own words.
+            <>
+              <div className="flex flex-col gap-2 rounded-2xl bg-white p-6 shadow-card">
+                <div className="text-sm font-semibold text-muted">How to join</div>
+                <p className="text-[15px] text-body">
+                  {trip.joinMode === 'first_come'
+                    ? 'Tap “I want to join” and fill in your details. The first to join get the spots.'
+                    : `Tap “I want to join” and fill in your details. ${trip.organizerName} accepts the crew.`}
+                </p>
+              </div>
+              {trip.saveTheDate ? (
+                (interest ?? <SaveTheDateTile trip={trip} onList={false} preview />)
+              ) : (
+                <WantInTile trip={trip} preview={preview} full={full} />
+              )}
+            </>
           ) : (
             <>
               <div className="flex flex-col gap-3.5 rounded-2xl bg-white p-6 shadow-card">
@@ -387,9 +405,9 @@ function WantInTile({
         </h2>
         <p className="max-w-[22ch] whitespace-pre-line text-[15px] text-white/85">
           {full
-            ? `Every spot is spoken for. Join the waitlist and ${trip.organizerName} will text you if one opens. You pay nothing until then.`
+            ? `Every spot is spoken for. Join the waitlist and ${trip.organizerName} will text you if one opens.${trip.collectsPayments ? ' You pay nothing until then.' : ''}`
             : trip.options.signupNote.trim() ||
-              defaultSignupNote(trip.organizerName, trip.joinMode)}
+              defaultSignupNote(trip.organizerName, trip.joinMode, trip.collectsPayments)}
         </p>
         {(faces.length > 0 || spotsLeft !== null) && (
           <div className="flex items-center gap-3">

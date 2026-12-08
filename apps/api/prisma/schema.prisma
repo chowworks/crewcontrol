@@ -53,6 +53,9 @@ model Trip {
   // How refunds work when a guest drops out (RefundPolicy): 'spot_filled' or 'first_payment_kept'. Presets only, and
   // fixed once a guest has signed (migration 20261026040000_refund_policy).
   refundPolicy        String               @default("spot_filled")
+  // False for a trip that doesn't collect payments (issue #153, migration 20261208010000_trips_without_payments): no
+  // price, no payment setup, and guests join without a trip agreement. Fixed once a guest has joined.
+  collectsPayments    Boolean              @default(true)
   photos              Json                 @default("[]") // TripPhoto[]; the first is the cover
   // The link preview picture chat apps show for the trip page, drawn on save (trip-preview.ts): a photo reference,
   // or the seed's /seed/ path. Null until the trip is next saved with photo storage on.

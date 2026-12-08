@@ -139,7 +139,8 @@ export class JoinService {
     const mine = (row: (typeof rows)[number]): MyGuest => {
       const payments = paymentsOf(row.payments)
       const adjustments = adjustmentsOf(row.adjustments)
-      const pay = canPay(trip.joinMode, row)
+      // A trip that doesn't collect payments (issue #153) shows nobody how to pay.
+      const pay = trip.collectsPayments && canPay(trip.joinMode, row)
       return {
         id: row.id,
         status: row.status as MyGuest['status'],
@@ -152,25 +153,27 @@ export class JoinService {
         offeredAt: row.offeredAt?.toISOString() ?? null,
         roomId: row.roomId,
         // An organizer going on their own trip signed nothing (issue #53): theirs are a $0 price plus charges.
-        terms: row.agreement
-          ? termsOf(row.agreement, payments, adjustments)
-          : row.organizerGoingAt
-            ? organizerTerms(
-                trip,
-                payments,
-                adjustments,
-                ownPartOf(optionsOf(row.trip)),
-                organizerPartOf(
-                  optionsOf(row.trip),
-                  row.roomId
-                    ? roomPrice(
-                        trip.rooms.find((r) => r.id === row.roomId),
-                        trip.costPerPersonCents
-                      )
-                    : null
+        terms: !trip.collectsPayments
+          ? null
+          : row.agreement
+            ? termsOf(row.agreement, payments, adjustments)
+            : row.organizerGoingAt
+              ? organizerTerms(
+                  trip,
+                  payments,
+                  adjustments,
+                  ownPartOf(optionsOf(row.trip)),
+                  organizerPartOf(
+                    optionsOf(row.trip),
+                    row.roomId
+                      ? roomPrice(
+                          trip.rooms.find((r) => r.id === row.roomId),
+                          trip.costPerPersonCents
+                        )
+                      : null
+                  )
                 )
-              )
-            : null,
+              : null,
         agreement: row.agreement ? toSignedAgreement(row.agreement) : null,
         payments,
         adjustments,
@@ -385,7 +388,11 @@ export class JoinService {
       )
     // Three emails refused in ten minutes: no more joining this trip until the time is up.
     emailRefusals.check(`${caller.userId}:${slug}`)
-    if (input.agreementHash !== agreement.textHash)
+    // A trip that doesn't collect payments (issue #153; owner's decision, 2026-12-07) has no agreement to sign: the
+    // join form and the Terms of Use are the whole step.
+    const signs = trip.collectsPayments
+    if (signs && !input.agreed) throw new BadRequestException('Sign the trip agreement to join')
+    if (signs && input.agreementHash !== agreement.textHash)
       throw new ConflictException(
         'The trip’s details changed since you opened this page. Read the agreement again, then sign.'
       )
@@ -402,7 +409,8 @@ export class JoinService {
     if (
       !input.roomId &&
       trip.rooms.length > 0 &&
-      (trip.options.roomRequired || roomsPricedApart(trip.rooms, trip.costPerPersonCents))
+      (trip.options.roomRequired ||
+        (trip.collectsPayments && roomsPricedApart(trip.rooms, trip.costPerPersonCents)))
     )
       throw new BadRequestException('Pick a room to join')
     const tripId = await this.tripId(slug)
@@ -436,31 +444,32 @@ export class JoinService {
                 : {}),
             },
           })
-          await tx.agreementSignature.create({
-            data: {
-              tripId,
-              guestId: guest.id,
-              templateVersion: TEMPLATE_VERSION,
-              text: signedText,
-              textHash: hashOf(signedText),
-              priceCents,
-              installmentCount: trip.installmentCount,
-              // The plan the agreement quoted: their schedule, like their price, is what they signed.
-              schedule: plan as unknown as Prisma.InputJsonValue,
-              startDate: trip.startDate,
-              endDate: trip.endDate,
-              refundTerms: refundTerms(
-                organizers,
-                trip.joinMode,
-                trip.refundPolicy,
-                plan[0].amountCents
-              ),
-              typedName: input.typedName,
-              ...(onBehalf ? { signedByUserId: caller.userId } : {}),
-              ipAddress: from.ip.slice(0, 64),
-              userAgent: from.userAgent.slice(0, 500),
-            },
-          })
+          if (signs)
+            await tx.agreementSignature.create({
+              data: {
+                tripId,
+                guestId: guest.id,
+                templateVersion: TEMPLATE_VERSION,
+                text: signedText,
+                textHash: hashOf(signedText),
+                priceCents,
+                installmentCount: trip.installmentCount,
+                // The plan the agreement quoted: their schedule, like their price, is what they signed.
+                schedule: plan as unknown as Prisma.InputJsonValue,
+                startDate: trip.startDate,
+                endDate: trip.endDate,
+                refundTerms: refundTerms(
+                  organizers,
+                  trip.joinMode,
+                  trip.refundPolicy,
+                  plan[0].amountCents
+                ),
+                typedName: input.typedName,
+                ...(onBehalf ? { signedByUserId: caller.userId } : {}),
+                ipAddress: from.ip.slice(0, 64),
+                userAgent: from.userAgent.slice(0, 500),
+              },
+            })
           if (!termsOfUse.accepted) await this.terms.record(tx, caller.userId, ['use'], from)
           guestId = guest.id
         })
@@ -510,13 +519,22 @@ export class JoinService {
           return []
         })
       )[0]?.ok === true
+    // First to join gets in, on a trip that doesn't collect payments (issue #153): accepted at once while spots are
+    // left (accept_on_join decides, and puts them on the waitlist if someone took the last spot first).
+    if (!signs && trip.joinMode === 'first_come')
+      await this.prisma.$queryRaw`SELECT "accept_on_join"(${guestId}) AS ok`
     // The copy of record (the guest's join page keeps it too): a text (mocked) and the "joined" email, whose wording
     // the admin edits on the Emails page. Neither failing undoes the join.
     const joined = await this.view(slug, caller)
     if (onBehalf) {
+      const signer = await this.clerk.contact(caller.userId)
+      // With no agreement (issue #153) nobody typed a name: the signer's own name from sign-in stands in.
+      const signedBy = input.typedName || signer.name.trim() || 'Someone'
       await sendText(
         input.phone,
-        `${input.typedName} signed ${firstName} up for ${trip.name} and signed the trip agreement for them. ` +
+        (signs
+          ? `${signedBy} signed ${firstName} up for ${trip.name} and signed the trip agreement for them. `
+          : `${signedBy} signed ${firstName} up for ${trip.name}. `) +
           (joined.managed.at(-1)?.waitlistedAt
             ? `${firstName} is on the waitlist: ${trip.organizerName} will text if a spot opens. `
             : '') +
@@ -524,7 +542,6 @@ export class JoinService {
       )
       // Their copy to whoever signed, and word to the traveler when the traveler's email is their own (issue #46).
       const traveler = joined.managed.at(-1)
-      const signer = await this.clerk.contact(caller.userId)
       if (traveler) {
         const facts = {
           phone: input.phone,
@@ -532,7 +549,7 @@ export class JoinService {
           paymentInstructions: traveler.paymentInstructions,
           receiptsEmail: traveler.receiptsEmail,
           replyTo: (await this.trips.organizerContact(tripId))?.email || undefined,
-          signedBy: input.typedName,
+          signedBy,
         }
         const view = { trip: joined.trip, me: traveler }
         if (signer.email)
@@ -554,14 +571,18 @@ export class JoinService {
     }
     await sendText(
       input.phone,
-      `You signed the trip agreement for ${trip.name}. ` +
+      (signs ? `You signed the trip agreement for ${trip.name}. ` : `You joined ${trip.name}. `) +
         (gifted
           ? `Your spot is a gift from ${view.gift!.giverName}, so there's nothing to pay. You're in: `
           : joined.me?.waitlistedAt
             ? `The trip is full, so you're on the waitlist. ${trip.organizerName} will text you if a spot opens: `
-            : trip.joinMode === 'accept_first'
-              ? `Your copy, and how to pay ${trip.organizerName} once you're accepted: `
-              : `Your copy and how to pay ${trip.organizerName}: `) +
+            : !signs
+              ? joined.me?.status === 'approved'
+                ? `You're in: `
+                : `${trip.organizerName} will look at your spot next: `
+              : trip.joinMode === 'accept_first'
+                ? `Your copy, and how to pay ${trip.organizerName} once you're accepted: `
+                : `Your copy and how to pay ${trip.organizerName}: `) +
         `${webUrl()}/t/${slug}/join`
     )
     // The email has the trip's payment details for every guest; its wording shows them only to one who can pay.
@@ -634,6 +655,7 @@ export class JoinService {
   async reportPayment(slug: string, input: PaymentReport, caller: Caller): Promise<JoinView> {
     const { trip, me, managed } = await this.view(slug, caller)
     if (!me && managed.length === 0) throw new NotFoundException('Join the trip first')
+    if (!trip.collectsPayments) throw new BadRequestException('This trip doesn’t collect payments.')
     const shares =
       input.forGuests ?? (me ? [{ guestId: me.id, amount: input.guestPaymentAmount }] : [])
     if (shares.length === 0) throw new BadRequestException('Say who this payment is for')

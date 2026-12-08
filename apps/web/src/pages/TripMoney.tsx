@@ -179,8 +179,10 @@ export function MoneyCard({
     api.getExpenses(trip.id, admin).then(setLoaded, () => setLoaded([]))
   }, [trip.id, admin, dueKey])
   useEffect(() => {
-    setExpenses(loaded && (trip.options.vendorCosts || loaded.length > 0) ? loaded : null)
-  }, [loaded, trip.options.vendorCosts])
+    // A trip that doesn't collect payments has only these costs in Trip Financials, so they always show (issue #153).
+    const on = trip.options.vendorCosts || !trip.collectsPayments
+    setExpenses(loaded && (on || loaded.length > 0) ? loaded : null)
+  }, [loaded, trip.options.vendorCosts, trip.collectsPayments])
   // "Costs vs collecting" (owner's ask, 2026-11-01): the Pricing step's summary in a dialog; it needs the rooms.
   const [plan, setPlan] = useState<TripRoom[] | null>(null)
   const openPlan = () =>
@@ -281,7 +283,13 @@ export function MoneyCard({
         <IconCircle icon={DollarSign} />
         Trip Financials
       </h2>
-      {plan && expenses && (
+      {!trip.collectsPayments && (
+        // No payments (issue #153): only the organizer's own costs and their due dates.
+        <p className="-mt-2 text-body">
+          This trip doesn’t collect payments, so this is just what you pay for it.
+        </p>
+      )}
+      {trip.collectsPayments && plan && expenses && (
         <Dialog title="Costs vs collecting" onClose={() => setPlan(null)}>
           <p className="mb-4 text-sm text-muted">
             The plan from the editor’s Pricing step, with the trip full. What has come in so far is
@@ -302,91 +310,99 @@ export function MoneyCard({
           />
         </Dialog>
       )}
-      <div>
-        <p className="text-body">
-          <span className="font-display text-4xl font-extrabold text-ink">
-            {money(acceptedPaid)}
-          </span>{' '}
-          of {money(totals.agreed)} collected
-          {totals.agreed > 0 && (
-            <span className="text-muted"> · {Math.round(pct(acceptedPaid))}%</span>
+      {trip.collectsPayments && (
+        <>
+          <div>
+            <p className="text-body">
+              <span className="font-display text-4xl font-extrabold text-ink">
+                {money(acceptedPaid)}
+              </span>{' '}
+              of {money(totals.agreed)} collected
+              {totals.agreed > 0 && (
+                <span className="text-muted"> · {Math.round(pct(acceptedPaid))}%</span>
+              )}
+            </p>
+            <div
+              role="img"
+              aria-label={`${money(acceptedPaid)} collected, ${money(acceptedWaiting)} waiting for you, ${money(toCome)} still to come, of ${money(totals.agreed)} agreed`}
+              className="mt-3 flex h-4 overflow-hidden rounded-full bg-royal-pale"
+            >
+              <span className="h-full bg-royal" style={{ width: `${pct(acceptedPaid)}%` }} />
+              <span className="h-full bg-royal/40" style={{ width: `${pct(acceptedWaiting)}%` }} />
+            </div>
+            <div className="mt-3 flex flex-col gap-1.5 sm:flex-row sm:gap-6">
+              {legend('Collected', acceptedPaid, 'bg-royal')}
+              {legend('Waiting for you', acceptedWaiting, 'bg-royal/40')}
+              {legend('Still to come', toCome, 'bg-royal-pale ring-1 ring-inset ring-royal/30')}
+            </div>
+            <p className="mt-2 text-sm text-muted">
+              Counts accepted guests: what they agreed to pay, with any credits and charges, and
+              what came in toward it.
+              {gifts.size > 0 && ' A gifted spot counts as paid by whoever gave it.'}
+            </p>
+          </div>
+          <div
+            className={`grid grid-cols-2 gap-3 ${gifts.size > 0 ? 'sm:grid-cols-5' : 'sm:grid-cols-4'}`}
+          >
+            {stat('Paid in full', `${paidUp} of ${accepted.length}`)}
+            {stat('Waiting for you', money(totals.waiting))}
+            {stat('All money in', money(totals.collected))}
+            {gifts.size > 0 && stat('Gifted', money(gifted))}
+            {stat('Refunded', money(totals.refunded))}
+          </div>
+          {gifts.size > 0 && (
+            <div>
+              <h3 className="mb-2 text-sm font-semibold text-muted">Gifted spots</h3>
+              <ul className="flex flex-col divide-y divide-rule">
+                {[...gifts].map(([giver, x]) => (
+                  <li key={giver} className="flex items-center justify-between gap-3 py-2">
+                    <div className="min-w-0">
+                      <div className="font-semibold">Gifted by {giver}</div>
+                      <div className="text-sm text-body">{x.who.join(' · ')}</div>
+                    </div>
+                    <div className="shrink-0 font-semibold">{money(x.cents)}</div>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
-        </p>
-        <div
-          role="img"
-          aria-label={`${money(acceptedPaid)} collected, ${money(acceptedWaiting)} waiting for you, ${money(toCome)} still to come, of ${money(totals.agreed)} agreed`}
-          className="mt-3 flex h-4 overflow-hidden rounded-full bg-royal-pale"
-        >
-          <span className="h-full bg-royal" style={{ width: `${pct(acceptedPaid)}%` }} />
-          <span className="h-full bg-royal/40" style={{ width: `${pct(acceptedWaiting)}%` }} />
-        </div>
-        <div className="mt-3 flex flex-col gap-1.5 sm:flex-row sm:gap-6">
-          {legend('Collected', acceptedPaid, 'bg-royal')}
-          {legend('Waiting for you', acceptedWaiting, 'bg-royal/40')}
-          {legend('Still to come', toCome, 'bg-royal-pale ring-1 ring-inset ring-royal/30')}
-        </div>
-        <p className="mt-2 text-sm text-muted">
-          Counts accepted guests: what they agreed to pay, with any credits and charges, and what
-          came in toward it.
-          {gifts.size > 0 && ' A gifted spot counts as paid by whoever gave it.'}
-        </p>
-      </div>
-      <div
-        className={`grid grid-cols-2 gap-3 ${gifts.size > 0 ? 'sm:grid-cols-5' : 'sm:grid-cols-4'}`}
-      >
-        {stat('Paid in full', `${paidUp} of ${accepted.length}`)}
-        {stat('Waiting for you', money(totals.waiting))}
-        {stat('All money in', money(totals.collected))}
-        {gifts.size > 0 && stat('Gifted', money(gifted))}
-        {stat('Refunded', money(totals.refunded))}
-      </div>
-      {gifts.size > 0 && (
-        <div>
-          <h3 className="mb-2 text-sm font-semibold text-muted">Gifted spots</h3>
-          <ul className="flex flex-col divide-y divide-rule">
-            {[...gifts].map(([giver, x]) => (
-              <li key={giver} className="flex items-center justify-between gap-3 py-2">
-                <div className="min-w-0">
-                  <div className="font-semibold">Gifted by {giver}</div>
-                  <div className="text-sm text-body">{x.who.join(' · ')}</div>
-                </div>
-                <div className="shrink-0 font-semibold">{money(x.cents)}</div>
-              </li>
-            ))}
-          </ul>
-        </div>
+          {methods.length > 0 && (
+            <div>
+              <h3 className="mb-2 text-sm font-semibold text-muted">
+                Confirmed, by how it was paid
+              </h3>
+              <ul className="flex flex-col gap-2">
+                {methods.map(([name, m]) => (
+                  <li key={name} className="flex items-center gap-3 text-sm">
+                    <span className="w-28 shrink-0 truncate font-semibold">{name}</span>
+                    <span className="flex h-2 flex-1 overflow-hidden rounded-full bg-royal-pale">
+                      <span
+                        className="block h-full bg-royal"
+                        style={{ width: `${methodsTotal ? (m.kept / methodsTotal) * 100 : 0}%` }}
+                      />
+                      {m.refunded > 0 && (
+                        <span
+                          className="block h-full bg-marigold"
+                          style={{ width: `${(m.refunded / methodsTotal) * 100}%` }}
+                        />
+                      )}
+                    </span>
+                    <span className="w-24 shrink-0 whitespace-nowrap text-right">
+                      {money(m.kept)}
+                      {m.refunded > 0 && (
+                        <span className="block text-xs text-muted">
+                          {money(m.refunded)} refunded
+                        </span>
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </>
       )}
-      {methods.length > 0 && (
-        <div>
-          <h3 className="mb-2 text-sm font-semibold text-muted">Confirmed, by how it was paid</h3>
-          <ul className="flex flex-col gap-2">
-            {methods.map(([name, m]) => (
-              <li key={name} className="flex items-center gap-3 text-sm">
-                <span className="w-28 shrink-0 truncate font-semibold">{name}</span>
-                <span className="flex h-2 flex-1 overflow-hidden rounded-full bg-royal-pale">
-                  <span
-                    className="block h-full bg-royal"
-                    style={{ width: `${methodsTotal ? (m.kept / methodsTotal) * 100 : 0}%` }}
-                  />
-                  {m.refunded > 0 && (
-                    <span
-                      className="block h-full bg-marigold"
-                      style={{ width: `${(m.refunded / methodsTotal) * 100}%` }}
-                    />
-                  )}
-                </span>
-                <span className="w-24 shrink-0 whitespace-nowrap text-right">
-                  {money(m.kept)}
-                  {m.refunded > 0 && (
-                    <span className="block text-xs text-muted">{money(m.refunded)} refunded</span>
-                  )}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {expenses && expenses.length > 0 && (
+      {trip.collectsPayments && expenses && expenses.length > 0 && (
         <button type="button" onClick={openPlan} className={`${outlined} self-start`}>
           <Scale className="h-4 w-4" aria-hidden="true" />
           Costs vs collecting
@@ -405,14 +421,18 @@ export function MoneyCard({
         />
       )}
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={exportGuests} className={outlined}>
-          <Download className="h-4 w-4" aria-hidden="true" />
-          Guests and balances
-        </button>
-        <button type="button" onClick={exportPayments} className={outlined}>
-          <Download className="h-4 w-4" aria-hidden="true" />
-          Every payment
-        </button>
+        {trip.collectsPayments && (
+          <>
+            <button type="button" onClick={exportGuests} className={outlined}>
+              <Download className="h-4 w-4" aria-hidden="true" />
+              Guests and balances
+            </button>
+            <button type="button" onClick={exportPayments} className={outlined}>
+              <Download className="h-4 w-4" aria-hidden="true" />
+              Every payment
+            </button>
+          </>
+        )}
         {expenses && expenses.length > 0 && (
           <button type="button" onClick={exportExpenses} className={outlined}>
             <Download className="h-4 w-4" aria-hidden="true" />
@@ -420,10 +440,12 @@ export function MoneyCard({
           </button>
         )}
       </div>
-      <p className="-mt-2 text-sm text-muted">
-        Spreadsheet files (CSV) for Excel, Numbers or Google Sheets. Names and money only, no
-        contact details.
-      </p>
+      {(trip.collectsPayments || (expenses?.length ?? 0) > 0) && (
+        <p className="-mt-2 text-sm text-muted">
+          Spreadsheet files (CSV) for Excel, Numbers or Google Sheets. Names and money only, no
+          contact details.
+        </p>
+      )}
     </section>
   )
 }

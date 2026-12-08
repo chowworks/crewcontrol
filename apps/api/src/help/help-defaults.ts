@@ -14,12 +14,25 @@ export const HELP_DEFAULTS: readonly HelpEntry[] = [
     key: 'next-steps',
     topic: 'start',
     question: 'What are the next steps after I make my trip?',
-    answer: `1. Finish the six editor steps and publish the trip.
+    answer: `1. Finish the editor steps and publish the trip (six of them, or four on a trip that doesn't collect payments).
 2. Share the link from the purple row at the top of Trip Control, or share the trip flyer Travel HQ makes for you (Flyer, in the same row).
-3. Guests sign the trip agreement. Depending on how you set sign-ups, you accept them and then they pay, they pay and then you accept them, or the first to pay get in.
+3. Guests sign the trip agreement. Depending on how you set sign-ups, you accept them and then they pay, they pay and then you accept them, or the first to pay get in. On a trip that doesn't collect payments they just join, and you accept them or the first to join get in.
 4. Confirm payments from your Actions as they come in. Turn on payment reminders in the Payments step and we email anyone who still owes before each due date.
 5. Post announcements to everyone who's going.`,
     pages: ['editor:basics', 'control'],
+  },
+  {
+    key: 'no-payments',
+    topic: 'start',
+    question: 'Can I run a trip without collecting payments?',
+    answer: `Yes. In Trip basics, answer "No" to "Are you collecting payments in Travel HQ?". Use it when everyone books and pays for their own flights and rooms, and you just need one place for who's coming, updates and reminders.
+
+The editor skips Pricing and Payments, and the trip page shows no price. Guests join with the join form and accept the Terms of Use; there's no trip agreement to sign. Either you accept each guest, or the first to join get in while spots last.
+
+Guests see no payment details anywhere. Announcements, key date reminders, the Trip Q&A and the waitlist all work as usual. Trip Financials keeps just your own costs, like the house or a chef, with reminders before they're due.
+
+You can change the answer until the first guest joins. After that it's locked.`,
+    pages: ['editor:basics', 'editor:signups', 'control'],
   },
   {
     key: 'booking',
@@ -301,7 +314,7 @@ Once a payment is recorded for someone (even one marked not received or refunded
 
 You can change the amount, but never above what they paid. Send the money yourself (Travel HQ never handles it), tick that you sent it, and tap Record drop-out. They come off the trip, their spot opens, and we email them what they paid, what you kept and what you sent back. The refund shows under Refunded in Trip Financials.
 
-A guest whose spot was a gift just comes off the trip, with nothing to refund. Use Turn down instead when you're the one taking someone off the trip: that refunds everything they paid.`,
+A guest whose spot was a gift just comes off the trip, with nothing to refund, and so does anyone on a trip that doesn't collect payments. Use Turn down instead when you're the one taking someone off the trip: that refunds everything they paid.`,
     pages: ['control'],
   },
   {

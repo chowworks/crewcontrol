@@ -247,6 +247,12 @@ export function parseTripInput(raw: unknown): TripInput {
     fail('refundPolicy must be spot_filled or first_payment_kept')
   if (!JOIN_MODES.includes(joinMode as JoinMode))
     fail('joinMode must be accept_first, pay_first or first_come')
+  // Older editors send nothing: those trips collect payments.
+  const collectsPayments =
+    body.collectsPayments === undefined ? true : bool(body, 'collectsPayments')
+  // Paying first needs a payment (issue #153).
+  if (!collectsPayments && joinMode === 'pay_first')
+    fail('A trip that doesn’t collect payments can’t have guests pay first')
   const photos = list(body, 'photos', MAX_TRIP_PHOTOS).map(photo)
   // Older editors send no sections; the trip then has none.
   const sections =
@@ -269,7 +275,8 @@ export function parseTripInput(raw: unknown): TripInput {
     costPerPersonCents,
     installmentCount,
     paymentDueDates: dueDates(body, installmentCount),
-    paymentReminderDays: remindDays(body, 'paymentReminderDays'),
+    // No payments, no payment reminders (issue #153).
+    paymentReminderDays: collectsPayments ? remindDays(body, 'paymentReminderDays') : null,
     firstPaymentCents: shares ? null : firstPayment(body, installmentCount, costPerPersonCents),
     paymentShares: shares,
     galleryTitle: text(body, 'galleryTitle', 40, false) || 'Photos',
@@ -286,6 +293,7 @@ export function parseTripInput(raw: unknown): TripInput {
     maxGuests,
     joinMode: joinMode as JoinMode,
     refundPolicy,
+    collectsPayments,
     options: parseOptions(body.options),
     saveTheDate: body.saveTheDate === undefined ? false : bool(body, 'saveTheDate'),
     timeZone: timeZoneOf(body.timeZone),
@@ -436,13 +444,16 @@ export function parseJoin(raw: unknown): JoinInput {
   if (!EMAIL.test(email)) fail('Email must be an email address')
   const roomId = typeof body.roomId === 'string' && body.roomId ? body.roomId : null
   const roomNote = body.roomNote === undefined ? '' : text(body, 'roomNote', 200, false)
-  const typedName = text(body, 'typedName', 120)
   // Signing up someone else, the signer types their own name, not the traveler's.
   const onBehalf = body.onBehalf === undefined ? false : bool(body, 'onBehalf')
-  if (!onBehalf && !sameName(typedName, name))
+  // A trip that doesn't collect payments has no agreement (issue #153): the join page sends no signature, and the
+  // server refuses a join without one on a trip that has an agreement.
+  const signing = body.agreementHash !== undefined
+  const typedName = signing ? text(body, 'typedName', 120) : ''
+  if (signing && !onBehalf && !sameName(typedName, name))
     fail('Type your full name exactly as you wrote it above')
-  if (body.agreed !== true) fail('Tick “I agree” to sign')
-  const agreementHash = text(body, 'agreementHash', 64)
+  if (signing && body.agreed !== true) fail('Tick “I agree” to sign')
+  const agreementHash = signing ? text(body, 'agreementHash', 64) : ''
   const termsVersion = body.termsVersion === undefined ? undefined : text(body, 'termsVersion', 64)
   if (termsVersion !== undefined && body.termsAgreed !== true)
     fail('Tick the box to agree to Travel HQ’s Terms of Use')
@@ -454,7 +465,7 @@ export function parseJoin(raw: unknown): JoinInput {
     roomNote,
     ...(roomId && body.wholeRoom === true ? { wholeRoom: true } : {}),
     typedName: typedName.replace(/\s+/g, ' '),
-    agreed: true,
+    agreed: signing,
     agreementHash,
     ...(termsVersion === undefined ? {} : { termsVersion, termsAgreed: true }),
     ...(onBehalf ? { onBehalf: true } : {}),

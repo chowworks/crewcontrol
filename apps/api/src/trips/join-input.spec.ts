@@ -45,7 +45,7 @@ describe('parseJoin', () => {
     [{ ...ok, typedName: 'J. Price' }, 'Type your full name exactly as you wrote it above'],
     [{ ...ok, agreed: false }, 'Tick “I agree” to sign'],
     [{ ...ok, agreed: 'yes' }, 'Tick “I agree” to sign'],
-    [{ ...ok, agreementHash: undefined }, 'agreementHash must be text'],
+    [{ ...ok, agreementHash: 5 }, 'agreementHash must be text'],
     [{ ...ok, termsVersion: 7, termsAgreed: true }, 'termsVersion must be text'],
     [{ ...ok, termsVersion: 'abc123' }, 'Tick the box to agree to Travel HQ’s Terms of Use'],
   ])('rejects %o', (body, message) => {
@@ -97,5 +97,27 @@ describe('parseTripInput join mode', () => {
       maxGuests: 12,
     })
     expect(() => parseTripInput({ ...trip, joinMode: 'lottery' })).toThrow(BadRequestException)
+  })
+
+  it('collects payments unless told not to, and then never has guests pay first (issue #153)', () => {
+    expect(parseTripInput(trip).collectsPayments).toBe(true)
+    expect(
+      parseTripInput({
+        ...trip,
+        collectsPayments: false,
+        joinMode: 'first_come',
+        paymentReminderDays: 7,
+      })
+    ).toMatchObject({ collectsPayments: false, joinMode: 'first_come', paymentReminderDays: null })
+    expect(() =>
+      parseTripInput({ ...trip, collectsPayments: false, joinMode: 'pay_first' })
+    ).toThrow('A trip that doesn’t collect payments can’t have guests pay first')
+  })
+})
+
+describe('parseJoin on a trip that doesn’t collect payments (issue #153)', () => {
+  it('takes a join with no signature', () => {
+    const body = { name: 'Jordan Price', phone: '(555) 555-0100', email: 'jordan@example.com' }
+    expect(parseJoin(body)).toMatchObject({ typedName: '', agreed: false, agreementHash: '' })
   })
 })

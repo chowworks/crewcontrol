@@ -26,6 +26,7 @@ const trip: Trip = {
   maxGuests: null,
   joinMode: 'pay_first',
   refundPolicy: 'spot_filled',
+  collectsPayments: true,
   photos: [{ url: '/seed/mv-1.svg', caption: 'Front' }],
   previewImage: null,
   highlights: [],
