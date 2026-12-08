@@ -5,6 +5,7 @@ import {
   MAX_TRIP_PHOTOS,
   PAYMENT_METHOD_KINDS,
   giftShortName,
+  paymentMethodLabel,
   paymentPlan,
   roomPrice,
   ROOMS_PRICED_APART,
@@ -402,7 +403,10 @@ export function EditTripPage() {
       roomsDirty &&
       trip.options.costSplit === 'room' &&
       rooms.some((r) => roomProblem(r, true))
-    const methodsBad = pays && trip.paymentMethods.some((m) => methodProblem(m))
+    const methodsBad =
+      pays &&
+      (trip.paymentMethods.some((m) => methodProblem(m)) ||
+        unpaid(trip.paymentMethods, trip.installmentCount) !== null)
     const planBad =
       pays &&
       (trip.paymentDueDates.some((d, i) => i > 0 && d < trip.paymentDueDates[i - 1]) ||
@@ -444,7 +448,7 @@ export function EditTripPage() {
     try {
       const chosen = link.trim() && link.trim() !== slug ? link.trim() : undefined
       if (id) {
-        const saved = await api.updateTrip(id, trip, chosen)
+        const saved = await api.updateTrip(id, withWays(trip), chosen)
         setSlug(saved.slug)
         setLink(saved.slug)
         setSavedTrip(JSON.stringify(trip))
@@ -470,7 +474,7 @@ export function EditTripPage() {
           text: trip.published ? 'Saved. Guests see the changes now.' : 'Saved as a draft.',
         })
       } else {
-        const created = await api.createTrip(trip, chosen)
+        const created = await api.createTrip(withWays(trip), chosen)
         // A new trip is made on its first save, and the editor carries on at the next step.
         setSavedTrip(JSON.stringify(trip))
         navigate(`/organize/${created.id}?step=${next ?? STEPS.length}`, {
@@ -1209,6 +1213,16 @@ export function EditTripPage() {
                   <PaymentMethodsEditor
                     methods={trip.paymentMethods}
                     onChange={(v) => set('paymentMethods', v)}
+                    payments={paymentPlan(
+                      trip.costPerPersonCents,
+                      trip.installmentCount,
+                      trip.firstPaymentCents,
+                      trip.paymentDueDates,
+                      trip.paymentShares
+                    ).map((p) =>
+                      // Priced by room, each room's amounts differ: just the payment's number.
+                      trip.options.costSplit === 'room' ? null : p.amountCents
+                    )}
                   />
                   <label className="flex flex-col gap-1.5 text-sm font-semibold">
                     Anything else about paying (optional)
@@ -1460,6 +1474,36 @@ const PAYMENT_METHOD_OPTIONS = PAYMENT_METHOD_KINDS.map((k) => ({
   icon: <PaymentMethodIcon kind={k.kind} />,
 }))
 
+/**
+ * Which payments each way to pay is for, kept to the payments the plan has now (issue #154): a way ticked for payment 4
+ * of a plan cut to 3 payments keeps 1 to 3, and one ticked for every payment is stored as for all.
+ */
+function usedForNow(m: PaymentMethod, count: number): number[] | undefined {
+  if (!m.usedFor) return undefined
+  const kept = m.usedFor.filter((n) => n <= count)
+  return kept.length === count ? undefined : kept
+}
+
+function withWays<T extends TripInput>(trip: T): T {
+  return {
+    ...trip,
+    paymentMethods: trip.paymentMethods.map((m) => {
+      const usedFor = usedForNow(m, trip.installmentCount)
+      const { usedFor: _old, ...rest } = m
+      return usedFor ? { ...rest, usedFor } : rest
+    }),
+  }
+}
+
+/** The first payment no way to pay is ticked for, once the trip lists any, as "Payment 3 has no way to pay". */
+function unpaid(methods: PaymentMethod[], count: number): string | null {
+  if (methods.length === 0) return null
+  for (let n = 1; n <= count; n++)
+    if (!methods.some((m) => !usedForNow(m, count) || usedForNow(m, count)!.includes(n)))
+      return `Payment ${n} has no way to pay. Tick it under one of the ways above.`
+  return null
+}
+
 /** What's missing from a way to pay, if anything: a fixed kind needs its handle, a custom one its name. */
 function methodProblem(m: PaymentMethod): string | null {
   if (m.kind === 'custom') return m.label.trim() ? null : 'Give it a name, like “Pay in person”.'
@@ -1473,11 +1517,38 @@ function methodProblem(m: PaymentMethod): string | null {
 function PaymentMethodsEditor({
   methods,
   onChange,
+  payments,
 }: {
   methods: PaymentMethod[]
   onChange: (methods: PaymentMethod[]) => void
+  /** Each payment of the plan, by its amount (null when rooms are priced apart): for "Used for" (issue #154). */
+  payments: (number | null)[]
 }) {
   const put = (i: number, m: PaymentMethod) => onChange(methods.map((x, j) => (j === i ? m : x)))
+  const count = payments.length
+  // "Used for" only once there's a choice: two ways to pay or more, and two payments or more.
+  const choose = methods.length > 1 && count > 1
+  const toggle = (i: number, n: number) => {
+    const m = methods[i]
+    const now = usedForNow(m, count) ?? payments.map((_, j) => j + 1)
+    const next = now.includes(n) ? now.filter((x) => x !== n) : [...now, n].sort((a, b) => a - b)
+    put(i, { ...m, usedFor: next.length === count ? undefined : next })
+  }
+  const missing = choose ? unpaid(methods, count) : null
+  // What guests see, when the payments go different ways: "Payments 1 and 2: Cash App $kendra-aruba".
+  const split = choose && methods.some((m) => usedForNow(m, count))
+  const seen = split
+    ? payments.reduce<{ ways: string; numbers: number[] }[]>((rows, _, j) => {
+        const ways = methods
+          .filter((m) => !usedForNow(m, count) || usedForNow(m, count)!.includes(j + 1))
+          .map((m) => paymentMethodLabel(m))
+          .join(' or ')
+        const last = rows.at(-1)
+        if (last && last.ways === ways) last.numbers.push(j + 1)
+        else rows.push({ ways, numbers: [j + 1] })
+        return rows
+      }, [])
+    : []
   return (
     <div className="flex flex-col gap-3">
       <span className="text-sm font-semibold">Ways guests can pay you</span>
@@ -1527,9 +1598,51 @@ function PaymentMethodsEditor({
               onChange={(e) => put(i, { ...m, handle: e.target.value })}
             />
             {problem && <span className="text-sm font-semibold text-[#B42318]">{problem}</span>}
+            {choose && (
+              <fieldset className="flex flex-col gap-1.5">
+                <legend className="mb-1 text-sm font-semibold">Used for</legend>
+                <div className="flex flex-wrap gap-2">
+                  {payments.map((amount, j) => {
+                    const on = !usedForNow(m, count) || usedForNow(m, count)!.includes(j + 1)
+                    return (
+                      <button
+                        key={j}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => toggle(i, j + 1)}
+                        className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-4 text-sm font-semibold ${
+                          on
+                            ? 'border-royal bg-royal text-white hover:bg-royal-dark'
+                            : 'border-royal text-royal hover:bg-royal-pale'
+                        }`}
+                      >
+                        {on && <Check className="h-4 w-4" aria-hidden="true" />}
+                        Payment {j + 1}
+                        {amount !== null && ` · ${money(amount)}`}
+                      </button>
+                    )
+                  })}
+                </div>
+              </fieldset>
+            )}
           </div>
         )
       })}
+      {missing && <span className="text-sm font-semibold text-[#B42318]">{missing}</span>}
+      {seen.length > 0 && (
+        <div className="rounded-xl bg-royal-pale px-4 py-3 text-sm text-ink">
+          <p className="font-semibold">What guests see</p>
+          {seen.map((row) => (
+            <p key={row.numbers[0]}>
+              {row.numbers.length === 1 ? 'Payment ' : 'Payments '}
+              {row.numbers.length === 1
+                ? row.numbers[0]
+                : `${row.numbers.slice(0, -1).join(', ')} and ${row.numbers.at(-1)}`}
+              : {row.ways}
+            </p>
+          ))}
+        </div>
+      )}
       {methods.length < 8 && (
         <button
           type="button"

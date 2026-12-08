@@ -10,12 +10,19 @@ import type {
   Payment,
   PaymentDecision,
   PaymentLog,
+  PaymentMethod,
   RefundPolicy,
   SignedAgreement,
   TripGift,
   TripRoom,
 } from '@cc/types'
-import { giftsWaiting } from '@cc/types'
+import {
+  giftsWaiting,
+  paymentMethodLabel,
+  paymentMethodName,
+  splitsWaysToPay,
+  usedForPayment,
+} from '@cc/types'
 import { ArrowLeft, Pencil, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -544,12 +551,15 @@ export function Spot({
   onUpdate,
   row = false,
   collectsPayments = true,
+  methods = [],
 }: {
   guest: Guest
   full: boolean
   payFirst: boolean
   /** False on a trip that doesn't collect payments (issue #153): no word about payments or refunds. */
   collectsPayments?: boolean
+  /** The trip's ways to pay, to say on a drop-out what went to someone else, like a resort (issue #154). */
+  methods?: PaymentMethod[]
   /** The refund terms the trip's guests signed, for working out a drop-out's refund. */
   refundPolicy: RefundPolicy
   onUpdate: (guest: Guest, update: GuestUpdate) => void
@@ -586,7 +596,12 @@ export function Spot({
           collectsPayments ? `${money(g.dropOutRefundCents ?? 0)} refunded` : null,
           <>
             {collectsPayments && (
-              <DropOut guest={g} refundPolicy={refundPolicy} onUpdate={onUpdate} />
+              <DropOut
+                guest={g}
+                refundPolicy={refundPolicy}
+                onUpdate={onUpdate}
+                methods={methods}
+              />
             )}
             <button
               type="button"
@@ -627,6 +642,7 @@ export function Spot({
                     refundPolicy={refundPolicy}
                     onUpdate={onUpdate}
                     collectsPayments={collectsPayments}
+                    methods={methods}
                   />
                 )}
               </>,
@@ -820,18 +836,33 @@ function DropOut({
   refundPolicy,
   onUpdate,
   collectsPayments = true,
+  methods,
 }: {
   guest: Guest
   refundPolicy: RefundPolicy
   onUpdate: (guest: Guest, update: GuestUpdate) => void
   /** False on a trip that doesn't collect payments (issue #153): nothing to refund. */
   collectsPayments?: boolean
+  methods: PaymentMethod[]
 }) {
   const again = Boolean(g.droppedOutAt)
   const arrived = g.payments
     .filter((p) => p.status === 'confirmed')
     .reduce((n, p) => n + (p.receivedPaymentAmount ?? 0), 0)
   const deposit = Math.min(arrived, g.terms?.firstInstallmentCents ?? 0)
+  // What they paid a way that isn't for the first payment, on a trip that splits them (issue #154): payments 3 and 4
+  // to the resort went to the resort, not to the organizer.
+  const elsewhere = new Map<string, number>()
+  if (splitsWaysToPay(methods))
+    for (const p of g.payments.filter((x) => x.status === 'confirmed')) {
+      const m =
+        methods.find((x) => paymentMethodLabel(x) === p.method) ??
+        methods.find((x) => paymentMethodName(x) === p.method.split(' · ')[0])
+      if (m && !usedForPayment(m, 1)) {
+        const where = paymentMethodName(m)
+        elsewhere.set(where, (elsewhere.get(where) ?? 0) + (p.receivedPaymentAmount ?? 0))
+      }
+    }
   const suggested = again
     ? (g.dropOutRefundCents ?? 0)
     : refundPolicy === 'first_payment_kept'
@@ -914,6 +945,14 @@ function DropOut({
                       ]
                     : row('Refund now', money(0), true)}
               </div>
+              {[...elsewhere].map(([where, cents]) => (
+                <p key={where} className="rounded-xl bg-royal-pale px-4 py-3 text-ink">
+                  <strong>
+                    {money(cents)} of what {name} paid went to {where},
+                  </strong>{' '}
+                  not to you. Ask {where} about that part.
+                </p>
+              ))}
               <label className="flex flex-col gap-1.5 text-sm font-semibold">
                 Refund you’re sending
                 <Money value={text} onChange={setText} />

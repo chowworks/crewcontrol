@@ -56,9 +56,14 @@ export interface EmailContext {
   }
   /** Always there for a guest who signed; an email shows them only when it means to (guest.canPay). */
   paymentDetails?: {
+    /** The ways to pay the payment they pay next (issue #154): all of them on a trip that never splits. */
     methods: { name: string; handle: string }[]
     /** Just one way to pay, so the wording can say "this way" rather than "one of these ways". */
     oneMethod: boolean
+    /** Every payment goes to the organizer the same ways, so the wording can say "send Kendra". */
+    toOrganizer: boolean
+    /** The payment they pay next, by number from 1. */
+    nextPayment: number
     instructions: string
     /** Where to forward a payment receipt (the trip's receipts address), or "" when the trip has none. */
     receiptsEmail: string
@@ -72,8 +77,8 @@ export interface EmailContext {
     firstPayment: string
     /** The first payment's due date ("Nov 6, 2026"), or "" when it has none. */
     firstDue: string
-    /** Each payment of their plan: its due date ("" when none) and amount. */
-    plan: { date: string; amount: string }[]
+    /** Each payment of their plan: its due date ("" when none), amount, and where it goes when payments split. */
+    plan: { date: string; amount: string; way: string }[]
     /** The whole price in one payment, so it isn't a "first" payment. */
     onePayment: boolean
     /** Every payment has a due date. */
@@ -489,6 +494,11 @@ export const VARIABLES: Record<VariableGroup, Variable[]> = {
       ],
     },
     { path: 'paymentDetails.oneMethod', label: 'Only one way to pay (yes or no)' },
+    {
+      path: 'paymentDetails.toOrganizer',
+      label: 'Every payment goes to the organizer the same ways (yes or no)',
+    },
+    { path: 'paymentDetails.nextPayment', label: 'The payment they pay next (1, 2, 3…)' },
     { path: 'paymentDetails.instructions', label: 'Payment note' },
     { path: 'paymentDetails.receiptsEmail', label: 'Address to forward payment receipts to' },
     {
@@ -513,6 +523,7 @@ export const VARIABLES: Record<VariableGroup, Variable[]> = {
       fields: [
         { name: 'date', label: 'Due by (empty when no date)' },
         { name: 'amount', label: 'Amount' },
+        { name: 'way', label: 'Where it goes, when payments go different ways' },
       ],
     },
     { path: 'paymentDetails.onePayment', label: 'Paid in one payment (yes or no)' },

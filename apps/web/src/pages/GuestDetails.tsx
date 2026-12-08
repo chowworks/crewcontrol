@@ -380,6 +380,7 @@ export function GuestDetails(props: DetailsProps) {
                 payFirst={trip.joinMode !== 'accept_first' && pays}
                 collectsPayments={pays}
                 refundPolicy={trip.refundPolicy}
+                methods={trip.paymentMethods}
                 onUpdate={onUpdate}
                 row
               />

@@ -1,6 +1,13 @@
 // Reporting a payment (owner's pick, 2026-10-29): the total first, then how it's applied across the balances the
 // person pays (themselves and the travelers they look after): due now first, split evenly, or their own amounts.
-import { paymentMethodLabel, type JoinView, type MyGuest } from '@cc/types'
+import {
+  nextPaymentNumber,
+  paymentMethodLabel,
+  splitsWaysToPay,
+  usedForPayment,
+  type JoinView,
+  type MyGuest,
+} from '@cc/types'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Dialog } from '@/components/Dialog'
 import { PaymentMethodIcon } from '@/components/PaymentMethodIcon'
@@ -60,7 +67,12 @@ interface PayProps {
 export function ReportPayment({ view, people, onDone, onClose }: PayProps) {
   const { trip, me } = view
   const o = trip.organizerName
-  const methods = people[0]?.paymentMethods ?? []
+  // Only the ways for the payment due next (issue #154): payment 3 may go to the resort, not the organizer.
+  const next = people[0]?.terms ? nextPaymentNumber(people[0].terms) : 1
+  const ways = (people[0]?.paymentMethods ?? []).flatMap((m, i) =>
+    usedForPayment(m, next) ? [{ m, i }] : []
+  )
+  const methods = ways.map((w) => w.m)
   const receiptsEmail = people[0]?.receiptsEmail ?? null
   const [amount, setAmount] = useState('')
   const [split, setSplit] = useState<'due' | 'even' | 'own'>('due')
@@ -117,7 +129,7 @@ export function ReportPayment({ view, people, onDone, onClose }: PayProps) {
       onDone(
         await api.reportPayment(trip.slug, {
           guestPaymentAmount: total,
-          methodIndex: method,
+          methodIndex: method === null ? null : ways[method].i,
           sentOn,
           note: short ? note.trim() : '',
           certified: true,
@@ -317,7 +329,9 @@ export function ReportPayment({ view, people, onDone, onClose }: PayProps) {
             className="mt-0.5 h-5 w-5 shrink-0 accent-royal"
           />
           <span>
-            I sent this payment to {o}
+            {/* Once payments go different ways, this one may have gone to the resort, not the organizer. */}
+            I sent this payment
+            {splitsWaysToPay(people[0]?.paymentMethods ?? []) ? '' : ` to ${o}`}
             {total ? `: ${money(total)}` : ''}.
           </span>
         </label>

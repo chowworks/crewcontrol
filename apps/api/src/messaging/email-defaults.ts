@@ -21,7 +21,7 @@ const plan = (
   whose: string
 ) => `<p>${whose} price is <strong>{{paymentDetails.price}}</strong>{{#if paymentDetails.onePayment}}, paid in one payment{{#if paymentDetails.firstDue}}, due by <strong>{{paymentDetails.firstDue}}</strong>{{/if}}.{{else}}, paid in {{paymentDetails.installmentCount}} payments:{{/if}}</p>
 {{#unless paymentDetails.onePayment}}<ul>
-{{#each paymentDetails.plan}}<li><strong>{{amount}}</strong>{{#if date}}, due by {{date}}{{/if}}</li>
+{{#each paymentDetails.plan}}<li><strong>{{amount}}</strong>{{#if date}}, due by {{date}}{{/if}}{{#if way}}, by {{way}}{{/if}}</li>
 {{/each}}</ul>{{/unless}}
 {{#if paymentDetails.adjustments}}<p>With credits and charges ({{paymentDetails.adjustments}}), the total is {{paymentDetails.total}}.</p>{{/if}}
 {{#unless paymentDetails.datesSet}}<p>{{trip.organizerName}} hasn’t set {{#if paymentDetails.onePayment}}a due date{{else}}due dates{{/if}} yet.</p>{{/unless}}`
@@ -39,7 +39,7 @@ export const EMAIL_KINDS: EmailKind[] = [
 <p>The trip is full right now, so you're on the waitlist. {{trip.organizerName}} will let you know if a spot opens.</p>
 {{else}}{{#if guest.canPay}}
 ${plan('Your')}
-<p>If you haven't paid yet, send {{trip.organizerName}} {{#if paymentDetails.deposit}}your deposit, <strong>{{paymentDetails.dueNow}}</strong>,{{else}}<strong>{{paymentDetails.dueNow}}</strong>{{/if}} to save your spot, {{#if paymentDetails.oneMethod}}this way{{else}}one of these ways{{/if}}:</p>
+<p>If you haven't paid yet, send {{#if paymentDetails.toOrganizer}}{{trip.organizerName}} {{/if}}{{#if paymentDetails.deposit}}your deposit, <strong>{{paymentDetails.dueNow}}</strong>,{{else}}<strong>{{paymentDetails.dueNow}}</strong>{{/if}} to save your spot, {{#if paymentDetails.oneMethod}}this way{{else}}one of these ways{{/if}}:</p>
 {{#if paymentDetails.depositKept}}<p>The deposit isn't refundable if you drop out later.</p>{{/if}}
 <ul>
 {{#each paymentDetails.methods}}<li>{{name}}: {{handle}}</li>
@@ -67,7 +67,7 @@ ${plan('Your')}
 ${plan('Your')}
 {{else}}{{#if guest.canPay}}
 ${plan('Your')}
-<p>{{#if paymentDetails.onePayment}}Your payment{{else}}{{#if paymentDetails.deposit}}Your deposit{{else}}Your first payment{{/if}}{{/if}}, <strong>{{paymentDetails.firstPayment}}</strong>, saves your spot{{#if paymentDetails.depositKept}} and isn't refundable if you drop out later{{/if}}. Send it to {{trip.organizerName}} {{#if paymentDetails.oneMethod}}this way{{else}}one of these ways{{/if}}:</p>
+<p>{{#if paymentDetails.onePayment}}Your payment{{else}}{{#if paymentDetails.deposit}}Your deposit{{else}}Your first payment{{/if}}{{/if}}, <strong>{{paymentDetails.firstPayment}}</strong>, saves your spot{{#if paymentDetails.depositKept}} and isn't refundable if you drop out later{{/if}}. Send it {{#if paymentDetails.toOrganizer}}to {{trip.organizerName}} {{/if}}{{#if paymentDetails.oneMethod}}this way{{else}}one of these ways{{/if}}:</p>
 <ul>
 {{#each paymentDetails.methods}}<li>{{name}}: {{handle}}</li>
 {{/each}}</ul>
@@ -133,7 +133,7 @@ ${plan('Your')}
 <p>Spots go first come, first served: the first payment {{trip.organizerName}} confirms takes it. If you want it, pay soon.</p>
 {{#if guest.canPay}}
 ${plan('Your')}
-<p>Send {{trip.organizerName}} <strong>{{paymentDetails.dueNow}}</strong> {{#if paymentDetails.oneMethod}}this way{{else}}one of these ways{{/if}}:</p>
+<p>Send {{#if paymentDetails.toOrganizer}}{{trip.organizerName}} {{/if}}<strong>{{paymentDetails.dueNow}}</strong> {{#if paymentDetails.oneMethod}}this way{{else}}one of these ways{{/if}}:</p>
 {{#if paymentDetails.depositKept}}<p>The deposit isn't refundable if you drop out later.</p>{{/if}}
 <ul>
 {{#each paymentDetails.methods}}<li>{{name}}: {{handle}}</li>
@@ -196,7 +196,7 @@ ${plan('Your')}
 <p>The trip is full right now, so {{guest.firstName}} is on the waitlist. {{trip.organizerName}} will let you know if a spot opens.</p>
 {{else}}{{#if guest.canPay}}
 ${plan('{{guest.firstName}}’s')}
-<p>If you haven't paid yet, send {{trip.organizerName}} <strong>{{paymentDetails.dueNow}}</strong> to save {{guest.firstName}}’s spot, {{#if paymentDetails.oneMethod}}this way{{else}}one of these ways{{/if}}:</p>
+<p>If you haven't paid yet, send {{#if paymentDetails.toOrganizer}}{{trip.organizerName}} {{/if}}<strong>{{paymentDetails.dueNow}}</strong> to save {{guest.firstName}}’s spot, {{#if paymentDetails.oneMethod}}this way{{else}}one of these ways{{/if}}:</p>
 {{#if paymentDetails.depositKept}}<p>The deposit isn't refundable if {{guest.firstName}} drops out later.</p>{{/if}}
 <ul>
 {{#each paymentDetails.methods}}<li>{{name}}: {{handle}}</li>
@@ -249,7 +249,7 @@ ${plan('{{guest.firstName}}’s')}
     stopLink: true,
     subject: '{{reminder.amountDue}} due {{reminder.when}} for {{trip.name}}',
     body: `<p>Hi {{guest.firstName}},</p>
-<p>A payment for <strong>{{trip.name}}</strong> is due {{reminder.when}}, on {{reminder.date}}. By then, send {{trip.organizerName}} <strong>{{reminder.amountDue}}</strong>.</p>
+<p>A payment for <strong>{{trip.name}}</strong> is due {{reminder.when}}, on {{reminder.date}}. By then, send {{#if paymentDetails.toOrganizer}}{{trip.organizerName}} {{/if}}<strong>{{reminder.amountDue}}</strong>.</p>
 {{#if guest.canPay}}
 <p>Send it {{#if paymentDetails.oneMethod}}this way{{else}}one of these ways{{/if}}:</p>
 <ul>
@@ -680,6 +680,8 @@ export function sampleContext(guest: PreviewGuest): Required<EmailContext> {
         { name: 'Cash App', handle: '$NiaTrips' },
       ],
       oneMethod: false,
+      toOrganizer: true,
+      nextPayment: 1,
       instructions: 'Put "Aruba" and your name in the note.',
       receiptsEmail: 'aruba-2028@receipts.travel-hq.app',
       receiptToForward: 'Zelle or Cash App email',
@@ -690,9 +692,9 @@ export function sampleContext(guest: PreviewGuest): Required<EmailContext> {
       firstPayment: '$400',
       firstDue: 'Nov 15, 2027',
       plan: [
-        { date: 'Nov 15, 2027', amount: '$400' },
-        { date: 'Dec 15, 2027', amount: '$400' },
-        { date: 'Jan 15, 2028', amount: '$400' },
+        { date: 'Nov 15, 2027', amount: '$400', way: '' },
+        { date: 'Dec 15, 2027', amount: '$400', way: '' },
+        { date: 'Jan 15, 2028', amount: '$400', way: '' },
       ],
       onePayment: false,
       datesSet: true,

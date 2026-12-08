@@ -103,6 +103,39 @@ describe('guestEmailContext', () => {
     })
   })
 
+  it('gives only the ways for the payment due next, once payments go different ways (issue #154)', () => {
+    const schedule = [
+      { dueOn: '2028-01-15', amountCents: 40000 },
+      { dueOn: '2028-02-15', amountCents: 40000 },
+      { dueOn: '2028-04-01', amountCents: 60000 },
+      { dueOn: '2028-05-01', amountCents: 60000 },
+    ]
+    const dana = me({
+      terms: { ...me({}).terms!, priceCents: 200000, paidCents: 80000, schedule },
+    })
+    const split = {
+      ...contact,
+      paymentMethods: [
+        { kind: 'cashapp' as const, label: '', handle: '$kendra', usedFor: [1, 2] },
+        { kind: 'custom' as const, label: 'Aruba Resort', handle: 'Call', usedFor: [3, 4] },
+      ],
+    }
+    const d = guestEmailContext(view(dana), split, '').paymentDetails!
+    expect(d.methods).toEqual([{ name: 'Aruba Resort', handle: 'Call' }])
+    expect(d.toOrganizer).toBe(false)
+    expect(d.nextPayment).toBe(3)
+    expect(d.plan.map((p) => p.way)).toEqual([
+      'Cash App',
+      'Cash App',
+      'Aruba Resort',
+      'Aruba Resort',
+    ])
+    // A trip that never splits: every way, and "send Kendra".
+    const all = guestEmailContext(view(dana), contact, '').paymentDetails!
+    expect(all.toOrganizer).toBe(true)
+    expect(all.plan.every((p) => p.way === '')).toBe(true)
+  })
+
   it('says when the plan starts with a deposit, and whether the trip keeps it', () => {
     const schedule = [
       { dueOn: null, amountCents: 30000 },
