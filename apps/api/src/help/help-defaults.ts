@@ -216,6 +216,17 @@ Changed your mind? Tap Undo on the message at the bottom of the screen within th
     pages: ['control'],
   },
   {
+    key: 'ways-per-payment',
+    topic: 'payments',
+    question: 'Can some payments go to someone else, like the resort?',
+    answer: `Yes. In the editor's Payments step, add each way to pay, then use "Used for" under each one to tick the payments it's for. For example, tick Payments 1 and 2 under your Cash App and Payments 3 and 4 under the resort. "Used for" shows once you have two ways to pay and two payments or more. A new way to pay starts with every payment ticked.
+
+Guests see only the ways for the payment they owe next, on their trip page, in "I've paid" and in their emails. Their payment plan shows where each payment goes.
+
+Payments to the resort are tracked like the rest: the guest taps "I've paid" and you confirm it. If someone drops out, the Dropped out window says how much of what they paid went to the resort, so you know to ask the resort about that part.`,
+    pages: ['editor:payments', 'control'],
+  },
+  {
     key: 'split-payment',
     topic: 'payments',
     question: 'Can one payment cover more than one traveler?',

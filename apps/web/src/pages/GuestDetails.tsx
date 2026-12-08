@@ -373,6 +373,7 @@ export function GuestDetails(props: DetailsProps) {
                 full={full}
                 payFirst={trip.joinMode !== 'accept_first'}
                 refundPolicy={trip.refundPolicy}
+                methods={trip.paymentMethods}
                 onUpdate={onUpdate}
                 row
               />

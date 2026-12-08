@@ -1,6 +1,13 @@
 // The travelers someone signed up and looks after (issue #11), as a family summary (owner's pick, 2026-10-29): what's
 // due now for everyone with one "I've paid", then a card per traveler with where they stand, a paid bar and Details.
-import { paymentMethodLabel, type JoinView, type MyGuest } from '@cc/types'
+import {
+  nextPaymentNumber,
+  paymentMethodLabel,
+  splitsWaysToPay,
+  usedForPayment,
+  type JoinView,
+  type MyGuest,
+} from '@cc/types'
 import { Users } from 'lucide-react'
 import { useState } from 'react'
 import { CopyText } from '@/components/CopyText'
@@ -38,13 +45,20 @@ export function PaidBar({ g }: { g: MyGuest }) {
 const initials = (g: MyGuest) => `${g.firstName[0] ?? ''}${g.lastName[0] ?? ''}`.toUpperCase()
 
 function HowToPay({ g, organizer }: { g: MyGuest; organizer: string }) {
-  if (g.paymentMethods.length === 0 && !g.paymentInstructions) return null
+  // Only the ways for the payment due next (issue #154).
+  const next = g.terms ? nextPaymentNumber(g.terms) : 1
+  const ways = g.paymentMethods.filter((m) => usedForPayment(m, next))
+  if (ways.length === 0 && !g.paymentInstructions) return null
   return (
     <div className="text-ink">
-      <p className="text-sm font-semibold">How to pay {organizer}</p>
-      {g.paymentMethods.length > 0 && (
+      <p className="text-sm font-semibold">
+        {splitsWaysToPay(g.paymentMethods)
+          ? `How to pay payment ${next}`
+          : `How to pay ${organizer}`}
+      </p>
+      {ways.length > 0 && (
         <ul className="mt-1 flex flex-col">
-          {g.paymentMethods.map((m, i) => (
+          {ways.map((m, i) => (
             <li key={i} className="flex items-center gap-2.5">
               <PaymentMethodIcon kind={m.kind} className="h-6 w-6 rounded-md" />
               {/* The handle copies on its own, as on the join page. */}
@@ -67,7 +81,7 @@ function HowToPay({ g, organizer }: { g: MyGuest; organizer: string }) {
       )}
       {g.receiptsEmail && (
         <div className="mt-3">
-          <ReceiptsAddress email={g.receiptsEmail} methods={g.paymentMethods} />
+          <ReceiptsAddress email={g.receiptsEmail} methods={ways} />
         </div>
       )}
     </div>

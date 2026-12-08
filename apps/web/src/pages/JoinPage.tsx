@@ -2,7 +2,11 @@ import { useUser } from '@clerk/clerk-react'
 import {
   datedSchedule,
   fillAgreementNames,
+  nextPaymentNumber,
   paymentMethodLabel,
+  paymentMethodName,
+  splitsWaysToPay,
+  usedForPayment,
   roomsPricedApart,
   type JoinInput,
   type JoinView,
@@ -931,6 +935,15 @@ function MyPlace({
       )
     : []
   const dated = plan.length > 0 && plan.every((p) => p.dueOn)
+  // Different payments may go different ways (issue #154): show only the ways for the one due next.
+  const split = splitsWaysToPay(me.paymentMethods)
+  const next = me.terms ? nextPaymentNumber(me.terms) : 1
+  const ways = me.paymentMethods.filter((m) => usedForPayment(m, next))
+  const wayOf = (n: number) =>
+    me.paymentMethods
+      .filter((m) => usedForPayment(m, n))
+      .map(paymentMethodName)
+      .join(' or ')
   const firstDue = plan[0]?.dueOn ? ` by ${dateRange(plan[0].dueOn, plan[0].dueOn)}` : ''
   const first = me.terms ? money(me.terms.firstInstallmentCents) : 'your first installment'
   const paidCents = me.terms?.paidCents ?? 0
@@ -1053,12 +1066,14 @@ function MyPlace({
         </Dialog>
       )}
 
-      {canPay && !allGift && (me.paymentMethods.length > 0 || me.paymentInstructions) && (
+      {canPay && !allGift && (ways.length > 0 || me.paymentInstructions) && (
         <div className="rounded-xl bg-royal-pale px-4 py-3 text-ink">
-          <p className="text-sm font-semibold">How to pay {o}</p>
-          {me.paymentMethods.length > 0 && (
+          <p className="text-sm font-semibold">
+            {split ? `How to pay payment ${next}` : `How to pay ${o}`}
+          </p>
+          {ways.length > 0 && (
             <ul className="mt-1 flex flex-col">
-              {me.paymentMethods.map((m, i) => (
+              {ways.map((m, i) => (
                 <li key={i} className="flex items-center gap-2.5">
                   <PaymentMethodIcon kind={m.kind} className="h-6 w-6 rounded-md" />
                   {/* The handle is what they paste into Cash App or their bank, so it copies on its own. */}
@@ -1082,7 +1097,7 @@ function MyPlace({
           {/* Forwarding the payment email records it for them (issue #12). */}
           {me.receiptsEmail && (
             <div className="mt-3">
-              <ReceiptsAddress email={me.receiptsEmail} methods={me.paymentMethods} />
+              <ReceiptsAddress email={me.receiptsEmail} methods={ways} />
             </div>
           )}
         </div>
@@ -1129,6 +1144,7 @@ function MyPlace({
                       : plan.length > 1
                         ? `Payment ${i + 1} of ${plan.length}`
                         : 'One payment'}
+                    {split && ` · ${wayOf(i + 1)}`}
                     {covered && <span className="sr-only"> (paid)</span>}
                   </span>
                   <span className={covered ? '' : 'font-semibold text-ink'}>
