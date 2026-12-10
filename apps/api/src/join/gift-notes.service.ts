@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common'
 import type { Caller } from '../auth/caller'
+import { ClerkService } from '../auth/clerk.service'
 import { runAsPublic } from '../core/tenant-context'
 import { PrismaService } from '../prisma/prisma.service'
 import { shortName, toGiftNote } from '../trips/trip-mapper'
@@ -30,14 +31,18 @@ interface MyGiftRow {
 }
 
 /**
- * Notes for a gifted guest (owner's decisions, 2026-12-06): accepted guests leave notes for the person a gift is for,
- * everyone accepted on the trip reads them, and the person it's for reads theirs once they claim it (before that, on
+ * Notes for a gifted guest (owner's decisions, 2026-12-06): accepted guests leave notes for the person a gift is for
+ * (and the trip's owners and organizers, going or not: 2026-12-10), everyone accepted on the trip reads them, and the person it's for reads theirs once they claim it (before that, on
  * their gift link: gift-link.ts). Authors remove their own; owners remove any (TripsService). The database decides
- * who reads and writes (migration 20261206010000_gift_notes); this only shapes it.
+ * who reads and writes (migrations 20261206010000_gift_notes, 20261210010000_organizer_gift_notes); this only
+ * shapes it.
  */
 @Injectable()
 export class GiftNotesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly clerk: ClerkService
+  ) {}
 
   /**
    * Each gift on the trip that takes notes, with its notes, for the caller: an accepted guest, or one of the trip's
@@ -68,7 +73,7 @@ export class GiftNotesService {
         giverName: g.giverName,
         occasion: g.occasion as GiftOccasion,
         forYou,
-        canWrite: !!mine && !forYou,
+        canWrite: mine ? !forYou : !!seat,
         removeAny: seat?.role === 'owner',
         notes: notes.filter((n) => n.inviteId === g.id).map((n) => toGiftNote(n, caller.userId)),
       }
@@ -79,7 +84,14 @@ export class GiftNotesService {
   async add(slug: string, giftId: string, body: string, caller: Caller): Promise<GiftNotes[]> {
     const tripId = await this.tripId(slug)
     const mine = await this.myGuest(tripId, caller)
-    if (!mine) throw new ForbiddenException('Only guests accepted on the trip can leave a note')
+    const seat = mine
+      ? null
+      : await this.prisma.tripMember.findFirst({
+          where: { tripId, userId: caller.userId },
+          select: { id: true },
+        })
+    if (!mine && !seat)
+      throw new ForbiddenException('Only people on the trip and its organizers can leave a note')
     const gift = (await this.list(slug, caller)).find((g) => g.giftId === giftId)
     if (!gift) throw new NotFoundException('That gift doesn’t take notes')
     if (!gift.canWrite)
@@ -88,9 +100,12 @@ export class GiftNotesService {
       data: {
         tripId,
         inviteId: giftId,
-        guestId: mine.id,
+        // An organizer who isn't going writes as themselves, by the name they signed in with.
+        guestId: mine?.id ?? null,
         authorUserId: caller.userId,
-        authorName: shortName(mine.firstName, mine.lastName),
+        authorName: mine
+          ? shortName(mine.firstName, mine.lastName)
+          : await this.memberName(caller.userId),
         body,
       },
     })
@@ -131,6 +146,13 @@ export class GiftNotesService {
     const tripId = await this.tripId(slug)
     await this.prisma.giftNote.deleteMany({ where: { id: noteId, tripId } })
     return this.list(slug, caller)
+  }
+
+  /** An organizer's name for their note, "First L." from their sign-in. */
+  private async memberName(userId: string): Promise<string> {
+    const { name } = await this.clerk.contact(userId)
+    const [first = '', ...rest] = name.trim().split(/\s+/)
+    return first ? shortName(first, rest.join(' ')) : 'Trip organizer'
   }
 
   private async tripId(slug: string): Promise<string> {
