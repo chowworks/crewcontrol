@@ -846,6 +846,18 @@ export type TripChange =
   | { what: 'trip_restored' }
   /** The room planner applied (issue #93): who moved, by name. */
   | { what: 'rooms_applied'; moved: string[]; grown?: { room: string; from: number; to: number }[] }
+  /**
+   * A note for the person a gift is for (owner's decision, 2026-12-10), written by the database as it's written or
+   * deleted: who wrote it ("Kizzy P."), whether the person deleting it was its author, whom it's for, and its words.
+   */
+  | {
+      what: 'gift_note'
+      action: 'wrote' | 'deleted'
+      author: string
+      own: boolean
+      for: string
+      text: string
+    }
 
 /** The editable fields of a trip. Saving replaces the photo, highlight and key date lists whole. */
 /**

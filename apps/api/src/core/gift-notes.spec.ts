@@ -161,4 +161,49 @@ suite('notes for a gifted guest', () => {
     expect(await del('ann', 'N1')).toEqual([{ id: 'N1' }])
     expect(await del('own', 'N2')).toEqual([{ id: 'N2' }])
   })
+
+  it('writes each note written and deleted to the trip log, with who did it and its words', async () => {
+    const log = async () =>
+      (
+        await db.query<{ actor: string; details: Record<string, unknown> }>(
+          `SELECT "actorUserId" AS actor, "details" FROM "TripLog"
+            WHERE "tripId" = 'T' AND "details"->>'what' = 'gift_note' ORDER BY "at", "id"`
+        )
+      ).rows.map(
+        (r) => `${r.actor} ${r.details.action} ${r.details.own ? 'own' : 'other'} ${r.details.text}`
+      )
+    const lines = await log()
+    expect(lines.filter((l) => l.includes('wrote'))).toHaveLength(5)
+    expect(lines.filter((l) => l.includes('deleted'))).toEqual([
+      'org deleted own Happy birthday!',
+      'ann deleted own Happy birthday!',
+      'own deleted other Happy birthday!',
+    ])
+    const [row] = (
+      await db.query<{ details: Record<string, unknown> }>(
+        `SELECT "details" FROM "TripLog" WHERE "actorUserId" = 'own' AND "details"->>'action' = 'deleted'`
+      )
+    ).rows
+    expect(row.details).toEqual({
+      what: 'gift_note',
+      action: 'deleted',
+      author: 'Someone',
+      own: false,
+      for: 'Taylor',
+      text: 'Happy birthday!',
+    })
+    // A note that goes with its gift (or trip, or guest) gets no line of its own.
+    await db.query(`DELETE FROM "GuestInvite" WHERE "id" = 'I-claimed'`)
+    await insert(db, 'GiftNote', {
+      id: 'N9',
+      tripId: 'T',
+      inviteId: 'I-open',
+      guestId: 'G-b',
+      authorUserId: 'bo',
+      authorName: 'Bo',
+      body: 'See you there',
+    })
+    await db.query(`DELETE FROM "Guest" WHERE "id" = 'G-b'`)
+    expect((await log()).filter((l) => l.includes('deleted'))).toHaveLength(3)
+  })
 })

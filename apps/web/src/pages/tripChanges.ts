@@ -225,6 +225,9 @@ export function changeText(c: TripChange): string {
       ]
       return `applied the room plan${parts.length ? ` and ${parts.join('; ')}` : ''}`
     }
+    case 'gift_note':
+      if (c.action === 'wrote') return `wrote a note for ${c.for}: “${c.text}”`
+      return `deleted ${c.own ? 'their' : `${c.author}’s`} note for ${c.for}: “${c.text}”`
   }
 }
 

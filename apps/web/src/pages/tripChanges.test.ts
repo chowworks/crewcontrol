@@ -122,4 +122,23 @@ describe('changeSentence', () => {
       changeSentence({ ...edit('2026-11-01T10:00:00Z', { what: 'trip_deleted' }), byAdmin: true })
     ).toBe('An admin deleted the trip')
   })
+
+  it('says who wrote or deleted a gift note, for whom, and what it said', () => {
+    const note = {
+      what: 'gift_note' as const,
+      author: 'Kizzy P.',
+      for: 'Derrell Carter',
+      text: 'Happy 40th!',
+    }
+    const at = '2026-12-10T10:00:00Z'
+    expect(changeSentence(edit(at, { ...note, action: 'wrote', own: true }, 'Kizzy Pryor'))).toBe(
+      'Kizzy Pryor wrote a note for Derrell Carter: “Happy 40th!”'
+    )
+    expect(changeSentence(edit(at, { ...note, action: 'deleted', own: true }, 'Kizzy Pryor'))).toBe(
+      'Kizzy Pryor deleted their note for Derrell Carter: “Happy 40th!”'
+    )
+    expect(changeSentence(edit(at, { ...note, action: 'deleted', own: false }, 'Dana Reyes'))).toBe(
+      'Dana Reyes deleted Kizzy P.’s note for Derrell Carter: “Happy 40th!”'
+    )
+  })
 })
