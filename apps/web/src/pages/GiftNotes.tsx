@@ -1,6 +1,6 @@
-// Notes for a trip's gifted guests (owner's decisions, 2026-12-06): guests accepted on the trip leave notes for the
-// person a gift is for, one section per gift; the person it's for reads theirs near the top of their place once they
-// claim it, and on their gift link before that (GiftPage). Authors remove their own notes, owners any. No emails.
+// Notes for a trip's gifted guests (owner's decisions, 2026-12-06): guests accepted on the trip, and its owners and
+// organizers (2026-12-10), leave notes for the person a gift is for, one section per gift; the person it's for reads
+// theirs near the top of their place once they claim it, and on their gift link before that (GiftPage). Authors remove their own notes, owners any. No emails.
 import type { GiftNote, GiftNotes } from '@cc/types'
 import { Heart } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'

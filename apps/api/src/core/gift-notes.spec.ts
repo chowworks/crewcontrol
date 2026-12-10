@@ -2,9 +2,10 @@ import type { PGlite } from '@electric-sql/pglite'
 import { appRoleGrantsSql } from './app-role-grants'
 import { dbTestsEnabled, insert, migratedDb } from './testing/tenant-db'
 
-// Notes for a gifted guest (migration 20261206010000_gift_notes, owner's decisions 2026-12-06), on real Postgres as the
-// restricted role: accepted guests write and read them, the person a gift is for reads but doesn't write theirs, a
-// pending guest and a stranger see none, authors remove their own and owners any, and the gift link shows them.
+// Notes for a gifted guest (migrations 20261206010000_gift_notes and 20261210010000_organizer_gift_notes), on real
+// Postgres as the restricted role: accepted guests and the trip's owners and organizers write them, the person a gift
+// is for reads but doesn't write theirs, a pending guest and a stranger see none, authors remove their own and owners
+// any, and the gift link shows them.
 const suite = dbTestsEnabled ? describe : describe.skip
 
 suite('notes for a gifted guest', () => {
@@ -78,14 +79,46 @@ suite('notes for a gifted guest', () => {
     expect(await write('gif', 'X4', 'G-gift', 'I-claimed')).toMatch(/row-level security/)
   })
 
+  const writeAsMember = (user: string, id: string, inviteId: string) =>
+    as(
+      user,
+      `INSERT INTO "GiftNote" ("id", "tripId", "inviteId", "authorUserId", "authorName", "body")
+       VALUES ('${id}', 'T', '${inviteId}', '${user}', 'Someone', 'Happy birthday!') RETURNING "id"`
+    )
+
+  it('lets the trip’s owners and organizers leave a note as themselves, going or not', async () => {
+    expect(await writeAsMember('org', 'M1', 'I-claimed')).toEqual([{ id: 'M1' }])
+    expect(await writeAsMember('own', 'M2', 'I-open')).toEqual([{ id: 'M2' }])
+  })
+
+  it('refuses a note with no guest row from anyone not running the trip, or on a gift with notes off', async () => {
+    expect(await writeAsMember('ann', 'Y1', 'I-open')).toMatch(/row-level security/)
+    expect(await writeAsMember('stranger', 'Y2', 'I-open')).toMatch(/row-level security/)
+    expect(await writeAsMember('org', 'Y3', 'I-off')).toMatch(/row-level security/)
+    expect(await writeAsMember('gif', 'Y4', 'I-claimed')).toMatch(/row-level security/)
+    expect(
+      await as(
+        'org',
+        `INSERT INTO "GiftNote" ("tripId", "inviteId", "authorUserId", "authorName", "body")
+         VALUES ('T', 'I-open', 'own', 'Someone', 'Hi') RETURNING "id"`
+      )
+    ).toMatch(/row-level security/)
+  })
+
+  it('lets an organizer remove their own note', async () => {
+    expect(await as('org', `DELETE FROM "GiftNote" WHERE "id" = 'M1' RETURNING "id"`)).toEqual([
+      { id: 'M1' },
+    ])
+  })
+
   it('shows the notes to accepted guests and the trip’s members, and to nobody else', async () => {
     const ids = async (user: string) =>
       ((await as(user, `SELECT "id" FROM "GiftNote" ORDER BY "id"`)) as { id: string }[]).map(
         (r) => r.id
       )
-    expect(await ids('ann')).toEqual(['N1', 'N2', 'N3'])
-    expect(await ids('gif')).toEqual(['N1', 'N2', 'N3'])
-    expect(await ids('org')).toEqual(['N1', 'N2', 'N3'])
+    expect(await ids('ann')).toEqual(['M2', 'N1', 'N2', 'N3'])
+    expect(await ids('gif')).toEqual(['M2', 'N1', 'N2', 'N3'])
+    expect(await ids('org')).toEqual(['M2', 'N1', 'N2', 'N3'])
     expect(await ids('pat')).toEqual([])
     expect(await ids('stranger')).toEqual([])
   })
@@ -106,7 +139,7 @@ suite('notes for a gifted guest', () => {
       '',
       `SELECT "body" FROM "gift_notes_by_token"('token-I-open-0123456789')`
     )) as unknown[]
-    expect(rows).toEqual([{ body: 'Happy birthday!' }])
+    expect(rows).toEqual([{ body: 'Happy birthday!' }, { body: 'Happy birthday!' }])
   })
 
   it('hands the person a gift was for their own claimed gift, and nobody else', async () => {

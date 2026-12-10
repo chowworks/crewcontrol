@@ -506,14 +506,15 @@ model GiftNote {
   id           String      @id @default(dbgenerated("(gen_random_uuid())::text"))
   tripId       String
   inviteId     String
-  guestId      String
+  /// The guest row a guest wrote as; empty for an owner or organizer who isn't going.
+  guestId      String?
   authorUserId String
   authorName   String
   body         String
   createdAt    DateTime    @default(now())
   trip         Trip        @relation(fields: [tripId], references: [id], onDelete: Cascade)
   invite       GuestInvite @relation(fields: [inviteId, tripId], references: [id, tripId], onDelete: Cascade)
-  guest        Guest       @relation(fields: [guestId, tripId], references: [id, tripId], onDelete: Cascade)
+  guest        Guest?      @relation(fields: [guestId, tripId], references: [id, tripId], onDelete: Cascade)
 
   @@index([tripId])
   @@index([inviteId])

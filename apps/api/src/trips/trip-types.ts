@@ -365,7 +365,7 @@ export interface TripGift {
   notes: GiftNote[]
 }
 
-/** A note an accepted guest left for the person a gift is for. */
+/** A note an accepted guest, or one of the trip's organizers, left for the person a gift is for. */
 export interface GiftNote {
   id: string
   /** Who wrote it, as their name showed then ("Jordan P."). */
@@ -385,7 +385,7 @@ export interface GiftNotes {
   occasion: GiftOccasion
   /** The signed-in person is the one it's for: they read the notes and don't write one. */
   forYou: boolean
-  /** The signed-in person may leave a note: accepted on the trip, and it isn't theirs. */
+  /** The signed-in person may leave a note: accepted on the trip or one of its organizers, and it isn't theirs. */
   canWrite: boolean
   /** The signed-in person owns the trip, so they can remove any note (others remove only their own). */
   removeAny: boolean
