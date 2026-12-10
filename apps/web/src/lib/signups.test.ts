@@ -23,6 +23,7 @@ const g = (
   droppedOutAt: null,
   dropOutRefundCents: null,
   organizer: false,
+  mustSign: false,
   adjustments: [],
   payments: sent
     ? [

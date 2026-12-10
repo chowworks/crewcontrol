@@ -81,6 +81,8 @@ function useParts(props: DetailsProps) {
     giftsOn !== null &&
     g.status !== 'declined' &&
     !g.organizer &&
+    // Removed as an organizer: they sign the agreement before their spot can be gifted.
+    !g.mustSign &&
     g.terms &&
     left > 0 ? (
       <span className="flex flex-wrap items-center gap-2">

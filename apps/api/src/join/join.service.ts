@@ -18,6 +18,7 @@ import { forwardTo, receiptsConfig, receiptsEmail } from '../receipts/receipts-c
 import { TermsService } from '../terms/terms.service'
 import {
   adjustmentsOf,
+  goingRole,
   optionsOf,
   paymentMethodsOf,
   paymentsOf,
@@ -25,7 +26,7 @@ import {
   toSignedAgreement,
 } from '../trips/trip-mapper'
 import { guestPlan, type SharedPlanCopy, type SharedPlanGift } from '../trips/shared-plan'
-import { splitName } from '../trips/trip-input'
+import { sameName, splitName } from '../trips/trip-input'
 import {
   fillAgreementNames,
   organizerPartOf,
@@ -35,6 +36,7 @@ import {
   roomsPricedApart,
   type ClaimInput,
   type JoinInput,
+  type SignNowInput,
   type GiftOccasion,
   type JoinView,
   type SharedRoomPlan,
@@ -136,10 +138,16 @@ export class JoinService {
         own.payments.some((p) => ['reported', 'confirmed', 'refunded'].includes(p.status)))
         ? null
         : await this.claimable(slug, caller, false)
+    // Going as an organizer counts only while they still run the trip; removed, they sign the agreement next.
+    const runs = own?.organizerGoingAt
+      ? await this.trips.runsTrip(own.tripId, caller.userId)
+      : false
     const mine = (row: (typeof rows)[number]): MyGuest => {
       const payments = paymentsOf(row.payments)
       const adjustments = adjustmentsOf(row.adjustments)
-      const pay = canPay(trip.joinMode, row)
+      const role = goingRole(row, (userId) => runs && userId === caller.userId)
+      // No signature, no nudges: how to pay waits until they sign.
+      const pay = canPay(trip.joinMode, row) && !role.mustSign
       return {
         id: row.id,
         status: row.status as MyGuest['status'],
@@ -154,23 +162,25 @@ export class JoinService {
         // An organizer going on their own trip signed nothing (issue #53): theirs are a $0 price plus charges.
         terms: row.agreement
           ? termsOf(row.agreement, payments, adjustments)
-          : row.organizerGoingAt
-            ? organizerTerms(
-                trip,
-                payments,
-                adjustments,
-                ownPartOf(optionsOf(row.trip)),
-                organizerPartOf(
-                  optionsOf(row.trip),
-                  row.roomId
-                    ? roomPrice(
-                        trip.rooms.find((r) => r.id === row.roomId),
-                        trip.costPerPersonCents
-                      )
-                    : null
+          : row.organizerGoingAt && !role.organizer
+            ? organizerTerms(trip, payments, adjustments)
+            : row.organizerGoingAt
+              ? organizerTerms(
+                  trip,
+                  payments,
+                  adjustments,
+                  ownPartOf(optionsOf(row.trip)),
+                  organizerPartOf(
+                    optionsOf(row.trip),
+                    row.roomId
+                      ? roomPrice(
+                          trip.rooms.find((r) => r.id === row.roomId),
+                          trip.costPerPersonCents
+                        )
+                      : null
+                  )
                 )
-              )
-            : null,
+              : null,
         agreement: row.agreement ? toSignedAgreement(row.agreement) : null,
         payments,
         adjustments,
@@ -178,8 +188,9 @@ export class JoinService {
         paymentInstructions: pay ? row.trip.paymentInstructions : '',
         // Where to forward a receipt instead of reporting by hand, under the same rule as how to pay.
         receiptsEmail: pay && receiptsConfig() ? receiptsEmail(row.trip.receiptsAddress) : null,
-        organizerTripId: row.organizerGoingAt ? row.tripId : null,
-        ownPartCents: row.organizerGoingAt ? ownPartOf(optionsOf(row.trip)) : 0,
+        organizerTripId: role.organizer ? row.tripId : null,
+        ownPartCents: role.organizer ? ownPartOf(optionsOf(row.trip)) : 0,
+        mustSign: role.mustSign,
       }
     }
     const tripId = await this.tripId(slug)
@@ -339,6 +350,72 @@ export class JoinService {
     if (!row?.ok) throw new ConflictException('This gift was claimed or cancelled.')
     const name = `${view.me.firstName} ${view.me.lastName}`.trim()
     await this.trips.sendGiftClaimed(token, name, view.trip.name, webUrl())
+    return this.view(slug, caller)
+  }
+
+  /**
+   * Someone who took a spot as an organizer and was then removed from the trip's People screen signs the trip agreement
+   * to keep it (owner's decision, 2026-12-10): the agreement at their room's price, as anyone joining now signs it.
+   * Their spot, room and the charges on their balance stay as they were.
+   */
+  async signNow(
+    slug: string,
+    input: SignNowInput,
+    caller: Caller,
+    from: { ip: string; userAgent: string }
+  ): Promise<JoinView> {
+    const view = await this.view(slug, caller)
+    const { trip, me, termsOfUse } = view
+    if (!me?.mustSign) throw new ConflictException('There’s nothing for you to sign on this trip.')
+    const agreement = (
+      view.roomAgreements.find((r) => r.roomId === me.roomId && !r.wholeRoom) ?? view
+    ).agreement
+    if (input.agreementHash !== agreement.textHash)
+      throw new ConflictException(
+        'The trip’s details changed since you opened this page. Read the agreement again, then sign.'
+      )
+    if (!sameName(input.typedName, `${me.firstName} ${me.lastName}`))
+      throw new BadRequestException(`Type your full name, ${me.firstName} ${me.lastName}`.trim())
+    if (!termsOfUse.accepted && input.termsVersion !== termsOfUse.version)
+      throw new ConflictException(
+        input.termsVersion
+          ? 'Travel HQ’s Terms of Use changed since you opened this page. Read them again, then sign.'
+          : 'Tick the box to agree to Travel HQ’s Terms of Use.'
+      )
+    const room = trip.rooms.find((r) => r.id === me.roomId)
+    const plan = room?.paymentPlan ?? trip.paymentPlan
+    const tripId = await this.tripId(slug)
+    const organizers = organizerWords({
+      organizerName: trip.organizerName,
+      organizers: await this.trips.organizerContacts(tripId),
+    })
+    await this.prisma.$transaction(async (tx) => {
+      await tx.agreementSignature.create({
+        data: {
+          tripId,
+          guestId: me.id,
+          templateVersion: TEMPLATE_VERSION,
+          text: agreement.text,
+          textHash: hashOf(agreement.text),
+          priceCents: room?.priceCents ?? trip.costPerPersonCents,
+          installmentCount: trip.installmentCount,
+          schedule: plan as unknown as Prisma.InputJsonValue,
+          startDate: trip.startDate,
+          endDate: trip.endDate,
+          refundTerms: refundTerms(
+            organizers,
+            trip.joinMode,
+            trip.refundPolicy,
+            plan[0].amountCents
+          ),
+          typedName: input.typedName,
+          ipAddress: from.ip.slice(0, 64),
+          userAgent: from.userAgent.slice(0, 500),
+        },
+      })
+      if (!termsOfUse.accepted) await this.terms.record(tx, caller.userId, ['use'], from)
+    })
+    if (!termsOfUse.accepted) this.terms.remember(caller.userId, ['use'])
     return this.view(slug, caller)
   }
 
@@ -725,7 +802,7 @@ function payable(
   trip: { joinMode: string; maxGuests: number | null; spotsTaken: number },
   g: MyGuest
 ): boolean {
-  if (!canPay(trip.joinMode, g) || g.refundSentAt) return false
+  if (!canPay(trip.joinMode, g) || g.refundSentAt || g.mustSign) return false
   return !(
     g.status === 'interested' &&
     trip.maxGuests !== null &&

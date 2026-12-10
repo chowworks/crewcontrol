@@ -15,7 +15,7 @@ import {
 import type { Caller } from '../auth/caller'
 import { CurrentCaller, SignedInGuard } from '../auth/signed-in.guard'
 import { RateLimiter } from '../core/rate-limit'
-import { parseClaim, parseJoin, parsePaymentReport } from '../trips/trip-input'
+import { parseClaim, parseJoin, parsePaymentReport, parseSignNow } from '../trips/trip-input'
 import { PrismaService } from '../prisma/prisma.service'
 import { TripsService } from '../trips/trips.service'
 import { publicGift } from './gift-link'
@@ -59,6 +59,20 @@ export class JoinController {
     const input = parseJoin(body)
     this.limit.hit(`${slug}|${caller.userId}`)
     return this.join.join(slug, input, caller, { ip: ip ?? '', userAgent: userAgent ?? '' })
+  }
+
+  // Removed as an organizer after taking a spot: signing the trip agreement to keep it (owner's decision, 2026-12-10).
+  @Post(':slug/sign')
+  signNow(
+    @Param('slug') slug: string,
+    @Body() body: unknown,
+    @CurrentCaller() caller: Caller,
+    @Ip() ip: string,
+    @Headers('user-agent') userAgent: string | undefined
+  ) {
+    const input = parseSignNow(body)
+    this.limit.hit(`${slug}|${caller.userId}`)
+    return this.join.signNow(slug, input, caller, { ip: ip ?? '', userAgent: userAgent ?? '' })
   }
 
   // "That's me": taking over the place someone signed the caller up with (issue #11).

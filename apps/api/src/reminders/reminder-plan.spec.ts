@@ -63,6 +63,16 @@ describe('remindersFor', () => {
     ])
   })
 
+  it('sends no payment reminder to someone removed as an organizer until they sign (2026-12-10)', () => {
+    const tiane = guest('tiane', {
+      mustSign: true,
+      terms: terms({ priceCents: 0, adjustmentCents: 25000 }),
+    })
+    expect(keys(remindersFor(trip, [tiane], () => false))).toEqual([
+      'tiane date:2027-02-10:Book your flight 2027-01-27',
+    ])
+  })
+
   it('uses the trip’s dates for a guest who signed before plans had dates', () => {
     const old = guest('old', { terms: terms({ schedule: paymentPlan(1200, 3, null, []) }) })
     expect(

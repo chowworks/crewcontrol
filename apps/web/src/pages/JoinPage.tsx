@@ -33,6 +33,7 @@ import { ReceiptsAddress } from '@/components/ReceiptsAddress'
 import { adjustmentAmount } from './AdjustBalance'
 import { PaidBar, TravelersCard } from './TravelersCard'
 import { NotFoundPage } from './NotFoundPage'
+import { SignNow } from './SignNow'
 import { recallGift } from '@/lib/gift-memory'
 
 // The join page, /t/<slug>/join, opened from "I want to join" on the trip page. A signed-in guest fills in their
@@ -129,6 +130,8 @@ export function JoinPage() {
                 onChange={setView}
                 onNotMe={me ? undefined : () => setJoinAnyway(true)}
               />
+            ) : me?.mustSign ? (
+              <SignNow view={view} me={me} onChange={setView} />
             ) : me ? (
               <MyPlace view={view} me={me} onChange={setView} />
             ) : (
@@ -897,7 +900,11 @@ export function MyTripPanel({
     <>
       {me && me.status !== 'declined' && (
         <section className="flex flex-col gap-4 rounded-2xl bg-white p-5 shadow-card sm:p-6">
-          <MyPlace view={view} me={me} onChange={onChange} />
+          {me.mustSign ? (
+            <SignNow view={view} me={me} onChange={onChange} />
+          ) : (
+            <MyPlace view={view} me={me} onChange={onChange} />
+          )}
         </section>
       )}
       {view.managed.length > 0 && <Travelers view={view} onChange={onChange} />}

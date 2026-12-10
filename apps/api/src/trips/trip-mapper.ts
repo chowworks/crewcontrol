@@ -80,6 +80,8 @@ type TripWithGuests = TripRow & {
   expenses?: ExpenseRow[]
   /** The gifts not cancelled, newest first, when the query asked for them (issue #124). */
   gifts?: (GiftRow & { notes?: GiftNoteRow[] })[]
+  /** Who runs the trip, when the query asked: an organizer going on it counts as one only while still on this list. */
+  members?: { userId: string }[]
 }
 
 /** A gift link as the trip's organizers see it (issue #124). */
@@ -366,13 +368,43 @@ export const paymentMethodsOf = (row: Pick<TripRow, 'paymentMethods'>): PaymentM
  * `all` is every guest on the trip, to name who looks after this one: the guest with that account if they're on the
  * trip, otherwise the name they signed this traveler's agreement with.
  */
+/** Whether someone runs the trip; with no member list asked for, everyone going as an organizer still counts. */
+export const runsTripOf =
+  (members: { userId: string }[] | undefined) =>
+  (userId: string | null): boolean =>
+    !members || (userId !== null && members.some((m) => m.userId === userId))
+
+/**
+ * A guest who took a spot with "I'm going too" (issue #53) is an organizer going only while they still run the trip.
+ * Removed from its People screen, they keep their spot as a guest, and sign the trip agreement next (owner's
+ * decisions, 2026-12-10).
+ */
+export function goingRole(
+  row: {
+    organizerGoingAt: Date | null
+    userId: string | null
+    status: string
+    agreement?: unknown
+  },
+  runsTrip: (userId: string | null) => boolean
+): { organizer: boolean; mustSign: boolean } {
+  const going = Boolean(row.organizerGoingAt)
+  const organizer = going && runsTrip(row.userId)
+  return {
+    organizer,
+    mustSign: going && !organizer && !row.agreement && row.status === 'approved',
+  }
+}
+
 function toGuest(
   row: GuestWithAgreement,
   all: GuestWithAgreement[],
   priceOfRoom: (roomId: string) => number | null,
-  trip: { startDate: string; endDate: string; options: TripOptions }
+  trip: { startDate: string; endDate: string; options: TripOptions },
+  runsTrip: (userId: string | null) => boolean
 ): Guest {
   const payments = paymentsOf(row.payments)
+  const role = goingRole(row, runsTrip)
   const adjustments = adjustmentsOf(row.adjustments)
   const manager = row.managedByUserId
     ? all.find((g) => g.userId === row.managedByUserId)
@@ -400,15 +432,19 @@ function toGuest(
     terms: row.agreement
       ? termsOf(row.agreement, payments, adjustments)
       : row.organizerGoingAt
-        ? organizerTerms(
-            trip,
-            payments,
-            adjustments,
-            ownPartOf(trip.options),
-            organizerPartOf(trip.options, row.roomId ? priceOfRoom(row.roomId) : null)
-          )
+        ? role.organizer
+          ? organizerTerms(
+              trip,
+              payments,
+              adjustments,
+              ownPartOf(trip.options),
+              organizerPartOf(trip.options, row.roomId ? priceOfRoom(row.roomId) : null)
+            )
+          : // Until they sign, what they owe is the charges on their balance: no organizer's part.
+            organizerTerms(trip, payments, adjustments)
         : null,
-    organizer: Boolean(row.organizerGoingAt),
+    organizer: role.organizer,
+    mustSign: role.mustSign,
     hasAccount: row.userId !== null,
     emailProblem: (row.emailProblem as Guest['emailProblem']) ?? null,
     roomPriceDiffCents: roomPriceDiff(row, priceOfRoom),
@@ -483,7 +519,8 @@ export function toOrganizerTrip(
           const room = row.rooms?.find((r) => r.id === roomId)
           return room ? roomPrice(room, row.costPerPersonCents) : null
         },
-        { ...row, options: optionsOf(row) }
+        { ...row, options: optionsOf(row) },
+        runsTripOf(row.members)
       )
     ),
     receipts: receiptsOf(row, row.forwardedReceipts, row.payerAddresses),

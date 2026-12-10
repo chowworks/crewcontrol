@@ -221,6 +221,11 @@ export interface Guest {
   terms: GuestTerms | null
   /** An organizer of the trip who said "I'm going too" (issue #53): accepted at once, with no trip agreement. */
   organizer: boolean
+  /**
+   * Took a spot as an organizer, then was removed from the trip's People screen: a guest now, who signs the trip
+   * agreement next time they open the trip (owner's decision, 2026-12-10). Until then their balance is their charges.
+   */
+  mustSign: boolean
   /** Whether they have an account of their own (signed in to join, or took over a sign-up made for them). */
   hasAccount: boolean
   /**
@@ -1199,6 +1204,18 @@ export interface JoinInput {
   gift?: string
 }
 
+/**
+ * Someone removed as an organizer after taking a spot signing the trip agreement to keep it (Guest.mustSign): the name
+ * typed as their name on the trip, the box ticked, and the agreement they read (at their room's price).
+ */
+export interface SignNowInput {
+  typedName: string
+  agreed: true
+  agreementHash: string
+  termsVersion?: string
+  termsAgreed?: boolean
+}
+
 /** Taking over the place someone signed you up with: the Terms of Use, when the join page asked for them. */
 export interface ClaimInput {
   termsVersion?: string
@@ -1272,6 +1289,8 @@ export interface MyGuest {
    * else. Their payment history lists it (owner's ask, 2026-12-06).
    */
   ownPartCents: number
+  /** Removed as an organizer after taking a spot: signs the trip agreement to keep it (see Guest.mustSign). */
+  mustSign: boolean
 }
 
 /** The join page: the trip, the agreement to sign, and the guest's own place once they've joined. */
