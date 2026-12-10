@@ -48,6 +48,7 @@ export function logType(e: TripLogEntry): LogType {
         case 'rooms_applied':
           return 'guests'
         case 'announcement':
+        case 'gift_note':
         case 'question':
         case 'request':
         case 'signups_opened':

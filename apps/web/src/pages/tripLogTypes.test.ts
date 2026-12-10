@@ -48,9 +48,21 @@ describe('logType', () => {
     )
   })
 
-  it('puts announcements, questions and launching sign-ups under Communications', () => {
+  it('puts announcements, gift notes, questions and launching sign-ups under Communications', () => {
     expect(logType(change({ what: 'announcement', action: 'posted', text: 'Hi' }))).toBe('comms')
     expect(logType(change({ what: 'signups_opened', emailed: 3 }))).toBe('comms')
+    expect(
+      logType(
+        change({
+          what: 'gift_note',
+          action: 'wrote',
+          author: 'Kizzy P.',
+          own: true,
+          for: 'Derrell',
+          text: 'Hi',
+        })
+      )
+    ).toBe('comms')
     expect(
       logType({
         kind: 'question',
