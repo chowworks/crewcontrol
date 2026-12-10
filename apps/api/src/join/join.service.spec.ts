@@ -350,3 +350,91 @@ describe('a save the date (issue #47)', () => {
     ).rejects.toThrow(/aren’t open yet/)
   })
 })
+
+// Removed as an organizer after "I'm going too" (owner's decision, 2026-12-10): signing the agreement keeps the spot.
+describe('signing to keep a spot taken as an organizer', () => {
+  function setup(me: Record<string, unknown> | null) {
+    const signed: Record<string, unknown>[] = []
+    const view = {
+      trip: {
+        slug: 'trip',
+        organizerName: 'Chris',
+        joinMode: 'accept_first',
+        refundPolicy: 'spot_filled',
+        installmentCount: 1,
+        startDate: 's',
+        endDate: 'e',
+        costPerPersonCents: 25000,
+        paymentPlan: [{ dueOn: null, amountCents: 25000 }],
+        rooms: [
+          {
+            id: 'king',
+            priceCents: 40000,
+            paymentPlan: [{ dueOn: null, amountCents: 40000 }],
+          },
+        ],
+      },
+      agreement: { text: 'trip text', textHash: 'h-trip' },
+      roomAgreements: [{ roomId: 'king', agreement: { text: 'king text', textHash: 'h-king' } }],
+      me,
+      managed: [],
+      termsOfUse: { accepted: true, version: 'v' },
+    }
+    const s = new JoinService(
+      {
+        trip: { findUniqueOrThrow: async () => ({ id: 't1' }) },
+        $transaction: async (fn: (t: unknown) => Promise<void>) =>
+          fn({
+            agreementSignature: {
+              create: async ({ data }: { data: Record<string, unknown> }) => signed.push(data),
+            },
+          }),
+      } as unknown as PrismaService,
+      { organizerContacts: async () => [] } as unknown as TripsService,
+      {} as unknown as TermsService,
+      {} as unknown as ClerkService,
+      { sendToGuest: jest.fn() } as unknown as EmailsService
+    )
+    jest.spyOn(s, 'view').mockResolvedValue(view as never)
+    const sign = (typedName: string, agreementHash: string) =>
+      s.signNow('trip', { typedName, agreed: true, agreementHash }, caller, {
+        ip: '1.2.3.4',
+        userAgent: 'test',
+      })
+    return { sign, signed }
+  }
+  const tiane = {
+    id: 'g-tiane',
+    firstName: 'Tiane',
+    lastName: 'Hill',
+    roomId: null,
+    mustSign: true,
+  }
+
+  it('signs the trip’s agreement at the trip’s price, on their own spot', async () => {
+    const { sign, signed } = setup(tiane)
+    await sign('tiane hill', 'h-trip')
+    expect(signed).toEqual([
+      expect.objectContaining({
+        guestId: 'g-tiane',
+        priceCents: 25000,
+        text: 'trip text',
+        typedName: 'tiane hill',
+      }),
+    ])
+  })
+
+  it('signs their room’s agreement when the room is priced apart', async () => {
+    const { sign, signed } = setup({ ...tiane, roomId: 'king' })
+    await sign('Tiane Hill', 'h-king')
+    expect(signed[0]).toMatchObject({ priceCents: 40000, text: 'king text' })
+  })
+
+  it('refuses anyone with nothing to sign, another name, or an agreement that changed', async () => {
+    await expect(setup({ ...tiane, mustSign: false }).sign('Tiane Hill', 'h-trip')).rejects.toThrow(
+      'nothing for you to sign'
+    )
+    await expect(setup(tiane).sign('Kizzy Farria', 'h-trip')).rejects.toThrow(BadRequestException)
+    await expect(setup(tiane).sign('Tiane Hill', 'old')).rejects.toThrow('changed')
+  })
+})

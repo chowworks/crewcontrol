@@ -38,6 +38,7 @@ const guest = (id: string, extra: Partial<Guest> = {}): Guest => ({
   roomPriceDiffCents: 0,
   wholeRoom: false,
   organizer: false,
+  mustSign: false,
   firstName: id,
   lastName: 'X',
   email: `${id}@example.com`,

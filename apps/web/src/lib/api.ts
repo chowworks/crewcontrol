@@ -33,6 +33,7 @@ import {
   type ReceiptProof,
   type TripReceipts,
   type ClaimInput,
+  type SignNowInput,
   type JoinInput,
   type JoinMode,
   type JoinView,
@@ -251,6 +252,9 @@ export const api = {
     request<JoinView>(`/join/${slug}${gift ? `?gift=${encodeURIComponent(gift)}` : ''}`),
   join: (slug: string, input: JoinInput) => request<JoinView>(`/join/${slug}`, json('POST', input)),
   // "That's me": a traveler takes over the place someone signed them up with.
+  // Removed as an organizer after taking a spot: signing the trip agreement to keep it.
+  signNow: (slug: string, input: SignNowInput) =>
+    request<JoinView>(`/join/${slug}/sign`, json('POST', input)),
   claim: (slug: string, input: ClaimInput) =>
     request<JoinView>(`/join/${slug}/claim`, json('POST', input)),
   // A gift link opened by someone already on the trip (issue #124): their place takes the gift.

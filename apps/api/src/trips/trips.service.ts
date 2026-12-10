@@ -103,6 +103,8 @@ async function uniqueSlug<T>(write: () => Promise<T>): Promise<T> {
 export const NOT_RECEIVED_EMAIL_DELAY_MS = 60 * 1000
 
 export const withGuests = {
+  // Who runs the trip: an organizer going counts as one only while on this list (trip-mapper goingRole).
+  members: { select: { userId: true } },
   guests: {
     orderBy: { createdAt: 'asc' },
     include: { agreement: true, payments: true, adjustments: true },
@@ -756,6 +758,17 @@ export class TripsService {
       })
     )
     return owner ? this.clerk.contact(owner.userId) : null
+  }
+
+  /** Whether someone still runs the trip (owner or organizer). Trusted work: a guest may not read its members. */
+  async runsTrip(tripId: string, userId: string): Promise<boolean> {
+    const member = await runAsSystem(() =>
+      this.prisma.tripMember.findUnique({
+        where: { tripId_userId: { tripId, userId } },
+        select: { userId: true },
+      })
+    )
+    return member !== null
   }
 
   /**

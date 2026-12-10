@@ -1,5 +1,12 @@
 import type { Guest, Trip } from '@prisma/client'
-import { optionsOf, sampleJoinOff, shortName, toPublicTrip } from './trip-mapper'
+import {
+  goingRole,
+  optionsOf,
+  sampleJoinOff,
+  shortName,
+  toOrganizerTrip,
+  toPublicTrip,
+} from './trip-mapper'
 
 const trip: Trip = {
   id: 't1',
@@ -336,5 +343,45 @@ describe('sampleJoinOff', () => {
     expect(sampleJoinOff(true)).toBe(false)
     delete process.env.RAILWAY_ENVIRONMENT_NAME
     expect(sampleJoinOff(true)).toBe(false)
+  })
+})
+
+// Removed from the People screen after "I'm going too" (owner's decisions, 2026-12-10): a guest now, who signs next.
+describe('an organizer going who is removed from the trip', () => {
+  const going = {
+    ...guest('g1', 'approved', 'Tiane', 'Hill'),
+    userId: 'u-tiane',
+    organizerGoingAt: new Date(),
+    agreement: null,
+    payments: [],
+    adjustments: [],
+  }
+  const row = (members: { userId: string }[]) => ({
+    ...trip,
+    options: { costSplit: 'even', ownPartCents: 50000 },
+    guests: [going],
+    members,
+  })
+
+  it('is an organizer while still on the People screen, with their own part counted', () => {
+    const [g] = toOrganizerTrip(row([{ userId: 'u-tiane' }]), 10).guests
+    expect(g).toMatchObject({ organizer: true, mustSign: false })
+    expect(g.terms?.paidCents).toBe(50000)
+  })
+
+  it('is a guest who must sign once removed, owing only the charges on their balance', () => {
+    const [g] = toOrganizerTrip(row([{ userId: 'u-owner' }]), 10).guests
+    expect(g).toMatchObject({ organizer: false, mustSign: true })
+    expect(g.terms).toMatchObject({ priceCents: 0, paidCents: 0 })
+  })
+
+  it('signs nothing more once their agreement is on file, and gives up a spot they no longer hold', () => {
+    const run = () => false
+    expect(goingRole({ ...going, agreement: { id: 's1' } }, run).mustSign).toBe(false)
+    expect(goingRole({ ...going, status: 'declined' }, run).mustSign).toBe(false)
+    expect(goingRole({ ...going, organizerGoingAt: null }, run)).toEqual({
+      organizer: false,
+      mustSign: false,
+    })
   })
 })

@@ -94,6 +94,8 @@ export function remindersFor(
       trip.paymentReminderDays !== null &&
       guest.terms &&
       !guest.organizer &&
+      // Removed as an organizer and not signed yet: no signature, no nudges (owner's decision, 2026-12-10).
+      !guest.mustSign &&
       canPay(trip.joinMode, guest)
     ) {
       const dates = dueDatesOf(guest, trip)

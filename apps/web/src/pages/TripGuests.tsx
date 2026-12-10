@@ -141,6 +141,8 @@ function standing(g: Guest, trip: OrganizerTrip, full: boolean): string {
     return g.refundSentAt ? `Turned down · refunded ${day(g.refundSentAt)}` : 'Turned down'
   if (g.status === 'approved') {
     if (g.organizer) return 'Going'
+    // Removed as an organizer after taking a spot: a guest now, who signs the agreement next (2026-12-10).
+    if (g.mustSign) return 'Accepted · hasn’t signed the agreement yet'
     if (g.terms && g.terms.giftCents > 0 && g.terms.balanceCents <= 0)
       return 'Accepted · nothing to pay'
     if (g.spotPaidAt) return `Accepted · paid ${day(g.spotPaidAt)}`

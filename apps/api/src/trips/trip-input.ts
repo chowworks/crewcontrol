@@ -20,6 +20,7 @@ import {
   type TripSection,
   type BedType,
   type ClaimInput,
+  type SignNowInput,
   type GuestUpdate,
   type JoinInput,
   type JoinMode,
@@ -487,6 +488,24 @@ export function parseGift(raw: unknown): GiftInput {
     surprise,
     email: email?.toLowerCase() ?? null,
     notesOn,
+  }
+}
+
+/** Signing the agreement on a spot taken as an organizer (Guest.mustSign): their name is checked against the spot's. */
+export function parseSignNow(raw: unknown): SignNowInput {
+  if (!raw || typeof raw !== 'object') fail('Send the form as JSON')
+  const body = raw as Body
+  const typedName = text(body, 'typedName', 120)
+  if (body.agreed !== true) fail('Tick “I agree” to sign')
+  const agreementHash = text(body, 'agreementHash', 64)
+  const termsVersion = body.termsVersion === undefined ? undefined : text(body, 'termsVersion', 64)
+  if (termsVersion !== undefined && body.termsAgreed !== true)
+    fail('Tick the box to agree to Travel HQ’s Terms of Use')
+  return {
+    typedName: typedName.replace(/\s+/g, ' '),
+    agreed: true,
+    agreementHash,
+    ...(termsVersion === undefined ? {} : { termsVersion, termsAgreed: true }),
   }
 }
 
