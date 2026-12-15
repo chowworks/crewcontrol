@@ -1,5 +1,6 @@
 import type { PGlite } from '@electric-sql/pglite'
 import { appRoleGrantsSql } from './app-role-grants'
+import { PAID_FEATURES } from '../trips/trip-types'
 import { TENANT_TABLES, touchesTenantTable } from './tenant-tables'
 import { dbTestsEnabled, insert, migratedDb } from './testing/tenant-db'
 
@@ -1439,6 +1440,16 @@ suite('trip isolation', () => {
     } finally {
       await db.query(`DELETE FROM "EarlyAccessRequest"`)
     }
+  })
+
+  it('lets a membership hold exactly the paid features the code lists', async () => {
+    // PAID_FEATURES (packages/types) is the one list the pages, the admin and the API read; the database keeps its own
+    // copy in Membership_features_check. A new feature needs both, so the admin can never tick one the database refuses.
+    const r = await db.query<{ def: string }>(
+      `SELECT pg_get_constraintdef(oid) AS def FROM pg_constraint WHERE conname = 'Membership_features_check'`
+    )
+    const inDb = [...r.rows[0].def.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]).sort()
+    expect(inDb).toEqual(PAID_FEATURES.map((f) => f.key).sort())
   })
 
   it('lets only the admin read and change paid features, and trusted work read them and mark popups seen', async () => {
