@@ -57,6 +57,14 @@ export function runAsSystem<T>(fn: () => T): T {
   return store.run({ allTrips: true }, fn)
 }
 
+/**
+ * Runs `fn` as one person in their own trips, as their own request would: for background work that must see exactly
+ * what that person sees (the Home Screen badge counts what needs them). Never wider than that person.
+ */
+export function runAsPerson<T>(userId: string, fn: () => T): T {
+  return store.run({ userId, allTrips: false, admin: false, public: false }, fn)
+}
+
 /** Runs `fn` as a public page: published trips, their approved guests, and sign-ups. No person. */
 export function runAsPublic<T>(fn: () => T): T {
   return store.run({ public: true }, fn)

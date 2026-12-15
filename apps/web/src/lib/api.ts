@@ -176,7 +176,12 @@ export const api = {
   listTrips: () => request<ListedTrip[]>('/trips'),
   deleteTrip: (id: string) => request<{ eraseOn: string }>(`/trips/${id}`, { method: 'DELETE' }),
   restoreTrip: (id: string) => request<void>(`/trips/${id}/restore`, { method: 'POST' }),
-  myActions: () => request<MyActions>('/me/actions'),
+  // `badge`: asked from a Home Screen app, which sets its icon's badge to the count (lib/badge.ts).
+  myActions: (badge = false) => request<MyActions>(`/me/actions${badge ? '?badge=1' : ''}`),
+  badgeKey: () => request<{ publicKey: string | null }>('/me/badge'),
+  badgeOn: (subscription: PushSubscriptionJSON) =>
+    request<{ total: number }>('/me/badge', json('POST', subscription)),
+  badgeOff: (endpoint: string) => request<void>('/me/badge/off', json('POST', { endpoint })),
   // `admin`: the Admin toolbox's read-only look at a trip it doesn't sit on (components/AdminView.tsx).
   getTrip: (id: string, admin = false) => request<OrganizerTrip>(tripBase(id, admin)),
   createTrip: (input: TripInput, slug?: string) =>

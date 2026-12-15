@@ -2404,7 +2404,12 @@ export interface OpenSignupsResult {
  * screens call it "Coming soon".
  */
 export type PaidFeature =
-  'organizer_link' | 'custom_domain' | 'room_planner' | 'guest_requests' | 'gifts'
+  | 'organizer_link'
+  | 'custom_domain'
+  | 'room_planner'
+  | 'guest_requests'
+  | 'gifts'
+  | 'home_screen_badge'
 
 /**
  * Paid features, in the order the admin sees them. `bucket` groups them in Manage Memberships; it is only a
@@ -2450,6 +2455,13 @@ export const PAID_FEATURES: {
     title: 'Gift a spot',
     text: 'Give someone their spot as a gift: a link they unwrap, nothing to pay, and notes from the crew.',
     bucket: 'Gifts',
+    built: true,
+  },
+  {
+    key: 'home_screen_badge',
+    title: 'Home Screen badge',
+    text: 'A red count on Travel HQ’s icon on your phone shows what needs you, with a notification when something new comes in.',
+    bucket: 'Alerts',
     built: true,
   },
 ]

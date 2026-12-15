@@ -704,6 +704,20 @@ model ActionAlert {
   @@index([tripId])
 }
 
+/// A phone that turned on the Home Screen badge (migration 20261215010000_push_subscriptions): its web push channel,
+/// and the count it last showed, so a push goes only when the count went up. Trusted work only.
+model PushSubscription {
+  id        String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  badge     Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
 /// A sender an organizer vouched for when matching a forwarded receipt (migration 20261029080000_receipt_forwarding):
 /// its next forwards are filed on that guest.
 model PayerAddress {
