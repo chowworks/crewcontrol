@@ -32,3 +32,9 @@ CREATE POLICY "tenant_insert" ON "PushSubscription" FOR INSERT WITH CHECK ((SELE
 CREATE POLICY "tenant_update" ON "PushSubscription" FOR UPDATE
   USING ((SELECT "app_is_system"())) WITH CHECK ((SELECT "app_is_system"()));
 CREATE POLICY "tenant_delete" ON "PushSubscription" FOR DELETE USING ((SELECT "app_is_system"()));
+
+-- The badge is a paid feature (owner's decision, 2026-12-15): the admin can give it in Manage Memberships.
+ALTER TABLE "Membership" DROP CONSTRAINT "Membership_features_check";
+ALTER TABLE "Membership" ADD CONSTRAINT "Membership_features_check"
+  CHECK ("features" <@ ARRAY['organizer_link', 'custom_domain', 'room_planner', 'guest_requests', 'gifts',
+    'home_screen_badge']::TEXT[]);

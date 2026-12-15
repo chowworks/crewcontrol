@@ -3,6 +3,7 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   Headers,
   Ip,
@@ -15,6 +16,7 @@ import {
 import type { Caller } from '../auth/caller'
 import { CurrentCaller, SignedInGuard } from '../auth/signed-in.guard'
 import { RateLimiter } from '../core/rate-limit'
+import { MembershipsService } from '../memberships/memberships.service'
 import { parseClaim, parseJoin, parsePaymentReport, parseSignNow } from '../trips/trip-input'
 import { PrismaService } from '../prisma/prisma.service'
 import { TripsService } from '../trips/trips.service'
@@ -147,7 +149,8 @@ export class JoinController {
 export class MeController {
   constructor(
     private readonly join: JoinService,
-    private readonly badge: BadgeService
+    private readonly badge: BadgeService,
+    private readonly memberships: MembershipsService
   ) {}
 
   /** `badge=1`: asked by the app on a Home Screen, which sets its icon's badge to this count. */
@@ -167,6 +170,8 @@ export class MeController {
   @Post('badge')
   async badgeOn(@Body() body: unknown, @CurrentCaller() caller: Caller) {
     if (!this.badge.publicKey()) throw new BadRequestException('The badge isn’t available here yet')
+    if (!(await this.memberships.has(caller.userId, 'home_screen_badge')))
+      throw new ForbiddenException('The Home Screen badge is a paid feature')
     const signup = parsePushSignup(body)
     const { total } = await this.join.myActions(caller)
     await this.badge.signUp(caller.userId, signup, total)

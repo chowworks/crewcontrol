@@ -7,6 +7,7 @@ import {
   type PaidFeature,
 } from '@cc/types'
 import {
+  BellDot,
   BedDouble,
   ClipboardList,
   Gem,
@@ -56,6 +57,7 @@ const FEATURE_ART: Record<PaidFeature, LucideIcon> = {
   room_planner: BedDouble,
   guest_requests: ClipboardList,
   gifts: Gift,
+  home_screen_badge: BellDot,
 }
 
 /** Today in Eastern time (YYYY-MM-DD), the way the API decides a last day has passed. */

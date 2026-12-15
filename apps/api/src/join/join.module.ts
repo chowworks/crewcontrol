@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common'
+import { MembershipsModule } from '../memberships/memberships.module'
 import { MessagingModule } from '../messaging/messaging.module'
 import { TermsModule } from '../terms/terms.module'
 import { TripsModule } from '../trips/trips.module'
@@ -8,7 +9,7 @@ import { GiftNotesService } from './gift-notes.service'
 import { JoinService } from './join.service'
 
 @Module({
-  imports: [TripsModule, TermsModule, MessagingModule],
+  imports: [TripsModule, TermsModule, MessagingModule, MembershipsModule],
   controllers: [JoinController, MeController, PublicGiftsController],
   providers: [JoinService, GiftNotesService, BadgeService],
 })

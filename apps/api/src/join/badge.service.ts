@@ -8,6 +8,7 @@ import {
 import type { MyActions } from '../trips/trip-types'
 import * as webpush from 'web-push'
 import { runAsPerson, runAsSystem } from '../core/tenant-context'
+import { MembershipsService } from '../memberships/memberships.service'
 import { PrismaService } from '../prisma/prisma.service'
 import { JoinService } from './join.service'
 
@@ -50,7 +51,8 @@ export function badgeMessage(actions: MyActions): { title: string; body: string;
  * person who did (the account menu's red count, `JoinService.myActions`, as that person) and, where the count went up
  * since that phone last showed it, pushes the new count. iPhones allow no silent push, so each one comes with a
  * notification. A lower count waits for the app to be opened, which sets the badge itself and tells the API what it
- * showed. Without VAPID keys (VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY) the badge can't be turned on and nothing is sent.
+ * showed. It is a paid feature (owner's decision, 2026-12-15): turning it on needs it, and a phone whose person no longer
+ * has it gets nothing, quietly, until it comes back. Without VAPID keys (VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY) the badge can't be turned on and nothing is sent.
  */
 @Injectable()
 export class BadgeService implements OnApplicationBootstrap, OnModuleDestroy {
@@ -59,7 +61,8 @@ export class BadgeService implements OnApplicationBootstrap, OnModuleDestroy {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly join: JoinService
+    private readonly join: JoinService,
+    private readonly memberships: MembershipsService
   ) {}
 
   /** The key a phone signs up with, or null when this environment can't push. */
@@ -123,6 +126,8 @@ export class BadgeService implements OnApplicationBootstrap, OnModuleDestroy {
     for (const p of phones) people.set(p.userId, [...(people.get(p.userId) ?? []), p])
     let sent = 0
     for (const [userId, list] of people) {
+      const paid = await this.memberships.has(userId, 'home_screen_badge').catch(() => false)
+      if (!paid) continue
       const actions = await runAsPerson(userId, () =>
         this.join.myActions({ userId, isAdmin: false })
       ).catch((err) => {

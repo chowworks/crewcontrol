@@ -2,6 +2,7 @@ import type { PrismaService } from '../prisma/prisma.service'
 import type { MyActions } from '../trips/trip-types'
 import { BadgeService, badgeMessage, parsePushSignup } from './badge.service'
 import type { JoinService } from './join.service'
+import type { MembershipsService } from '../memberships/memberships.service'
 
 type Phone = {
   id: string
@@ -31,7 +32,8 @@ function setup(phones: Phone[], counts: Record<string, MyActions>) {
   const join = { myActions: async ({ userId }: { userId: string }) => counts[userId] }
   const service = new BadgeService(
     prisma as unknown as PrismaService,
-    join as unknown as JoinService
+    join as unknown as JoinService,
+    { has: async (userId: string) => userId !== 'unpaid' } as unknown as MembershipsService
   )
   return { service, phones }
 }
@@ -76,6 +78,13 @@ describe('the Home Screen badge', () => {
     // A lower count is remembered without a push, so the next rise pushes again.
     expect(phones.map((p) => p.badge)).toEqual([3, 2])
     expect(await service.run(send as never)).toBe(0)
+  })
+
+  it('sends nothing to a phone whose person doesn’t have the paid feature', async () => {
+    const { service, phones } = setup([phone('p1', 'unpaid', 0)], { unpaid: actions(aruba) })
+    const send = jest.fn(async () => ({}))
+    expect(await service.run(send as never)).toBe(0)
+    expect(phones[0].badge).toBe(0)
   })
 
   it('forgets a phone that turned notifications off', async () => {
