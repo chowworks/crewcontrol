@@ -3,7 +3,6 @@ import type { MyActions } from '@cc/types'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { BadgeDialog } from '@/components/BadgeDialog'
-import { PaidTag } from '@/components/PaidTag'
 import { useToast } from '@/components/Toast'
 import { api } from '@/lib/api'
 import { authConfigured, useIsAdmin } from '@/lib/auth'
@@ -37,8 +36,6 @@ function SignedInMenu() {
   const [actions, setActions] = useState<MyActions | null>(null)
   const [help, setHelp] = useState({ questions: 0, changed: 0 })
   const [badge, setBadge] = useState(false)
-  // Whether they have the badge, a paid feature: asked when the menu opens, null until then.
-  const [paidBadge, setPaidBadge] = useState<boolean | null>(null)
   const { pathname } = useLocation()
   const toast = useToast()
 
@@ -90,14 +87,6 @@ function SignedInMenu() {
       window.removeEventListener('cc:actions-changed', load)
     }
   }, [isSignedIn, isAdmin, pathname, toast])
-
-  useEffect(() => {
-    if (!open || paidBadge !== null) return
-    api.myFeatures().then(
-      (f) => setPaidBadge(f.features.some((x) => x.key === 'home_screen_badge' && x.has)),
-      () => undefined
-    )
-  }, [open, paidBadge])
 
   useEffect(() => {
     if (!open) return
@@ -164,7 +153,7 @@ function SignedInMenu() {
       {open && (
         <div
           id="account-menu"
-          className="absolute right-0 top-[calc(100%+8px)] min-w-[260px] max-w-[calc(100vw-32px)] rounded-2xl border border-rule bg-white p-2 shadow-[0_16px_40px_rgba(15,28,46,0.14)]"
+          className="absolute right-0 top-[calc(100%+8px)] min-w-[260px] rounded-2xl border border-rule bg-white p-2 shadow-[0_16px_40px_rgba(15,28,46,0.14)]"
         >
           <div className="mb-1.5 flex flex-col border-b border-rule px-3 pb-3 pt-2 text-[15px] leading-snug">
             <strong>{name}</strong>
@@ -208,10 +197,9 @@ function SignedInMenu() {
             <Link to="/organize" className={item}>
               Your trips
             </Link>
-            {/* A paid feature (owner's decision, 2026-12-15), marked as one either way. */}
-            <button type="button" onClick={() => setBadge(true)} className={`${item} gap-2`}>
-              <span className="whitespace-nowrap">Home Screen badge</span>
-              <PaidTag locked={paidBadge === false} />
+            {/* A paid feature (owner's decision, 2026-12-15): its dialog says so, the menu doesn't (owner's ask). */}
+            <button type="button" onClick={() => setBadge(true)} className={item}>
+              Home Screen badge
             </button>
             {isAdmin && (
               <Link to="/admin" className={item}>

@@ -81,6 +81,9 @@ export function BadgeDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <Dialog title="Badge on your Home Screen" onClose={onClose}>
+      <span className="mb-3 self-start">
+        <PaidTag />
+      </span>
       {error && (
         <p role="alert" className="mb-3 font-semibold text-[#B42318]">
           {error}
