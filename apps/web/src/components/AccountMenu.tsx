@@ -2,9 +2,11 @@ import { useClerk, useUser } from '@clerk/clerk-react'
 import type { MyActions } from '@cc/types'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { BadgeDialog } from '@/components/BadgeDialog'
 import { useToast } from '@/components/Toast'
 import { api } from '@/lib/api'
 import { authConfigured, useIsAdmin } from '@/lib/auth'
+import { isHomeScreenApp, setIconBadge } from '@/lib/badge'
 
 /**
  * The account control at the far right of the header, in the shape of Audit Differently's: an avatar and first
@@ -16,6 +18,9 @@ import { authConfigured, useIsAdmin } from '@/lib/auth'
  * count and links there. An admin's count adds the organizers' questions waiting in Review Customer Requests, and help answers they edited
  * whose default changed since
  * (owner's ask, 2026-11-02).
+ *
+ * Opened from a phone's Home Screen, the same count (trips and payments, not the admin's) is the badge on Travel HQ's icon
+ * (lib/badge.ts); "Home Screen badge" turns it on (owner's ask, 2026-12-15).
  */
 export function AccountMenu() {
   if (!authConfigured) return null
@@ -30,6 +35,7 @@ function SignedInMenu() {
   const ref = useRef<HTMLDivElement>(null)
   const [actions, setActions] = useState<MyActions | null>(null)
   const [help, setHelp] = useState({ questions: 0, changed: 0 })
+  const [badge, setBadge] = useState(false)
   const { pathname } = useLocation()
   const toast = useToast()
 
@@ -56,10 +62,11 @@ function SignedInMenu() {
     }
     const loadActions = () =>
       api
-        .myActions()
+        .myActions(isHomeScreenApp())
         .then((a) => {
           setActions(a)
           remind(a)
+          if (isHomeScreenApp()) setIconBadge(a.total)
         })
         .catch(() => setActions(null))
     const loadQuestions = () =>
@@ -200,12 +207,23 @@ function SignedInMenu() {
             <Link to="/organize/features" className={item}>
               Your Membership
             </Link>
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false)
+                setBadge(true)
+              }}
+              className={item}
+            >
+              Home Screen badge
+            </button>
             <button type="button" onClick={() => void signOut()} className={item}>
               Sign out
             </button>
           </div>
         </div>
       )}
+      {badge && <BadgeDialog onClose={() => setBadge(false)} />}
     </div>
   )
 }

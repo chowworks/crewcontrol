@@ -8,6 +8,7 @@ import { join, relative } from 'node:path'
  */
 const TRUSTED_CALL_SITES = [
   'alerts/alerts.service.ts', // the organizer alerts run reads every trip's Actions and who works on each
+  'join/badge.service.ts', // the Home Screen badge's phones (their push channels), read and written for each person
   'messaging/emails.service.ts', // each email sent is written in the admin's sent-email log, whoever sent it
   'memberships/memberships.service.ts', // a person's own paid features, found by their verified emails; a trip's owners, for its paid features; the admin's Add a member search hints
   'messaging/resend-webhook.controller.ts', // Resend's signed notice that a guest's email bounced or was marked spam
@@ -33,6 +34,11 @@ const PUBLIC_CALL_SITES = [
   'trips/trips.controller.ts', // the guest trip page and the homepage's sample trips
 ]
 
+// Background work acting as one person, seeing only what they would (runAsPerson).
+const PERSON_CALL_SITES = [
+  'join/badge.service.ts', // the Home Screen badge counts what needs each person who turned it on
+]
+
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name)
@@ -52,6 +58,10 @@ function callSites(pattern: RegExp): string[] {
 describe('trusted work and public pages', () => {
   it('run as trusted work only from the call sites written down here', () => {
     expect(callSites(/\brunAsSystem\(/)).toEqual([...TRUSTED_CALL_SITES].sort())
+  })
+
+  it('act as one person outside a request only from the call sites written down here', () => {
+    expect(callSites(/\brunAsPerson\(/)).toEqual([...PERSON_CALL_SITES].sort())
   })
 
   it('run as a public page only from the call sites written down here', () => {

@@ -20,6 +20,7 @@ import { PrismaService } from '../prisma/prisma.service'
 import { TripsService } from '../trips/trips.service'
 import { publicGift } from './gift-link'
 import { GiftNotesService, parseGiftNote } from './gift-notes.service'
+import { BadgeService, parsePushSignup } from './badge.service'
 import { JoinService } from './join.service'
 
 // The join page's endpoints: a signed-in guest's own place on a trip (/t/<slug>/join on the web app).
@@ -144,11 +145,39 @@ export class JoinController {
 @Controller('me')
 @UseGuards(SignedInGuard)
 export class MeController {
-  constructor(private readonly join: JoinService) {}
+  constructor(
+    private readonly join: JoinService,
+    private readonly badge: BadgeService
+  ) {}
 
+  /** `badge=1`: asked by the app on a Home Screen, which sets its icon's badge to this count. */
   @Get('actions')
-  actions(@CurrentCaller() caller: Caller) {
-    return this.join.myActions(caller)
+  async actions(@CurrentCaller() caller: Caller, @Query('badge') badge?: string) {
+    const actions = await this.join.myActions(caller)
+    if (badge === '1') await this.badge.seen(caller.userId, actions.total)
+    return actions
+  }
+
+  // The Home Screen badge (owner's ask, 2026-12-15): the key a phone signs up with, null where push isn't set up.
+  @Get('badge')
+  badgeKey() {
+    return { publicKey: this.badge.publicKey() }
+  }
+
+  @Post('badge')
+  async badgeOn(@Body() body: unknown, @CurrentCaller() caller: Caller) {
+    if (!this.badge.publicKey()) throw new BadRequestException('The badge isn’t available here yet')
+    const signup = parsePushSignup(body)
+    const { total } = await this.join.myActions(caller)
+    await this.badge.signUp(caller.userId, signup, total)
+    return { total }
+  }
+
+  @Post('badge/off')
+  async badgeOff(@Body() body: unknown, @CurrentCaller() caller: Caller) {
+    const endpoint = (body as { endpoint?: unknown } | null)?.endpoint
+    if (typeof endpoint !== 'string') throw new BadRequestException('Say which phone')
+    await this.badge.remove(caller.userId, endpoint)
   }
 }
 

@@ -1609,6 +1609,38 @@ suite('trip isolation', () => {
     }
   })
 
+  it('keeps the Home Screen badge’s phones to trusted work alone', async () => {
+    const add = () =>
+      attempt(
+        `INSERT INTO "PushSubscription" (id, "userId", endpoint, p256dh, auth) VALUES ('PS1', 'u1', 'https://push.example.com/1', 'k', 'a')`
+      )
+    try {
+      await as(await person('u1'), async () => expect(await add()).toEqual({ error: refused }))
+      await as(await person('a1', { admin: true }), async () =>
+        expect(await add()).toEqual({ error: refused })
+      )
+      await as({ system: true, trips: ['T1', 'T2', 'S'] }, async () => {
+        expect(await add()).toEqual({ rows: 1 })
+        expect(await ids('PushSubscription')).toEqual(['PS1'])
+      })
+      // Not even its own person reads a phone's push channel, or changes it.
+      await as(await person('u1'), async () => {
+        expect(await ids('PushSubscription')).toEqual([])
+        expect(await attempt(`UPDATE "PushSubscription" SET badge = 5`)).toEqual({ rows: 0 })
+        expect(await attempt(`DELETE FROM "PushSubscription"`)).toEqual({ rows: 0 })
+      })
+      await as({ system: true, trips: [] }, async () =>
+        expect(
+          await attempt(
+            `INSERT INTO "PushSubscription" ("userId", endpoint, p256dh, auth) VALUES ('u1', 'http://push.example.com/2', 'k', 'a')`
+          )
+        ).toEqual({ error: expect.stringMatching(/PushSubscription_endpoint_check/) })
+      )
+    } finally {
+      await db.query(`DELETE FROM "PushSubscription"`)
+    }
+  })
+
   it('lets only trusted work mark a guest whose email bounced', async () => {
     const mark = () =>
       attempt(
