@@ -96,7 +96,7 @@ export function BadgeDialog({ onClose }: { onClose: () => void }) {
       {!app ? (
         <>
           <ol className="mt-4 list-decimal space-y-2 pl-5 text-[15px] leading-relaxed text-ink">
-            <li>Open travel-hq.app in Safari on your iPhone.</li>
+            <li>Open travel-hq.app on your iPhone, in Safari or Chrome.</li>
             <li>
               Tap Share, then <strong>Add to Home Screen</strong>.
             </li>
