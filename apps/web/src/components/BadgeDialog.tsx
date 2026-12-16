@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Dialog } from '@/components/Dialog'
-import { PaidTag } from '@/components/PaidTag'
+import { FreeTag, PaidTag } from '@/components/PaidTag'
 import { useToast } from '@/components/Toast'
 import { api } from '@/lib/api'
-import { AskDialog } from '@/pages/PaidFeaturesPage'
 import { badgeIsOn, canBadge, isHomeScreenApp, turnBadgeOff, turnBadgeOn } from '@/lib/badge'
 
 /**
  * Turning on the Home Screen badge (lib/badge.ts), from the account menu. In a browser tab it says how to add Travel HQ
  * to the Home Screen first; opened from there, it turns the badge on or off for this phone. A paid feature (owner's
- * decision, 2026-12-15): without it, the dialog says what it does and how to ask for early access.
+ * decision, 2026-12-15): the line about trips you run carries the Paid feature tag; no early access ask here, so guests
+ * aren't confused (owner's ask, 2026-12-16).
  */
 export function BadgeDialog({ onClose }: { onClose: () => void }) {
   const toast = useToast()
@@ -18,11 +18,15 @@ export function BadgeDialog({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [paid, setPaid] = useState<boolean | null>(null)
-  const [asking, setAsking] = useState(false)
+  // A guest who runs no trip sees only the free badge, with nothing about paid features (owner's ask, 2026-12-16).
+  const [runsTrips, setRunsTrips] = useState(false)
 
   useEffect(() => {
     api.myFeatures().then(
-      (f) => setPaid(f.features.some((x) => x.key === 'home_screen_badge' && x.has)),
+      (f) => {
+        setPaid(f.features.some((x) => x.key === 'home_screen_badge' && x.has))
+        setRunsTrips(f.runsTrips)
+      },
       () => setPaid(false)
     )
   }, [])
@@ -50,7 +54,6 @@ export function BadgeDialog({ onClose }: { onClose: () => void }) {
   const outlined =
     'inline-flex min-h-[44px] items-center justify-center rounded-xl border-[1.5px] border-royal px-4 font-semibold text-royal hover:bg-royal-pale disabled:opacity-60'
 
-  if (asking) return <AskDialog feature="home_screen_badge" onClose={onClose} onSent={() => {}} />
   if (paid === null) return null
 
   return (
@@ -61,30 +64,22 @@ export function BadgeDialog({ onClose }: { onClose: () => void }) {
         </p>
       )}
       <p className="text-[15px] leading-relaxed text-ink">
-        A red count on the Travel HQ icon shows what needs you, and a notification tells you when
-        something new comes in.
+        {runsTrips
+          ? 'A red count on the Travel HQ icon shows what needs you, and a notification tells you when something new comes in.'
+          : 'A red count on the Travel HQ icon shows when you have a payment due on a trip, and a notification tells you when one comes up.'}
       </p>
       {/* Payments they owe count for everyone; trips they run only with the paid feature (owner's decision, 2026-12-16). */}
-      <div className="mt-4 flex flex-col items-start gap-2 rounded-xl bg-royal-pale px-4 py-3 text-[15px] text-ink">
-        <p>
-          <strong>Free:</strong> payments you owe on trips you joined.
-        </p>
-        <p className="flex flex-wrap items-center gap-2">
-          <span>
-            <strong>Trips you run:</strong> what needs you, like a payment to confirm.
-          </span>
-          <PaidTag locked={!paid} />
-        </p>
-        {!paid && (
-          <button
-            type="button"
-            onClick={() => setAsking(true)}
-            className={`${outlined} mt-1 bg-white`}
-          >
-            Ask for early access
-          </button>
-        )}
-      </div>
+      {runsTrips && (
+        <div className="mt-4 space-y-2 rounded-xl bg-royal-pale px-4 py-3 text-[15px] text-ink">
+          <p>
+            <strong>Trips you joined:</strong> actions for payments and trip actions. <FreeTag />
+          </p>
+          <p>
+            <strong>Trips you run:</strong> organizer actions, and trip management alerts.{' '}
+            <PaidTag locked={!paid} />
+          </p>
+        </div>
+      )}
       {!app ? (
         <>
           <ol className="mt-4 list-decimal space-y-2 pl-5 text-[15px] leading-relaxed text-ink">

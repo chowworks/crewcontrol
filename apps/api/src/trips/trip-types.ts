@@ -2527,6 +2527,8 @@ export interface MyFeatures {
   features: { key: PaidFeature; has: boolean; endsOn: string | null }[]
   /** Features they have and haven't been shown yet. */
   intros: PaidFeature[]
+  /** They own or organize at least one trip: a guest only is never offered paid features (owner's ask, 2026-12-16). */
+  runsTrips: boolean
 }
 
 /**
