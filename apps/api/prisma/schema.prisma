@@ -93,6 +93,7 @@ model Trip {
   helpQuestions       HelpQuestion[]
   expenses            Expense[]
   reminderSends       ReminderSend[]
+  organizerReminders  OrganizerReminderSend[]
   adjustments         BalanceAdjustment[]
   forwardedReceipts   ForwardedReceipt[]
   payerAddresses      PayerAddress[]
@@ -296,6 +297,19 @@ model BalanceAdjustment {
 
   @@index([tripId])
   @@index([guestId])
+}
+
+// A reminder about a key date only organizers see (issue #117, migration 20261216020000_organizer_dates), sent to
+// every owner and organizer of the trip: the row is written first, so two runs never send it twice. `key` names the
+// date as a guest's ReminderSend does. Trusted work only.
+model OrganizerReminderSend {
+  id     String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  tripId String
+  key    String
+  sentAt DateTime @default(now())
+  trip   Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@unique([tripId, key])
 }
 
 // One reminder email to one guest (migration 20261029060000_reminders): a key date's reminder goes to each guest once,

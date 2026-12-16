@@ -65,6 +65,7 @@ import type {
   SystemSettings,
   TripChange,
   TripInput,
+  TripKeyDate,
   TripLogEntry,
   TripPhoto,
   QuestionStatus,
@@ -85,6 +86,7 @@ import {
   tripActionCount,
   tripFull,
   tripStarted,
+  tripToday,
   PAID_FEATURES,
 } from './trip-types'
 
@@ -535,6 +537,11 @@ export class TripsService {
     const before = await this.prisma.trip.findUnique({ where: { id } })
     // The trip's own waitlist buffer is changed only from the Danger zone (setWaitlistBuffer), never by the editor.
     input.options.waitlistBufferPercent = before ? optionsOf(before).waitlistBufferPercent : null
+    // A date only organizers see keeps its Mark done from Trip Control (issue #117): the editor never sets it.
+    input.keyDates = keepDone(
+      before ? (before.keyDates as unknown as TripKeyDate[]) : [],
+      input.keyDates
+    )
     const previewImage = await this.preview(input, before?.previewImage ?? null)
     const row = await uniqueSlug(() =>
       this.prisma.trip.update({
@@ -550,6 +557,36 @@ export class TripsService {
       return fields.length ? { what: 'trip', fields } : null
     })
     return withPhotoLinks(toOrganizerTrip(row, await this.waitlistBufferPercent()))
+  }
+
+  /**
+   * Marks a key date only organizers see done from Trip Control's Actions (issue #117), or not done again (Undo). The
+   * date is found by its day and words; one changed since in the editor isn't found.
+   */
+  async setKeyDateDone(
+    id: string,
+    which: { date: string; label: string },
+    done: boolean,
+    caller: Caller,
+    now = new Date()
+  ): Promise<OrganizerTrip> {
+    const current = await this.get(id, caller)
+    const at = current.keyDates.findIndex(
+      (k) => k.organizersOnly && k.date === which.date && k.label === which.label
+    )
+    if (at < 0) throw new NotFoundException('That date isn’t on the trip any more')
+    const keyDates = current.keyDates.map((k, i) => {
+      if (i !== at) return k
+      const next: TripKeyDate = { ...k }
+      if (done) next.doneOn = tripToday(current.timeZone, now)
+      else delete next.doneOn
+      return next
+    })
+    await this.prisma.trip.update({
+      where: { id },
+      data: { keyDates: keyDates as unknown as Prisma.InputJsonValue },
+    })
+    return this.get(id, caller)
   }
 
   /**
@@ -2086,4 +2123,20 @@ function aheadOf(trip: OrganizerTrip, guestId: string): Guest | undefined {
       !g.refundSentAt &&
       g.spotPaidAt < paidAt
   )
+}
+
+/** The editor's key dates, with each one only organizers see keeping the Mark done it had (same day and words). */
+export function keepDone(before: TripKeyDate[], after: TripKeyDate[]): TripKeyDate[] {
+  const done = new Map(
+    before
+      .filter((k) => k.organizersOnly && k.doneOn)
+      .map((k) => [`${k.date} ${k.label}`, k.doneOn as string])
+  )
+  return after.map((k) => {
+    const next: TripKeyDate = { ...k }
+    delete next.doneOn
+    const on = k.organizersOnly ? done.get(`${k.date} ${k.label}`) : undefined
+    if (on) next.doneOn = on
+    return next
+  })
 }

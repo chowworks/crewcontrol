@@ -14,12 +14,19 @@ import { EmailsService } from '../messaging/emails.service'
 import { day } from '../messaging/email-context'
 import { PrismaService } from '../prisma/prisma.service'
 import { toOrganizerTrip } from '../trips/trip-mapper'
-import type { Guest, OrganizerTrip, StopUpdatesView, TripReminders } from '../trips/trip-types'
+import type {
+  Guest,
+  OrganizerTrip,
+  StopUpdatesView,
+  TripKeyDate,
+  TripReminders,
+} from '../trips/trip-types'
 import { TripsService } from '../trips/trips.service'
 import {
   howSoon,
   isDue,
   isoDay,
+  organizerDateReminders,
   remindersFor,
   vendorReminder,
   type ReminderFor,
@@ -77,7 +84,11 @@ export class RemindersService implements OnApplicationBootstrap, OnModuleDestroy
 
   /** Sends every reminder due at `now` that a guest (or, for a vendor payment, an organizer) hasn't had. */
   async run(now = new Date()): Promise<number> {
-    return (await this.runGuests(now)) + (await this.runVendors(now))
+    return (
+      (await this.runGuests(now)) +
+      (await this.runVendors(now)) +
+      (await this.runOrganizerDates(now))
+    )
   }
 
   /** Sends every guest reminder due at `now` that a guest hasn't had. Returns how many went. */
@@ -164,6 +175,67 @@ export class RemindersService implements OnApplicationBootstrap, OnModuleDestroy
         }
       }
       if (sent) this.logger.log(`Sent ${sent} vendor payment reminder${sent === 1 ? '' : 's'}`)
+      return sent
+    })
+  }
+
+  /**
+   * Reminders about key dates only organizers see (issue #117): to each owner and organizer of the trip, on the
+   * morning the date's reminder asks for. Sent whether or not the trip still has the paid feature, as a date ticked
+   * already keeps working. The sent line is written first, so a second run never sends it again. Returns how many
+   * emails went.
+   */
+  private async runOrganizerDates(now: Date): Promise<number> {
+    return runAsSystem(async () => {
+      const rows = await this.prisma.trip.findMany({
+        where: {
+          endDate: { gte: isoDay(now) },
+          deletedAt: null,
+          isSample: false,
+          members: { some: {} },
+        },
+        select: {
+          id: true,
+          name: true,
+          keyDates: true,
+          members: { select: { userId: true } },
+          organizerReminders: { select: { key: true } },
+        },
+      })
+      let sent = 0
+      for (const row of rows) {
+        const had = new Set(row.organizerReminders.map((r) => r.key))
+        const due = organizerDateReminders(row.keyDates as unknown as TripKeyDate[]).filter(
+          (r) => isDue(r, now) && !had.has(r.key)
+        )
+        for (const r of due) {
+          try {
+            await this.prisma.organizerReminderSend.create({ data: { tripId: row.id, key: r.key } })
+          } catch (err) {
+            if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002')
+              continue
+            throw err
+          }
+          const people = await this.clerk.people(row.members.map((m) => m.userId))
+          for (const person of people.values()) {
+            if (!person.email) continue
+            const ok = await this.emails.sendOrganizerDateReminder(
+              {
+                firstName: person.name.split(' ')[0] || 'there',
+                tripName: row.name,
+                label: r.label,
+                date: day(r.date),
+                when: howSoon(r.date, isoDay(now)),
+                link: `${webUrl()}/organize/${row.id}/control`,
+              },
+              person.email,
+              row.id
+            )
+            if (ok) sent++
+          }
+        }
+      }
+      if (sent) this.logger.log(`Sent ${sent} organizer date reminder${sent === 1 ? '' : 's'}`)
       return sent
     })
   }

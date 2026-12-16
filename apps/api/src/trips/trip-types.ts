@@ -35,6 +35,16 @@ export interface TripKeyDate {
    * organizer's settings: never on the public page.
    */
   remindDaysBefore?: number | null
+  /**
+   * Only the trip's owners and organizers see it (issue #117, a paid feature): never on the trip page, a guest's join
+   * page or a guest's email, and its reminder goes to them instead of guests. Kept only when true.
+   */
+  organizersOnly?: boolean
+  /**
+   * For a date only organizers see: the day one of them pressed Mark done on it in Trip Control's Actions. Set only
+   * there (the editor's saves keep it), and cleared by Undo.
+   */
+  doneOn?: string
 }
 
 /**
@@ -1627,6 +1637,24 @@ export function vendorPaymentsDue(
   return trip.expensesDue.filter((e) => !e.paidOn && e.dueOn !== null && e.dueOn <= until)
 }
 
+/**
+ * The key dates only organizers see that need them now (issue #117; owner's ask, 2026-12-16): not marked done, and
+ * from the day their reminder goes out (a week before, VENDOR_REMINDER_DAYS, with no reminder) until marked done,
+ * even once the date has passed. Soonest first, as the editor keeps them.
+ */
+export function organizerDatesDue(
+  trip: Pick<OrganizerTrip, 'keyDates' | 'timeZone'>,
+  now = new Date()
+): TripKeyDate[] {
+  const today = tripToday(trip.timeZone, now)
+  return trip.keyDates.filter((k) => {
+    if (!k.organizersOnly || k.doneOn || !k.date) return false
+    const d = new Date(`${k.date}T00:00:00Z`)
+    d.setUTCDate(d.getUTCDate() - (k.remindDaysBefore ?? VENDOR_REMINDER_DAYS))
+    return d.toISOString().slice(0, 10) <= today
+  })
+}
+
 /** How many days a gift link waits unclaimed before it joins the Actions (issue #124, owner's decision 2026-11-28). */
 export const GIFT_REMINDER_DAYS = 7
 
@@ -1646,6 +1674,7 @@ export const tripActionCount = (trip: OrganizerTrip): number =>
   trip.questionsWaiting +
   trip.changeRequestsOpen.length +
   vendorPaymentsDue(trip).length +
+  organizerDatesDue(trip).length +
   giftsWaiting(trip).length
 
 /** The red count in the account menu: each trip or trip page that needs the signed-in person, and how many things. */
@@ -2435,6 +2464,7 @@ export type PaidFeature =
   | 'guest_requests'
   | 'gifts'
   | 'home_screen_badge'
+  | 'organizer_dates'
 
 /**
  * Paid features, in the order the admin sees them. `bucket` groups them in Manage Memberships; it is only a
@@ -2487,6 +2517,13 @@ export const PAID_FEATURES: {
     title: 'Home Screen badge',
     text: 'Travel HQ’s icon on your phone also counts what needs you on the trips you run, like a payment to confirm, with a notification when something new comes in.',
     bucket: 'Alerts',
+    built: true,
+  },
+  {
+    key: 'organizer_dates',
+    title: 'Organizer-only key dates',
+    text: 'Keep your own to-dos in Key dates, like “Send the rooming list to the villa”: guests never see them, and the reminder comes to you and whoever helps run the trip.',
+    bucket: 'Planning',
     built: true,
   },
 ]

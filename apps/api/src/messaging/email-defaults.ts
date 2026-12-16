@@ -379,6 +379,16 @@ ${plan('{{guest.firstName}}’s')}
 <p><a href="{{vendor.link}}" style="display:inline-block;background:#5A2D91;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px;">Open Trip Control</a></p>`,
   },
   {
+    kind: 'organizer_date_reminder',
+    name: 'Organizer-only date reminder',
+    when: 'To each owner and organizer of a trip, the days before a key date ticked “Only organizers” that the organizer chose. Guests never get it.',
+    groups: ['organizerDate'],
+    subject: 'Coming up {{organizerDate.when}}: {{organizerDate.label}}',
+    body: `<p>Hi {{organizerDate.firstName}},</p>
+<p>A reminder for <strong>{{organizerDate.tripName}}</strong>, only for the people running it: <strong>{{organizerDate.label}}</strong> is {{organizerDate.when}}, on {{organizerDate.date}}.</p>
+<p><a href="{{organizerDate.link}}" style="display:inline-block;background:#5A2D91;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px;">Open Trip Control</a></p>`,
+  },
+  {
     kind: 'question_answered',
     name: 'Question answered',
     when: 'To the person who asked a question on a trip page, when an organizer answers it.',
@@ -628,6 +638,14 @@ export function sampleContext(guest: PreviewGuest): Required<EmailContext> {
       dueDate: 'Feb 10, 2028',
       when: 'in 1 week',
       dueToday: false,
+      link: 'https://travel-hq.app/organize/sample/control',
+    },
+    organizerDate: {
+      firstName: 'Nia',
+      tripName: 'Aruba Crew Getaway 2028',
+      label: 'Send rooming list to the villa',
+      date: 'Feb 10, 2028',
+      when: 'in 1 week',
       link: 'https://travel-hq.app/organize/sample/control',
     },
     dropOut: { paid: '$750', kept: '$300', refund: '$450', gifted: false },

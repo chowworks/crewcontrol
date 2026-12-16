@@ -1,5 +1,12 @@
 import { paymentPlan, type Guest, type GuestTerms } from '../trips/trip-types'
-import { howSoon, isDue, owedBy, remindersFor, vendorReminder } from './reminder-plan'
+import {
+  howSoon,
+  isDue,
+  organizerDateReminders,
+  owedBy,
+  remindersFor,
+  vendorReminder,
+} from './reminder-plan'
 
 // Which reminders go out, when, to whom, and what a payment reminder asks for.
 const terms = (over: Partial<GuestTerms> = {}): GuestTerms => ({
@@ -50,6 +57,25 @@ describe('remindersFor', () => {
       'dana payment:2:2027-02-01 2027-01-25',
       'dana date:2027-02-10:Book your flight 2027-01-27',
       'dana payment:3:2027-03-01 2027-02-22',
+    ])
+  })
+
+  it('sends guests no reminder for a key date only organizers see (issue #117)', () => {
+    const withTask = {
+      ...trip,
+      paymentReminderDays: null,
+      keyDates: [
+        ...trip.keyDates,
+        {
+          date: '2027-02-05',
+          label: 'Send rooming list',
+          remindDaysBefore: 7,
+          organizersOnly: true,
+        },
+      ],
+    }
+    expect(keys(remindersFor(withTask, [guest('dana')], () => false))).toEqual([
+      'dana date:2027-02-10:Book your flight 2027-01-27',
     ])
   })
 
@@ -178,5 +204,30 @@ describe('vendorReminder', () => {
     expect(vendorReminder(e(), at('2027-03-08T15:00:00Z'))).toBe('early')
     expect(vendorReminder(e({ paidOn: '2027-03-01' }), at('2027-03-10T15:00:00Z'))).toBeNull()
     expect(vendorReminder(e({ dueOn: null }), at('2027-03-10T15:00:00Z'))).toBeNull()
+  })
+})
+
+describe('organizerDateReminders', () => {
+  it('plans one reminder for each date only organizers see that has one (issue #117)', () => {
+    expect(
+      organizerDateReminders([
+        {
+          date: '2027-02-05',
+          label: 'Send rooming list',
+          remindDaysBefore: 7,
+          organizersOnly: true,
+        },
+        { date: '2027-02-06', label: 'Book the chef', organizersOnly: true },
+        { date: '2027-02-10', label: 'Book your flight', remindDaysBefore: 14 },
+      ])
+    ).toEqual([
+      {
+        key: 'date:2027-02-05:Send rooming list',
+        kind: 'date',
+        date: '2027-02-05',
+        sendOn: '2027-01-29',
+        label: 'Send rooming list',
+      },
+    ])
   })
 })

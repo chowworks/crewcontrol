@@ -185,7 +185,18 @@ function keyDate(item: Body): TripKeyDate {
   // The reminder setting is kept only when set, so a date without one stays as it was.
   const days = remindDays(item, 'remindDaysBefore')
   if (days !== null) d.remindDaysBefore = days
+  // Only organizers see it (issue #117): kept only when ticked, so other dates stay as they were.
+  if (item.organizersOnly !== undefined && bool(item, 'organizersOnly')) d.organizersOnly = true
   return d
+}
+
+/**
+ * The dates a save ticks "Only organizers" on that weren't ticked before (same date and words), which need the paid
+ * feature (issue #117). Dates ticked already stay as they are when the trip loses it, so they never reach guests.
+ */
+export function newOrganizerOnlyDates(before: TripKeyDate[], after: TripKeyDate[]): TripKeyDate[] {
+  const had = new Set(before.filter((k) => k.organizersOnly).map((k) => `${k.date} ${k.label}`))
+  return after.filter((k) => k.organizersOnly && !had.has(`${k.date} ${k.label}`))
 }
 
 /** The first payment the organizer set, or null for an even split (and always with one payment). */

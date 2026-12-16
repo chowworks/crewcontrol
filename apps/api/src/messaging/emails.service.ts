@@ -39,6 +39,7 @@ const GROUP_NAMES: Record<VariableGroup, string> = {
   deletion: 'Trip deleted',
   alert: 'What needs them',
   vendor: 'Vendor payment',
+  organizerDate: 'Organizer-only date',
   giftClaimed: 'Gift claimed',
   dropOut: 'Dropped out',
   help: 'Help question',
@@ -332,6 +333,29 @@ export class EmailsService {
     } catch (err) {
       this.logger.error(
         `The "vendor_reminder" email failed: ${err instanceof Error ? err.message : 'unknown'}`
+      )
+      return false
+    }
+  }
+
+  /**
+   * An organizer's reminder about a key date only organizers see (issue #117). Logged, never thrown. True when it went
+   * (or, with no Resend key, was logged instead).
+   */
+  async sendOrganizerDateReminder(
+    organizerDate: NonNullable<EmailContext['organizerDate']>,
+    to: string,
+    tripId: string
+  ): Promise<boolean> {
+    try {
+      const email = render(await this.template(this.kindOf('organizer_date_reminder')), {
+        organizerDate,
+      })
+      const result = await this.deliver('organizer_date_reminder', { to, ...email }, { id: tripId })
+      return result.sent || result.reason === 'mocked'
+    } catch (err) {
+      this.logger.error(
+        `The "organizer_date_reminder" email failed: ${err instanceof Error ? err.message : 'unknown'}`
       )
       return false
     }

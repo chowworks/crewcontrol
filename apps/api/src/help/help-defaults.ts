@@ -170,7 +170,7 @@ Someone already on the trip? Open their Details and tap "Gift this spot". It cov
     key: 'public-vs-crew',
     topic: 'tripPage',
     question: 'What can people see before they sign up, and what’s only for my crew?',
-    answer: `Anyone with the link, once the trip is published: the trip's name, place, dates and description, your name, photos, highlights, your sections set to Everyone, key dates, the price and payment plan, how many spots are left and how many are going and joining, the rooms if guests pick their own, the floor plan if you share it (with no names), and the trip's Questions with the answers you shared with everyone. Accepted guests' names show only if you turn on "Show accepted guests' names", as first name and last initial.
+    answer: `Anyone with the link, once the trip is published: the trip's name, place, dates and description, your name, photos, highlights, your sections set to Everyone, key dates (except ones ticked "Only organizers"), the price and payment plan, how many spots are left and how many are going and joining, the rooms if guests pick their own, the floor plan if you share it (with no names), and the trip's Questions with the answers you shared with everyone. Accepted guests' names show only if you turn on "Show accepted guests' names", as first name and last initial.
 
 Only people who joined: how to pay you (on an accept-first trip, only once you've accepted them), their own balance and payments, their signed agreement, and answers you gave just to them. Announcements and sections set to "Accepted guests only" show only to accepted guests. You can also email one to your Interested list, but they don't see it on the trip page.
 
@@ -329,6 +329,17 @@ A week before it's due, and again the morning it's due, we email you and everyon
 
 Travel HQ only records it: the money still goes from you to the vendor.`,
     pages: ['control', 'editor:pricing'],
+  },
+  {
+    key: 'organizer-only-dates',
+    topic: 'tripPage',
+    question: 'Can I add a key date only the organizers see?',
+    answer: `Yes, with the paid feature for it. In Trip basics, under Key dates, add the date (like "Send rooming list to the villa") and tick "Only organizers".
+
+Guests never see it: it's not on the trip page, their own trip page or their emails. If you pick a reminder for it, the email goes to you and everyone else who runs the trip, not to guests. From that day (or a week before, with no reminder) it also waits in your Actions on Trip Control, and stays there after the date until someone taps Mark done.
+
+For a bill to pay, like the house or a chef, add it under Vendor costs in Trip Financials instead, so it counts toward what the trip costs.`,
+    pages: ['editor:basics', 'control'],
   },
   {
     key: 'announce-interested',

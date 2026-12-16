@@ -1,5 +1,6 @@
 import {
   guestActions,
+  organizerDatesDue,
   tripActionCount,
   vendorPaymentsDue,
   waitlistSpotOpen,
@@ -80,6 +81,7 @@ const trip = (guests: Guest[], extra: Partial<OrganizerTrip> = {}) =>
     questionsWaiting: 0,
     changeRequestsOpen: [],
     expensesDue: [],
+    keyDates: [],
     gifts: [],
     ...extra,
   }) as OrganizerTrip
@@ -187,6 +189,31 @@ describe('what needs the organizer', () => {
     })
     const now = new Date('2026-10-20T15:00:00Z')
     expect(vendorPaymentsDue(t, now).map((x) => x.id)).toEqual(['late', 'soon'])
+  })
+
+  it('counts each date only organizers see from its reminder day until marked done (issue #117)', () => {
+    const t = trip([], {
+      timeZone: 'America/New_York',
+      keyDates: [
+        { date: '2026-10-01', label: 'Pay the chef deposit', organizersOnly: true },
+        {
+          date: '2026-10-25',
+          label: 'Send rooming list',
+          organizersOnly: true,
+          remindDaysBefore: 7,
+        },
+        { date: '2026-10-26', label: 'Confirm boat', organizersOnly: true, remindDaysBefore: 1 },
+        { date: '2026-10-27', label: 'No reminder', organizersOnly: true },
+        { date: '2026-10-28', label: 'Done already', organizersOnly: true, doneOn: '2026-10-19' },
+        { date: '2026-10-21', label: 'Book your flight', remindDaysBefore: 7 },
+      ],
+    })
+    const now = new Date('2026-10-20T15:00:00Z')
+    expect(organizerDatesDue(t, now).map((k) => k.label)).toEqual([
+      'Pay the chef deposit',
+      'Send rooming list',
+      'No reminder',
+    ])
   })
 
   it('counts each forwarded receipt waiting to be matched', () => {

@@ -33,6 +33,7 @@ import {
   parseRooms,
   parseSlug,
   parseSystemSettings,
+  newOrganizerOnlyDates,
   parseTripInput,
   parseTripPerson,
   parseTripRole,
@@ -40,7 +41,7 @@ import {
 } from './trip-input'
 import { parseEarlyAccess } from '../contact/early-access-input'
 import { OrganizerTermsGuard } from '../terms/organizer-terms.guard'
-import type { OrganizerRequest } from './trip-types'
+import type { OrganizerRequest, TripKeyDate } from './trip-types'
 import { ExpensesService } from './expenses.service'
 import { parseApplyRoomPlan, parseRoomPlanLayout, parseShareRoomPlan } from './room-plan-input'
 import { RoomPlanService } from './room-plan.service'
@@ -78,9 +79,27 @@ export class TripsController {
     return withOwnerNames(await this.trips.list(caller), this.clerk)
   }
 
+  /**
+   * Key dates only organizers see are a paid feature (issue #117): ticking one needs it; dates ticked already keep
+   * working (and stay hidden from guests) when the trip loses it. A new trip has it when its creator, its first owner,
+   * does.
+   */
+  private async organizerDatesOn(
+    before: TripKeyDate[],
+    after: TripKeyDate[],
+    has: () => Promise<boolean>
+  ): Promise<void> {
+    if (newOrganizerOnlyDates(before, after).length > 0 && !(await has()))
+      throw new ForbiddenException('Key dates only organizers see are a paid feature')
+  }
+
   @Post()
-  create(@Body() body: unknown, @CurrentCaller() caller: Caller) {
-    return this.trips.create(parseTripInput(body), caller, parseSlug(body))
+  async create(@Body() body: unknown, @CurrentCaller() caller: Caller) {
+    const input = parseTripInput(body)
+    await this.organizerDatesOn([], input.keyDates, () =>
+      this.memberships.has(caller.userId, 'organizer_dates')
+    )
+    return this.trips.create(input, caller, parseSlug(body))
   }
 
   @Get(':id')
@@ -269,6 +288,15 @@ export class TripsController {
     return this.expenses.list(id, caller)
   }
 
+  /** Mark done, or Undo, on a key date only organizers see, from Trip Control's Actions (issue #117). */
+  @Put(':id/key-dates/done')
+  keyDateDone(@Param('id') id: string, @Body() body: unknown, @CurrentCaller() caller: Caller) {
+    const b = (body ?? {}) as { date?: unknown; label?: unknown; done?: unknown }
+    if (typeof b.date !== 'string' || typeof b.label !== 'string' || typeof b.done !== 'boolean')
+      throw new BadRequestException('Expected a date, its words and done')
+    return this.trips.setKeyDateDone(id, { date: b.date, label: b.label }, b.done, caller)
+  }
+
   @Post(':id/expenses')
   addExpense(@Param('id') id: string, @Body() body: unknown, @CurrentCaller() caller: Caller) {
     return this.expenses.add(id, parseExpense(body), caller)
@@ -345,8 +373,13 @@ export class TripsController {
   }
 
   @Put(':id')
-  update(@Param('id') id: string, @Body() body: unknown, @CurrentCaller() caller: Caller) {
-    return this.trips.update(id, parseTripInput(body), caller, parseSlug(body))
+  async update(@Param('id') id: string, @Body() body: unknown, @CurrentCaller() caller: Caller) {
+    const input = parseTripInput(body)
+    if (input.keyDates.some((k) => k.organizersOnly))
+      await this.organizerDatesOn((await this.trips.get(id, caller)).keyDates, input.keyDates, () =>
+        this.memberships.tripHas(id, 'organizer_dates')
+      )
+    return this.trips.update(id, input, caller, parseSlug(body))
   }
 
   // The trip's People screen: who runs it. Its owners add, change and remove them.

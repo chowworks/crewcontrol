@@ -129,6 +129,16 @@ describe('toPublicTrip', () => {
     ])
   })
 
+  it('never shows a key date only organizers see (issue #117)', () => {
+    const keyDates = [
+      { date: '2027-04-20', label: 'Send rooming list to the villa', organizersOnly: true },
+      { date: '2027-05-01', label: 'Arrive' },
+    ]
+    const view = toPublicTrip({ ...trip, keyDates, guests })
+    expect(view.keyDates).toEqual([{ date: '2027-05-01', label: 'Arrive' }])
+    expect(JSON.stringify(view)).not.toContain('rooming list')
+  })
+
   it('shows sections for everyone, never ones for accepted guests only (issue #85)', () => {
     const sections = [
       { title: 'What to pack', body: 'Beach stuff.', photos: [], acceptedOnly: false },

@@ -49,6 +49,7 @@ import { HelpButton } from '@/components/HelpButton'
 import { PlannerEntry } from './RoomPlannerPage'
 import { GoingQuestion } from './OrganizerGoing'
 import { Dropdown, REMIND_OPTIONS } from '@/components/Dropdown'
+import { OrganizerOnlyTick } from '@/components/OrganizerOnlyTick'
 import {
   HighlightIcon as HighlightIconMark,
   HIGHLIGHT_ICON_LABELS,
@@ -158,7 +159,10 @@ function previewOf(
     faq: [],
     // Drawn when the trip is saved; the page itself never shows it.
     previewImage: null,
-    keyDates: trip.keyDates.map(({ date, label }) => ({ date, label })),
+    // Dates only organizers see stay off the preview, as off the trip page (issue #117).
+    keyDates: trip.keyDates
+      .filter((k) => !k.organizersOnly)
+      .map(({ date, label }) => ({ date, label })),
     paymentPlan: paymentPlan(
       trip.costPerPersonCents,
       trip.installmentCount,
@@ -269,6 +273,18 @@ export function EditTripPage() {
   // The trip's forwarded-receipts address (issue #12), saved on its own, not with the trip.
   const [receipts, setReceipts] = useState<TripReceipts | null>(null)
   const admin = useAdminView()
+  // Key dates only organizers see are a paid feature (issue #117): a saved trip has it when an owner does, a new one
+  // when its creator (its first owner) does. Null while asking.
+  const [organizerDates, setOrganizerDates] = useState<boolean | null>(null)
+  useEffect(() => {
+    const ask = id
+      ? api.getTripFeatures(id)
+      : api.myFeatures().then((m) => m.features.filter((f) => f.has).map((f) => f.key))
+    ask.then(
+      (f) => setOrganizerDates(f.includes('organizer_dates')),
+      () => setOrganizerDates(false)
+    )
+  }, [id])
   const toAdminView = useAdminFallback(id ?? '', 'edit')
   // What was last loaded or saved, to tell whether anything on screen is unsaved.
   const [savedTrip, setSavedTrip] = useState(JSON.stringify(EMPTY))
@@ -727,10 +743,10 @@ export function EditTripPage() {
                       </button>
                       <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-1">
                         <span className="text-sm font-semibold text-body">
-                          Email accepted guests
+                          {d.organizersOnly ? 'Email organizers' : 'Email accepted guests'}
                         </span>
                         <Dropdown
-                          label="Email accepted guests"
+                          label={d.organizersOnly ? 'Email organizers' : 'Email accepted guests'}
                           className="w-full sm:w-[220px]"
                           value={d.remindDaysBefore ?? null}
                           options={REMIND_OPTIONS}
@@ -746,6 +762,22 @@ export function EditTripPage() {
                           }
                         />
                       </div>
+                      {organizerDates !== null && (
+                        <OrganizerOnlyTick
+                          checked={Boolean(d.organizersOnly)}
+                          locked={!organizerDates}
+                          onChange={(on) =>
+                            set(
+                              'keyDates',
+                              trip.keyDates.map((x, j) => {
+                                if (j !== i) return x
+                                const { organizersOnly: _, ...rest } = x
+                                return on ? { ...rest, organizersOnly: true } : rest
+                              })
+                            )
+                          }
+                        />
+                      )}
                       {/* Ideas to tap while the line has no label yet, like section titles; each fills in only the
                           label, and one another line already uses isn't offered again. */}
                       {!d.label.trim() && (

@@ -198,6 +198,19 @@ export interface EmailContext {
     /** The hours between alerts (System Settings), for the footer. */
     windowHours: number
   }
+  /** In the email to an organizer about a key date only organizers see (issue #117), the days before it they chose. */
+  organizerDate?: {
+    firstName: string
+    tripName: string
+    /** The date's words ("Send rooming list to the villa"). */
+    label: string
+    /** The date, written out. */
+    date: string
+    /** "in 1 week", "today". */
+    when: string
+    /** The trip's Trip Control. */
+    link: string
+  }
   /** In the email to an organizer about a vendor payment coming due (issue #116): a week before, and on the day. */
   vendor?: {
     firstName: string
@@ -293,6 +306,7 @@ export type VariableGroup =
   | 'deletion'
   | 'alert'
   | 'vendor'
+  | 'organizerDate'
   | 'giftClaimed'
   | 'dropOut'
   | 'help'
@@ -431,6 +445,14 @@ export const VARIABLES: Record<VariableGroup, Variable[]> = {
     { path: 'vendor.when', label: 'How soon (“in 1 week”, “today”)' },
     { path: 'vendor.dueToday', label: 'Due today (yes or no)' },
     { path: 'vendor.link', label: 'Its Trip Control link' },
+  ],
+  organizerDate: [
+    { path: 'organizerDate.firstName', label: 'Organizer’s first name' },
+    { path: 'organizerDate.tripName', label: 'Trip name' },
+    { path: 'organizerDate.label', label: 'What’s happening (the key date’s words)' },
+    { path: 'organizerDate.date', label: 'The date, written out' },
+    { path: 'organizerDate.when', label: 'How soon (“in 1 week”, “today”)' },
+    { path: 'organizerDate.link', label: 'Its Trip Control link' },
   ],
   dropOut: [
     { path: 'dropOut.paid', label: 'What they paid' },
@@ -764,16 +786,19 @@ export function render(
                   : context.vendor
                     ? `You’re getting this because you help run ${Handlebars.escapeExpression(context.vendor.tripName)} on Travel HQ and this vendor payment has a due date. ` +
                       'Mark it paid, or take its due date off, and these reminders stop. Travel HQ never handles money: you pay the vendor directly.'
-                    : context.giftClaimed
-                      ? `You’re getting this because you help run ${Handlebars.escapeExpression(context.giftClaimed.tripName)} on Travel HQ and a spot on it was given as a gift.`
-                      : context.help
-                        ? 'You’re getting this because you asked Travel HQ a question from the Help button. Reply to this email to ask a follow-up.'
-                        : question
-                          ? question.answered
-                            ? `You’re getting this because you asked a question about ${question.trip} on Travel HQ.`
-                            : `You’re getting this because someone asked a question about ${question.trip}, which you run on Travel HQ. ` +
-                              'Reply to this email to answer them directly.'
-                          : 'Sent from the contact form on Travel HQ. Reply to answer them.'
+                    : context.organizerDate
+                      ? `You’re getting this because you help run ${Handlebars.escapeExpression(context.organizerDate.tripName)} on Travel HQ and this key date, which only organizers see, has a reminder. ` +
+                        'Guests don’t get it. To stop it, change the date’s reminder in the trip editor.'
+                      : context.giftClaimed
+                        ? `You’re getting this because you help run ${Handlebars.escapeExpression(context.giftClaimed.tripName)} on Travel HQ and a spot on it was given as a gift.`
+                        : context.help
+                          ? 'You’re getting this because you asked Travel HQ a question from the Help button. Reply to this email to ask a follow-up.'
+                          : question
+                            ? question.answered
+                              ? `You’re getting this because you asked a question about ${question.trip} on Travel HQ.`
+                              : `You’re getting this because someone asked a question about ${question.trip}, which you run on Travel HQ. ` +
+                                'Reply to this email to answer them directly.'
+                            : 'Sent from the contact form on Travel HQ. Reply to answer them.'
   return {
     subject,
     html: layout(body, footer, logoSrc),
