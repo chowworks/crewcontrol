@@ -288,6 +288,15 @@ export class TripsController {
     return this.expenses.list(id, caller)
   }
 
+  /** Mark done, or Undo, on a key date only organizers see, from Trip Control's Actions (issue #117). */
+  @Put(':id/key-dates/done')
+  keyDateDone(@Param('id') id: string, @Body() body: unknown, @CurrentCaller() caller: Caller) {
+    const b = (body ?? {}) as { date?: unknown; label?: unknown; done?: unknown }
+    if (typeof b.date !== 'string' || typeof b.label !== 'string' || typeof b.done !== 'boolean')
+      throw new BadRequestException('Expected a date, its words and done')
+    return this.trips.setKeyDateDone(id, { date: b.date, label: b.label }, b.done, caller)
+  }
+
   @Post(':id/expenses')
   addExpense(@Param('id') id: string, @Body() body: unknown, @CurrentCaller() caller: Caller) {
     return this.expenses.add(id, parseExpense(body), caller)

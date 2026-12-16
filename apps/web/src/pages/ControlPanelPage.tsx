@@ -55,6 +55,7 @@ import { useHasPlanner } from './RoomPlannerPage'
 import { PlannerRow } from './PlannerRow'
 import { GiftActionRow } from './TripGifts'
 import { useVendorDueRows } from './VendorDue'
+import { useOrganizerDateRows } from './OrganizerDatesDue'
 
 // The organizer's Trip Control panel: what needs doing on the trip (Actions), then its guests in line order. The trip's rooms, price and payment schedule are set in the
 // trip editor (steps 3 and 4).
@@ -385,6 +386,7 @@ export function ControlPanelPage() {
   // The save the date's Interested list (issue #47), the organizer's to work.
   const interest = useTripInterest(admin ? null : trip, setTrip)
   const vendors = useVendorDueRows(admin ? null : trip, setTrip, setGuestError)
+  const organizerDates = useOrganizerDateRows(admin ? null : trip, setTrip, setGuestError)
 
   if (error) return <p className="p-8 text-body">{error}</p>
   if (!trip) return <div className="min-h-screen bg-ground" aria-busy="true" />
@@ -460,6 +462,7 @@ export function ControlPanelPage() {
             {...receiptHandlers}
             questionRows={[
               ...vendors.actionRows,
+              ...organizerDates.actionRows,
               // A gift nobody claimed in a week (issue #124).
               ...giftsWaiting(trip).map((g) => (
                 <GiftActionRow key={`gift-${g.id}`} gift={g} onCancel={cancelGift} />

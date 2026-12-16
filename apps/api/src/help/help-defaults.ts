@@ -336,10 +336,10 @@ Travel HQ only records it: the money still goes from you to the vendor.`,
     question: 'Can I add a key date only the organizers see?',
     answer: `Yes, with the paid feature for it. In Trip basics, under Key dates, add the date (like "Send rooming list to the villa") and tick "Only organizers".
 
-Guests never see it: it's not on the trip page, their own trip page or their emails. If you pick a reminder for it, the email goes to you and everyone else who runs the trip, not to guests.
+Guests never see it: it's not on the trip page, their own trip page or their emails. If you pick a reminder for it, the email goes to you and everyone else who runs the trip, not to guests. From that day (or a week before, with no reminder) it also waits in your Actions on Trip Control, and stays there after the date until someone taps Mark done.
 
 For a bill to pay, like the house or a chef, add it under Vendor costs in Trip Financials instead, so it counts toward what the trip costs.`,
-    pages: ['editor:basics'],
+    pages: ['editor:basics', 'control'],
   },
   {
     key: 'announce-interested',

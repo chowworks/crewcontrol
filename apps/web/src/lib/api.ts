@@ -320,6 +320,9 @@ export const api = {
     request<Expense[]>(`/trips/${id}/expenses`, json('POST', input)),
   updateExpense: (id: string, expenseId: string, input: ExpenseInput) =>
     request<Expense[]>(`/trips/${id}/expenses/${expenseId}`, json('PUT', input)),
+  // Mark done (or Undo) on a key date only organizers see (issue #117).
+  setKeyDateDone: (id: string, date: string, label: string, done: boolean) =>
+    request<OrganizerTrip>(`/trips/${id}/key-dates/done`, json('PUT', { date, label, done })),
   removeExpense: (id: string, expenseId: string) =>
     request<Expense[]>(`/trips/${id}/expenses/${expenseId}`, { method: 'DELETE' }),
   adminTrips: () => request<ListedTrip[]>('/admin/trips'),

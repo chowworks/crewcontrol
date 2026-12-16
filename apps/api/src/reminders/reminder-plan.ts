@@ -146,7 +146,11 @@ export function remindersFor(
 export function organizerDateReminders(keyDates: TripKeyDate[]): PlannedReminder[] {
   return keyDates
     .filter(
-      (k) => k.organizersOnly && k.remindDaysBefore !== undefined && k.remindDaysBefore !== null
+      (k) =>
+        k.organizersOnly &&
+        !k.doneOn &&
+        k.remindDaysBefore !== undefined &&
+        k.remindDaysBefore !== null
     )
     .map((k) => ({
       key: `date:${k.date}:${k.label}`,
