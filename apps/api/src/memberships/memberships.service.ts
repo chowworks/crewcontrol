@@ -119,6 +119,8 @@ export class MembershipsService {
         endsOn: on.has(f.key) ? endsOn(f.key) : null,
       })),
       intros: PAID_FEATURES.filter((f) => on.has(f.key) && !seen.has(f.key)).map((f) => f.key),
+      // Read as the caller: their own seats on the trips they work on.
+      runsTrips: (await this.prisma.tripMember.count({ where: { userId: caller.userId } })) > 0,
     }
   }
 
