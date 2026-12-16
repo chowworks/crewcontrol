@@ -57,6 +57,17 @@ describe('the Terms version', () => {
     )
     expect(text).not.toContain('[[signer]]')
   })
+
+  it('marks the notes about the agreement apart from its own words, so the screen can show them apart', () => {
+    const agreement = TERMS.organizer.sections.filter((s) => s.heading.startsWith('Agreement:'))
+    expect(agreement.every((s) => s.parts?.length)).toBe(true)
+    const notes = agreement.flatMap((s) => s.parts ?? []).filter((p) => p.kind === 'note')
+    expect(notes.map((n) => n.text)).toContain(
+      'When someone signs for a traveler they look after, it adds after its first sentence:'
+    )
+    // The versions are shown without the quotes around them, so "you" inside one no longer clashes.
+    expect(notes.flatMap((n) => n.versions).every((v) => !v.text.startsWith('"'))).toBe(true)
+  })
 })
 
 describe('accepting the Terms', () => {
