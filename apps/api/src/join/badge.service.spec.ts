@@ -80,11 +80,20 @@ describe('the Home Screen badge', () => {
     expect(await service.run(send as never)).toBe(0)
   })
 
-  it('sends nothing to a phone whose person doesn’t have the paid feature', async () => {
+  it('counts only payments they owe without the paid feature', async () => {
     const { service, phones } = setup([phone('p1', 'unpaid', 0)], { unpaid: actions(aruba) })
     const send = jest.fn(async () => ({}))
+    // Aruba's 2 actions are on a trip they run: not counted, no push.
     expect(await service.run(send as never)).toBe(0)
     expect(phones[0].badge).toBe(0)
+    const owes = setup([phone('p2', 'unpaid', 0)], { unpaid: actions(aruba, tulum) })
+    expect(await owes.service.run(send as never)).toBe(1)
+    const [, payload] = send.mock.calls[0] as unknown as [unknown, string]
+    expect(JSON.parse(payload)).toMatchObject({
+      badge: 1,
+      body: 'A payment is due for Tulum 40th',
+      url: '/t/tulum/join',
+    })
   })
 
   it('forgets a phone that turned notifications off', async () => {
