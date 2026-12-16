@@ -7,7 +7,7 @@ import { Logo } from '@/components/Logo'
  * promise on it was built. Keep it true to what the product does: a new promise here needs its feature built first,
  * and any change to what it says moves LAST_UPDATED.
  */
-const LAST_UPDATED = 'November 5, 2026'
+const LAST_UPDATED = 'December 16, 2026'
 
 export function PrivacyPage() {
   return (
@@ -20,14 +20,14 @@ export function PrivacyPage() {
         <h1 className="mt-4 text-4xl font-extrabold">Privacy and Data Protection</h1>
         <p className="text-sm text-muted">Last updated {LAST_UPDATED}</p>
         <p className="rounded-xl bg-royal-pale px-4 py-3 text-body">
-          Travel HQ is in a limited preview, so what it does, and this page, may change. When it
-          does, we&apos;ll update this page and the date above.
+          Travel HQ is in a limited preview. When what it does changes, we&apos;ll update this page
+          and the date above.
         </p>
 
         <Section title="Our approach">
           <p>
-            Travel HQ exists to get a group trip out of the group chat, not to collect data. We keep
-            what an organizer needs to run the trip, show each person only what they need to see,
+            Travel HQ gets a group trip out of the group chat; it isn&apos;t here to collect data.
+            We keep what an organizer needs to run the trip, show each person only what they need,
             and never sell any of it.
           </p>
         </Section>
@@ -35,167 +35,156 @@ export function PrivacyPage() {
         <Section title="What we collect">
           <ul className="list-disc pl-5">
             <li>
-              <strong>Organizers:</strong> your name, email and sign-in details, and the trips you
-              run: dates, cost, highlights, key dates, photos, rooms, payment instructions, vendor
-              costs, announcements, answers to guests&apos; questions and your trip settings, plus
-              the emails of anyone you add to help run a trip.
+              <strong>Organizers:</strong> your name, email and sign-in, and everything on the trips
+              you run (details, photos, rooms and room plan, payment instructions, vendor costs,
+              announcements, answers, notes and settings), plus the emails of anyone you add to
+              help.
             </li>
             <li>
-              <strong>Guests:</strong> your sign-in details, the name, phone number and email you
-              give when you join a trip (or give for someone you sign up), the room you pick and who
-              you&apos;d like to share with, whether the organizer has accepted you, the questions
-              and replies you post, the emails and reminders the trip sends you, and whether an
-              email to you bounced.
+              <strong>Guests:</strong> your sign-in, the name, phone and email you give when you
+              join (or sign someone up), your room choice, whether you&apos;re accepted, what you
+              post or ask the organizer, the emails the trip sends you, and whether one bounced.
             </li>
             <li>
-              <strong>Trip agreements:</strong> the agreement you signed, exactly as you saw it,
-              with the name you typed, when you signed, and the internet address and browser you
-              signed from, so it can be shown later what you agreed to.
+              <strong>Answers to an organizer&apos;s questions</strong> (such as where to pick you
+              up), stored encrypted.
             </li>
             <li>
-              <strong>Terms you accepted:</strong> which version of Travel HQ&apos;s Terms of Use
-              (and, for organizers, the Organizer Terms) you accepted, when, and the internet
-              address and browser you accepted them from.
+              <strong>Gifted spots:</strong> who it&apos;s for (first name, and an email if the
+              giver limits it to one person), the giver&apos;s name and note, the occasion, and the
+              crew&apos;s notes with each writer&apos;s name. We don&apos;t email the recipient; the
+              giver shares the link. A gift video is made on your device and never uploaded.
             </li>
             <li>
-              <strong>Refused joins:</strong> if you try to join a trip with an email that
-              can&apos;t be used, what you typed, your account, and the internet address and browser
-              you used, shown to that trip&apos;s organizers.
+              <strong>Agreements and terms:</strong> the trip agreement exactly as you saw it, the
+              name you typed, and which version of our Terms you accepted, each with when and the
+              internet address and browser you used.
             </li>
             <li>
-              <strong>Payment records:</strong> what the organizer logs about who paid, how much,
-              when and how (for example &ldquo;Zelle, $300, March 1&rdquo;), and each guest&apos;s
-              plan and balance, with any credits or charges and their reasons.
+              <strong>Refused joins:</strong> if a trip refuses your email, what you typed, your
+              account, internet address and browser, shown to its organizers.
             </li>
             <li>
-              <strong>Forwarded receipts:</strong> if an organizer forwards a payment email to their
-              trip&apos;s receipts address, who sent it, its subject, the amount, the payer&apos;s
-              name and a short excerpt, so the payment can be matched to a guest.
+              <strong>Payment records:</strong> who paid, how much, when and how (&ldquo;Zelle,
+              $300, March 1&rdquo;), each guest&apos;s plan, balance, credits and charges, and any
+              drop-out refund. If an organizer forwards a payment email to the trip, its sender,
+              subject, amount, payer and a short excerpt.
             </li>
             <li>
-              <strong>Early access and contact:</strong> the name, email and note you leave when you
-              ask for early access, and what you write in our contact form, which comes to us by
-              email.
+              <strong>Requests and paid features:</strong> what you leave when you ask for early
+              access, ask to try a paid feature or use our contact form, and, for paid features,
+              your email, which ones, an end date and our note of the payment.
             </li>
             <li>
-              <strong>Emails we send:</strong> for every email Travel HQ sends, who it went to,
-              which email it was, its subject, its trip, when, and whether it arrived, bounced or
-              was marked as spam. Not what it said.
+              <strong>Home Screen badge:</strong> if you turn it on, your phone&apos;s notification
+              address and the count it last showed.
             </li>
             <li>
-              <strong>Visits:</strong> anonymous page-view counts (which pages, roughly where from,
-              what kind of device), without advertising cookies. Sign-in uses cookies to keep you
-              signed in.
+              <strong>Emails we send:</strong> who, which email, subject, trip, when, and whether it
+              arrived, bounced or was marked spam. Not what it said.
+            </li>
+            <li>
+              <strong>Visits:</strong> anonymous page-view counts (pages, rough location, device
+              type), without advertising cookies. Sign-in uses a cookie to keep you signed in.
             </li>
           </ul>
           <p>
-            We never collect card numbers or bank logins. Travel HQ doesn&apos;t process, move or
-            hold money: guests pay the organizer directly, and we keep the record.
+            We never collect card numbers or bank logins. Travel HQ doesn&apos;t move or hold money:
+            guests pay the organizer directly, and we keep the record.
           </p>
         </Section>
 
         <Section title="Who sees it">
           <ul className="list-disc pl-5">
             <li>
-              <strong>A trip&apos;s owners and organizers</strong> see its guest list, contact
-              details, signed agreements and payment records, and no other trip&apos;s.
+              <strong>A trip&apos;s owners and organizers</strong> see everything on their trip, and
+              no other trip. Downloads of guests&apos; answers are noted in the trip log; the file
+              is theirs to keep safe.
             </li>
             <li>
-              <strong>Each guest</strong> sees the trip page and, once they join, their own signed
+              <strong>Each guest</strong> sees the trip page and, once they join, their own
               agreement, plan, payments and balance, and the organizer&apos;s name and email. Guests
-              never see each other&apos;s phone numbers, emails or balances. A reply you post under
-              an announcement shows as your first name and last initial to the guests it went to.
+              never see each other&apos;s phone numbers, emails or balances. Your replies to
+              announcements show as first name and last initial. If the organizer shares the room
+              plan, accepted guests see who&apos;s in each room, and someone picking a room sees
+              who&apos;s already in it. Gifted guests never see payment details.
             </li>
             <li>
-              <strong>The public trip page</strong> shows the organizer&apos;s name, and never shows
-              guests&apos; phone numbers, emails or money owed, or who asked a question. If the
-              organizer turns on &ldquo;who&apos;s going&rdquo;, it shows accepted guests by first
-              name and last initial. When guests pick rooms, someone signed in to join sees
-              who&apos;s already in each room the same way.
+              <strong>The public trip page</strong> shows the organizer&apos;s name, never
+              guests&apos; contact details, money owed or who asked a question. If the organizer
+              turns on &ldquo;who&apos;s going&rdquo;, it shows accepted guests (and unclaimed
+              gifts) as first name and last initial. A shared room plan shows without names.
             </li>
             <li>
-              <strong>Travel HQ&apos;s admins</strong> can open any trip to support it and keep the
-              service running, and read early access requests.
+              <strong>Travel HQ&apos;s admins</strong> can open any trip to support it, and read
+              requests and paid-feature records.
             </li>
             <li>
-              <strong>Our service providers</strong> handle data only to run Travel HQ for us:
-              Railway (servers and database), Vercel (the website and visit counts), Cloudflare
-              (photos), Clerk (sign-in, including with Google or Microsoft if you choose) and Resend
-              (email). Fonts load from Google Fonts, and the status notice from Better Stack.
+              <strong>Our service providers</strong> handle data only to run Travel HQ: Railway
+              (servers and database), Vercel (website and visit counts), Cloudflare (photos), Clerk
+              (sign-in, including Google or Microsoft), Resend (email), Google Fonts and Better
+              Stack (status notice). Home Screen badge notifications pass, encrypted, through your
+              phone or browser&apos;s own notification service (such as Apple&apos;s or
+              Google&apos;s).
             </li>
           </ul>
         </Section>
 
         <Section title="Messages to your crew">
           <p>
-            Reminders and announcements go to guests only because their organizer set them up for
-            that trip. We don&apos;t send marketing to guests, and we don&apos;t share their contact
-            details with anyone for marketing. Guests can stop reminders and announcement emails for
-            a trip at any time from the link in those emails; emails about their own place on the
-            trip, such as being accepted, still come.
+            Guests get only the reminders and announcements their organizer sets up, and the
+            Interested list hears when sign-ups open and any announcement the organizer sends it. No
+            marketing, and we never share contact details for marketing. The link in those emails
+            stops them; emails about your own place on the trip, such as being accepted, still come.
           </p>
         </Section>
 
         <Section title="How it's protected">
           <ul className="list-disc pl-5">
+            <li>Encrypted in transit (HTTPS); photos and database backups encrypted at rest.</li>
             <li>
-              Data is encrypted in transit (HTTPS), and photos and database backups are encrypted at
-              rest.
-            </li>
-            <li>
-              Organizers and guests sign in. The database itself keeps each trip to its owners and
-              organizers, and each guest to their own records.
+              Everyone signs in, and the database itself keeps each trip to its owners and
+              organizers and each guest to their own records.
             </li>
             <li>Only people who need access to run the service have it.</li>
-            <li>
-              We keep only what a trip needs, and a trip&apos;s owner can delete it when
-              they&apos;re done.
-            </li>
           </ul>
           <p>
-            No method of storing or sending data over the internet is 100% secure. If something goes
-            wrong that affects your data, we&apos;ll tell you.
+            No way of storing or sending data is 100% secure. If something goes wrong that affects
+            your data, we&apos;ll tell you.
           </p>
         </Section>
 
         <Section title="Keeping and deleting data">
-          <p>
-            A trip&apos;s owner can delete it, and with it the trip&apos;s guest list and payment
-            records, whenever they choose. Travel HQ has them download everything on the trip first,
-            and emails each guest who signed their own signed agreement and payments. A deleted trip
-            is hidden at once and erased for good 30 days later; until then its owner can restore
-            it. Organizers are responsible for keeping their own copies of anything they need.
-          </p>
-          <p>
-            A forwarded receipt that reaches no trip, or that the organizer dismisses, is erased
-            after 30 days, and so is the record of an email we sent. To have your account and what
-            it holds deleted, use our contact form.
-          </p>
+          <ul className="list-disc pl-5">
+            <li>
+              <strong>Trips:</strong> an owner can delete a trip, with its guest list and payments,
+              after downloading everything on it. Each guest who signed is emailed their agreement
+              and payments. It&apos;s hidden at once and erased 30 days later; until then the owner
+              can restore it. Keep your own copies of anything you need.
+            </li>
+            <li>
+              <strong>A guest removed by mistake:</strong> their record, signature and history on
+              the trip are deleted.
+            </li>
+            <li>
+              <strong>After 30 days:</strong> answers to an organizer&apos;s questions (30 days
+              after the trip ends), forwarded receipts that match no trip or are dismissed, and
+              records of emails we sent.
+            </li>
+          </ul>
         </Section>
 
         <Section title="Your choices">
           <p>
-            You can ask to see, correct or delete the personal data we hold about you, or object to
-            how we use it. Use{' '}
-            <Link
-              to="/contact?topic=privacy"
-              className="font-semibold text-royal hover:text-royal-dark"
-            >
-              our contact form
-            </Link>{' '}
-            and we&apos;ll take care of it. Guests can also ask their trip&apos;s organizer.
-          </p>
-        </Section>
-
-        <Section title="Contact">
-          <p>
-            Questions about your data or this page:{' '}
+            Ask to see, correct or delete your data, or object to how we use it, through{' '}
             <Link
               to="/contact?topic=privacy"
               className="font-semibold text-royal hover:text-royal-dark"
             >
               our contact form
             </Link>
+            , which also takes questions about this page and requests to delete your account. Guests
+            can also ask their trip&apos;s organizer.
           </p>
         </Section>
       </main>
