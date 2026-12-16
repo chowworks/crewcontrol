@@ -1411,7 +1411,20 @@ export type TermsKind = 'use' | 'organizer'
 export interface TermsSection {
   heading: string
   body: string
+  /**
+   * How to lay the body out, where it mixes the agreement's own words with notes about them (the trip agreement in
+   * the Organizer Terms): the same words as `body`, which alone sets the version.
+   */
+  parts?: TermsPart[]
 }
+
+/**
+ * A piece of a section: the document's own words, or a note about them (which isn't part of what anyone signs) and
+ * the wording it introduces, each version named by the trip setting that picks it.
+ */
+export type TermsPart =
+  | { kind: 'text'; text: string }
+  | { kind: 'note'; text: string; versions: { label?: string; text: string }[] }
 
 /** One of Travel HQ's documents. `version` is the fingerprint of its wording: change a word and it changes. */
 export interface TermsDocument {

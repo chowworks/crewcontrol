@@ -130,6 +130,7 @@ const ORGANIZER_TERMS: { title: string; sections: TermsSection[] } = {
     ...agreementTemplate().map((s) => ({
       heading: `Agreement: ${s.heading || 'who it is between'}`,
       body: s.body,
+      parts: s.parts,
     })),
   ],
 }

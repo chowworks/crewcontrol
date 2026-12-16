@@ -7,6 +7,7 @@ import type {
   Payment,
   PlannedPayment,
   RefundPolicy,
+  TermsPart,
 } from '../trips/trip-types'
 import { AGREEMENT_SIGNER, AGREEMENT_TRAVELER, paymentPlan } from '../trips/trip-types'
 
@@ -308,7 +309,7 @@ const REFUND_POLICY_LABELS: Record<RefundPolicy, string> = {
  * chooses between: the Organizer Terms' addendum (owner's decision, 2026-10-29), so organizers know what they agree to
  * with each guest. Built from the same sections as agreementText, so the two can't drift apart.
  */
-export function agreementTemplate(): { heading: string; body: string }[] {
+export function agreementTemplate(): { heading: string; body: string; parts: TermsPart[] }[] {
   const o: Who = {
     o: '[organizer]',
     O: '[organizer]',
@@ -320,7 +321,7 @@ export function agreementTemplate(): { heading: string; body: string }[] {
   }
   const modes = Object.keys(JOIN_MODE_LABELS) as JoinMode[]
   const policies = Object.keys(REFUND_POLICY_LABELS) as RefundPolicy[]
-  // One line per version; trip settings that read the same are named together.
+  // One version per wording; trip settings that read the same are named together.
   const versions = <K extends string>(
     keys: K[],
     label: (k: K) => string,
@@ -328,37 +329,44 @@ export function agreementTemplate(): { heading: string; body: string }[] {
   ) => {
     const lines = new Map<string, K[]>()
     for (const k of keys) lines.set(text(k), [...(lines.get(text(k)) ?? []), k])
-    return [...lines].map(([t, ks]) => `- ${ks.map(label).join(' or ')}: "${t}"`).join('\n')
+    return [...lines].map(([t, ks]) => ({ label: ks.map(label).join(' or '), text: t }))
   }
-  const [opening, ...rest] = sections({
-    w: o,
-    name: '[trip name]',
-    onBehalf: '',
-    trip: '[trip name], [destination], from [start date] to [end date]',
-    price: '[price] per person, paid as your payment plan says',
-    gift: null,
-    spot:
-      'It depends on how your trip lets guests in:\n' +
-      versions(
-        modes,
-        (m) => JOIN_MODE_LABELS[m],
-        (m) => spotTerms(o, m)
-      ),
-    refunds:
-      'The refund terms you pick for the trip:\n' +
-      versions(
-        policies,
-        (p) => REFUND_POLICY_LABELS[p],
-        (p) => dropOutTerms(o, p, '[deposit]')
-      ) +
-      '\nOn every trip, depending on how it lets guests in:\n' +
-      versions(
-        modes,
-        (m) => JOIN_MODE_LABELS[m],
-        (m) => notAcceptedTerms(o, m)
-      ) +
-      `\nOn every trip: "${removedTerms(o)}"`,
+  const note = (text: string, vs: { label?: string; text: string }[]): TermsPart => ({
+    kind: 'note',
+    text,
+    versions: vs,
   })
+  const parts: Record<string, TermsPart[]> = {
+    '3. Your spot': [
+      note(
+        'It depends on how your trip lets guests in:',
+        versions(
+          modes,
+          (m) => JOIN_MODE_LABELS[m],
+          (m) => spotTerms(o, m)
+        )
+      ),
+    ],
+    "4. [organizer]'s refund terms": [
+      note(
+        'The refund terms you pick for the trip:',
+        versions(
+          policies,
+          (p) => REFUND_POLICY_LABELS[p],
+          (p) => dropOutTerms(o, p, '[deposit]')
+        )
+      ),
+      note(
+        'On every trip, depending on how it lets guests in:',
+        versions(
+          modes,
+          (m) => JOIN_MODE_LABELS[m],
+          (m) => notAcceptedTerms(o, m)
+        )
+      ),
+      note('On every trip:', [{ text: removedTerms(o) }]),
+    ],
+  }
   const signer = (text: string) =>
     text.replaceAll(AGREEMENT_SIGNER, '[signer]').replaceAll(AGREEMENT_TRAVELER, '[traveler]')
   const giver = '[organizer giving the gift]'
@@ -366,22 +374,40 @@ export function agreementTemplate(): { heading: string; body: string }[] {
     '2. Your price': giftPriceTerms('[price] per person', giver, o),
     '3. Your spot': giftSpotTerms(giver),
   }
-  return [
-    {
-      ...opening,
-      body:
-        `${opening.body}\nWhen someone signs for a traveler they look after, it adds after its first sentence: ` +
-        `"${signer(ON_BEHALF).trim()}"`,
-    },
-    ...rest.map((s) =>
-      gifted[s.heading]
-        ? {
-            ...s,
-            body: `${s.body}\nWhen an organizer gives the spot as a gift, it reads: "${gifted[s.heading]}"`,
-          }
-        : s
+  const added: Record<string, TermsPart> = {
+    '': note(
+      'When someone signs for a traveler they look after, it adds after its first sentence:',
+      [{ text: signer(ON_BEHALF).trim() }]
     ),
-  ]
+    ...Object.fromEntries(
+      Object.entries(gifted).map(([h, t]) => [
+        h,
+        note('When an organizer gives the spot as a gift, it reads:', [{ text: t }]),
+      ])
+    ),
+  }
+  const sectionsOf = sections({
+    w: o,
+    name: '[trip name]',
+    onBehalf: '',
+    trip: '[trip name], [destination], from [start date] to [end date]',
+    price: '[price] per person, paid as your payment plan says',
+    gift: null,
+    spot: '',
+    refunds: '',
+  })
+  return sectionsOf.map((s) => {
+    const own: TermsPart[] = parts[s.heading] ?? [{ kind: 'text', text: s.body }]
+    const all = added[s.heading] ? [...own, added[s.heading]] : own
+    return { heading: s.heading, body: all.map(partText).join('\n'), parts: all }
+  })
+}
+
+/** A part as plain text: a note, then each version it introduces in quotes, named by the setting that picks it. */
+function partText(p: TermsPart): string {
+  if (p.kind === 'text') return p.text
+  if (p.versions.length === 1 && !p.versions[0].label) return `${p.text} "${p.versions[0].text}"`
+  return [p.text, ...p.versions.map((v) => `- ${v.label}: "${v.text}"`)].join('\n')
 }
 
 export const hashOf = (text: string): string =>
