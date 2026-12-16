@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Dialog } from '@/components/Dialog'
-import { PaidTag } from '@/components/PaidTag'
+import { FreeTag, PaidTag } from '@/components/PaidTag'
 import { useToast } from '@/components/Toast'
 import { api } from '@/lib/api'
 import { badgeIsOn, canBadge, isHomeScreenApp, turnBadgeOff, turnBadgeOn } from '@/lib/badge'
@@ -72,7 +72,7 @@ export function BadgeDialog({ onClose }: { onClose: () => void }) {
       {runsTrips && (
         <div className="mt-4 space-y-2 rounded-xl bg-royal-pale px-4 py-3 text-[15px] text-ink">
           <p>
-            <strong>Free:</strong> payments you owe on trips you joined.
+            <strong>Trips you joined:</strong> payments you owe. <FreeTag />
           </p>
           <p>
             <strong>Trips you run:</strong> what needs you, like a payment to confirm.{' '}
