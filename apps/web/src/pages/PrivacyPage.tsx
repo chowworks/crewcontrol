@@ -122,8 +122,10 @@ export function PrivacyPage() {
             <li>
               <strong>Our service providers</strong> handle data only to run Travel HQ: Railway
               (servers and database), Vercel (website and visit counts), Cloudflare (photos), Clerk
-              (sign-in, including Google or Microsoft), Resend (email), Apple and Google (encrypted
-              Home Screen badge notifications), Google Fonts and Better Stack (status notice).
+              (sign-in, including Google or Microsoft), Resend (email), Google Fonts and Better
+              Stack (status notice). Home Screen badge notifications pass, encrypted, through your
+              phone or browser&apos;s own notification service (such as Apple&apos;s or
+              Google&apos;s).
             </li>
           </ul>
         </Section>
