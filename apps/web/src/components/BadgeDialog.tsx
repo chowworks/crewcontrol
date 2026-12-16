@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { Dialog } from '@/components/Dialog'
 import { PaidTag } from '@/components/PaidTag'
 import { useToast } from '@/components/Toast'
@@ -53,37 +52,9 @@ export function BadgeDialog({ onClose }: { onClose: () => void }) {
 
   if (asking) return <AskDialog feature="home_screen_badge" onClose={onClose} onSent={() => {}} />
   if (paid === null) return null
-  if (!paid)
-    return (
-      <Dialog title="Badge on your Home Screen" onClose={onClose}>
-        <div className="flex flex-col gap-4">
-          <span className="self-start">
-            <PaidTag locked />
-          </span>
-          <p className="text-[15px] leading-relaxed text-ink">
-            A red count on the Travel HQ icon shows what needs you, and a notification tells you
-            when something new comes in.
-          </p>
-          <p className="rounded-xl bg-royal-pale px-4 py-3 text-sm">
-            The Home Screen badge is a paid feature, being tried by a few organizers first.
-          </p>
-          <div className="flex flex-wrap justify-end gap-2">
-            <Link to="/organize/features" onClick={onClose} className={outlined}>
-              See paid features
-            </Link>
-            <button type="button" onClick={() => setAsking(true)} className={filled}>
-              Ask for early access
-            </button>
-          </div>
-        </div>
-      </Dialog>
-    )
 
   return (
     <Dialog title="Badge on your Home Screen" onClose={onClose}>
-      <span className="mb-3 self-start">
-        <PaidTag />
-      </span>
       {error && (
         <p role="alert" className="mb-3 font-semibold text-[#B42318]">
           {error}
@@ -93,6 +64,27 @@ export function BadgeDialog({ onClose }: { onClose: () => void }) {
         A red count on the Travel HQ icon shows what needs you, and a notification tells you when
         something new comes in.
       </p>
+      {/* Payments they owe count for everyone; trips they run only with the paid feature (owner's decision, 2026-12-16). */}
+      <div className="mt-4 flex flex-col items-start gap-2 rounded-xl bg-royal-pale px-4 py-3 text-[15px] text-ink">
+        <p>
+          <strong>Free:</strong> payments you owe on trips you joined.
+        </p>
+        <p className="flex flex-wrap items-center gap-2">
+          <span>
+            <strong>Trips you run:</strong> what needs you, like a payment to confirm.
+          </span>
+          <PaidTag locked={!paid} />
+        </p>
+        {!paid && (
+          <button
+            type="button"
+            onClick={() => setAsking(true)}
+            className={`${outlined} mt-1 bg-white`}
+          >
+            Ask for early access
+          </button>
+        )}
+      </div>
       {!app ? (
         <>
           <ol className="mt-4 list-decimal space-y-2 pl-5 text-[15px] leading-relaxed text-ink">

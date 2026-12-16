@@ -1641,6 +1641,11 @@ export interface MyActions {
     /** 'organizer' for a trip they run; 'guest' for one they joined (something to pay). */
     as: 'organizer' | 'guest'
   }[]
+  /**
+   * Asked from a Home Screen app (`?badge=1`): the count for its icon. Payments due on trips they joined count for
+   * everyone; what needs them on trips they run only with the paid Home Screen badge (owner's decision, 2026-12-16).
+   */
+  badge?: number
 }
 
 /** An organizer asking for something Travel HQ doesn't do yet (for now, other refund terms). */
@@ -2462,7 +2467,7 @@ export const PAID_FEATURES: {
   {
     key: 'home_screen_badge',
     title: 'Home Screen badge',
-    text: 'A red count on Travel HQ’s icon on your phone shows what needs you, with a notification when something new comes in.',
+    text: 'Travel HQ’s icon on your phone also counts what needs you on the trips you run, like a payment to confirm, with a notification when something new comes in.',
     bucket: 'Alerts',
     built: true,
   },

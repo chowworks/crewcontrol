@@ -66,7 +66,7 @@ function SignedInMenu() {
         .then((a) => {
           setActions(a)
           remind(a)
-          if (isHomeScreenApp()) setIconBadge(a.total)
+          if (isHomeScreenApp()) setIconBadge(a.badge ?? 0)
         })
         .catch(() => setActions(null))
     const loadQuestions = () =>

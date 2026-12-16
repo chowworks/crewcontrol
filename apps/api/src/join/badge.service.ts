@@ -35,6 +35,16 @@ export function parsePushSignup(body: unknown): PushSignup {
   return { endpoint, p256dh, auth }
 }
 
+/**
+ * What the badge counts (owner's decision, 2026-12-16): payments due on trips they joined, for everyone; what needs
+ * them on the trips they run (Trip Control's Actions, like a payment to confirm) only with the paid Home Screen badge.
+ */
+export function badgeActions(actions: MyActions, paid: boolean): MyActions {
+  if (paid) return actions
+  const items = actions.items.filter((i) => i.as === 'guest')
+  return { total: items.reduce((n, i) => n + i.count, 0), items }
+}
+
 /** The notification that goes with a new count: what needs them, by trip. */
 export function badgeMessage(actions: MyActions): { title: string; body: string; url: string } {
   const { total, items } = actions
@@ -51,8 +61,8 @@ export function badgeMessage(actions: MyActions): { title: string; body: string;
  * person who did (the account menu's red count, `JoinService.myActions`, as that person) and, where the count went up
  * since that phone last showed it, pushes the new count. iPhones allow no silent push, so each one comes with a
  * notification. A lower count waits for the app to be opened, which sets the badge itself and tells the API what it
- * showed. It is a paid feature (owner's decision, 2026-12-15): turning it on needs it, and a phone whose person no longer
- * has it gets nothing, quietly, until it comes back. Without VAPID keys (VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY) the badge can't be turned on and nothing is sent.
+ * showed. Anyone can turn it on for payments they owe; trips they run count only with the paid feature (`badgeActions`).
+ * A person whose membership ends goes back to the free count quietly. Without VAPID keys (VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY) the badge can't be turned on and nothing is sent.
  */
 @Injectable()
 export class BadgeService implements OnApplicationBootstrap, OnModuleDestroy {
@@ -119,6 +129,13 @@ export class BadgeService implements OnApplicationBootstrap, OnModuleDestroy {
     )
   }
 
+  /** What the badge counts for this person now. */
+  async countFor(userId: string): Promise<MyActions> {
+    const paid = await this.memberships.has(userId, 'home_screen_badge').catch(() => false)
+    const all = await runAsPerson(userId, () => this.join.myActions({ userId, isAdmin: false }))
+    return badgeActions(all, paid)
+  }
+
   /** Pushes each phone whose person's count went up. Returns how many pushes went. */
   async run(send = webpush.sendNotification): Promise<number> {
     const phones = await runAsSystem(() => this.prisma.pushSubscription.findMany())
@@ -126,11 +143,7 @@ export class BadgeService implements OnApplicationBootstrap, OnModuleDestroy {
     for (const p of phones) people.set(p.userId, [...(people.get(p.userId) ?? []), p])
     let sent = 0
     for (const [userId, list] of people) {
-      const paid = await this.memberships.has(userId, 'home_screen_badge').catch(() => false)
-      if (!paid) continue
-      const actions = await runAsPerson(userId, () =>
-        this.join.myActions({ userId, isAdmin: false })
-      ).catch((err) => {
+      const actions = await this.countFor(userId).catch((err) => {
         this.logger.warn(`Badge count failed for one person: ${err}`)
         return null
       })
