@@ -1,14 +1,14 @@
 import type { ReactNode } from 'react'
 
 /** What each step holds, in one line, under its name in the menu. */
-const HINTS = [
-  'Name, dates and how the trip works',
-  'Registration, who’s going, photos, highlights, sections',
-  'The rooms guests choose from',
-  'What it costs and the price per person',
-  'The payment plan and how to pay',
-  'Publishing and the trip link',
-]
+const HINTS: Record<string, string> = {
+  'Trip basics': 'Name, dates and how the trip works',
+  'Sign-ups and the trip page': 'Registration, who’s going, photos, highlights, sections',
+  Rooms: 'The rooms guests choose from',
+  Pricing: 'What it costs and the price per person',
+  Payments: 'The payment plan and how to pay',
+  Customization: 'Publishing and the trip link',
+}
 
 interface FrameProps {
   title: string
@@ -91,7 +91,7 @@ function PhoneSteps({
         <span className="block font-semibold text-royal">
           Step {step} of {steps.length}: {steps[step - 1]}
         </span>
-        <span className="text-sm text-muted">{HINTS[step - 1]}</span>
+        <span className="text-sm text-muted">{HINTS[steps[step - 1]]}</span>
       </p>
     </nav>
   )
@@ -138,7 +138,7 @@ function SideMenu({
                 <span className={circle(on, done)}>{n}</span>
                 <span className="flex flex-col pt-1">
                   <span className={`font-semibold ${on ? 'text-royal' : 'text-ink'}`}>{title}</span>
-                  <span className="text-sm text-muted">{HINTS[i]}</span>
+                  <span className="text-sm text-muted">{HINTS[title]}</span>
                 </span>
               </button>
             </li>

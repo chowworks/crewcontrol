@@ -79,6 +79,7 @@ export interface GuestEmailView {
     | 'keyDates'
     | 'joinMode'
     | 'refundPolicy'
+    | 'collectsPayments'
   > & { rooms: { id: string; name: string }[] } & (
       | { paymentPlan: PlannedPayment[] } // the join page's view
       | { paymentDueDates: string[] } // Trip Control's
@@ -116,7 +117,8 @@ export function guestEmailContext(
       description: trip.description,
       pricePerPerson: money(trip.costPerPersonCents),
       installmentCount: trip.installmentCount,
-      paysFirst: trip.joinMode !== 'accept_first',
+      paysFirst: trip.joinMode !== 'accept_first' && trip.collectsPayments,
+      collectsPayments: trip.collectsPayments,
       pageLink: `${webUrl}/t/${trip.slug}`,
       joinLink: `${webUrl}/t/${trip.slug}/join`,
       highlights: trip.highlights.map((h) => ({ title: h.title, detail: h.detail })),
@@ -130,7 +132,7 @@ export function guestEmailContext(
       phone: facts.phone,
       status: STATUS[me.status],
       accepted: me.status === 'approved',
-      canPay: canPay(trip.joinMode, me),
+      canPay: trip.collectsPayments && canPay(trip.joinMode, me),
       waitlisted: Boolean(me.waitlistedAt) && !me.offeredAt && me.status !== 'approved',
       room: trip.rooms.find((r) => r.id === me.roomId)?.name ?? '',
       signedBy: facts.signedBy?.trim() ?? '',

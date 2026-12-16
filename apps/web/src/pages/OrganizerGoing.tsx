@@ -56,8 +56,11 @@ export function GoingButton({
   rooms,
   byRoom,
   priced,
+  pays = true,
   onGoing,
 }: {
+  /** False on a trip that doesn't collect payments (issue #153): no word about shares or agreements. */
+  pays?: boolean
   /** Spots still open, or null with no limit. */
   spotsLeft: number | null
   /** The trip's rooms to pick from; none when it has none. */
@@ -81,6 +84,7 @@ export function GoingButton({
           rooms={rooms}
           byRoom={byRoom}
           priced={priced}
+          pays={pays}
           onGoing={onGoing}
           onClose={() => setOpen(false)}
         />
@@ -94,6 +98,7 @@ function GoingDialog({
   rooms,
   byRoom,
   priced,
+  pays,
   onGoing,
   onClose,
 }: {
@@ -101,6 +106,7 @@ function GoingDialog({
   rooms: PublicRoom[]
   byRoom: boolean
   priced: boolean
+  pays: boolean
   onGoing: (input: OrganizerGoingInput) => Promise<boolean>
   onClose: () => void
 }) {
@@ -161,12 +167,14 @@ function GoingDialog({
           You take one of the trip’s spots now, with no need to accept yourself.
         </p>
         <ul className="list-disc space-y-1 pl-5 text-body">
-          <li>You don’t sign the trip agreement.</li>
-          <li>
-            {byRoom
-              ? 'Your share is your room’s price, counted as paid.'
-              : 'You owe nothing here. To track your own share, add a charge in your Details.'}
-          </li>
+          {pays && <li>You don’t sign the trip agreement.</li>}
+          {pays && (
+            <li>
+              {byRoom
+                ? 'Your share is your room’s price, counted as paid.'
+                : 'You owe nothing here. To track your own share, add a charge in your Details.'}
+            </li>
+          )}
           <li>Guests see you as one of the crew.</li>
         </ul>
         {field('name', 'Your name', 'text')}
@@ -240,7 +248,10 @@ export function GoingQuestion({
   phoneProblem,
   onWant,
   onPhone,
+  signs = true,
 }: {
+  /** The trip has an agreement to sign (it collects payments, issue #153). */
+  signs?: boolean
   going: boolean
   want: boolean | null
   phone: string
@@ -259,8 +270,10 @@ export function GoingQuestion({
     <fieldset className="flex flex-col gap-2.5">
       <legend className="mb-1 text-sm font-semibold">Are you going on this trip too?</legend>
       <p className="mb-1 text-sm text-muted">
-        Yes takes one of the spots above for you when you save. You don’t sign the trip agreement or
-        accept yourself.
+        Yes takes one of the spots above for you when you save.{' '}
+        {signs
+          ? 'You don’t sign the trip agreement or accept yourself.'
+          : 'You don’t accept yourself.'}
       </p>
       <div className="flex flex-wrap gap-3">
         {[

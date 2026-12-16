@@ -134,6 +134,9 @@ export const withGuests = {
   },
 } satisfies Prisma.TripInclude
 
+/** What a money step on a trip that doesn't collect payments (issue #153) answers. */
+export const NO_PAYMENTS = 'This trip doesn’t collect payments.'
+
 function data(input: TripInput) {
   return {
     ...input,
@@ -507,6 +510,15 @@ export class TripsService {
       throw new BadRequestException(
         'Guests have signed under the current rules, so who gets a spot can’t change now.'
       )
+    // Whether the trip collects payments (issue #153) is fixed once a guest has joined: they joined with a price and an
+    // agreement, or with neither. An organizer going on their own trip doesn't count.
+    if (
+      input.collectsPayments !== current.collectsPayments &&
+      current.guests.some((g) => !g.organizer)
+    )
+      throw new BadRequestException(
+        'Guests have joined, so whether this trip collects payments can’t change now.'
+      )
     // The same for refunds: each guest who signed agreed to this policy.
     if (input.refundPolicy !== current.refundPolicy && current.guests.some((g) => g.signedAt))
       throw new BadRequestException(
@@ -514,6 +526,7 @@ export class TripsService {
       )
     const rooms = await this.prisma.room.findMany({ where: { tripId: id } })
     if (
+      input.collectsPayments &&
       roomsPricedApart(rooms, input.costPerPersonCents) &&
       !(input.options.roomChoice && input.options.roomRequired)
     )
@@ -1027,7 +1040,8 @@ export class TripsService {
       const room = await this.prisma.room.findFirst({ where: { id: update.roomId, tripId: id } })
       if (!room) throw new BadRequestException('That room is not on this trip')
     }
-    const payFirst = trip.joinMode !== 'accept_first'
+    // Without payments (issue #153) nobody pays first: the organizer accepts whoever waits.
+    const payFirst = trip.joinMode !== 'accept_first' && trip.collectsPayments
     // Money that arrived and wasn't sent back.
     const paid = guest.payments.some((p) => p.status === 'confirmed')
     const status = update.status ?? guest.status
@@ -1036,7 +1050,7 @@ export class TripsService {
     if (update.offerSpot) {
       if (!guest.waitlistedAt || guest.offeredAt || guest.status !== 'interested')
         throw new BadRequestException(`${guest.firstName} isn’t waiting on the waitlist`)
-      if (trip.joinMode === 'accept_first')
+      if (trip.joinMode === 'accept_first' || !trip.collectsPayments)
         throw new BadRequestException(`Accept ${guest.firstName} to give them the spot`)
     }
     // Withdrawing an offer puts the guest back on the waitlist (owner's decision, 2026-10-27). Once they've paid or said
@@ -1488,6 +1502,7 @@ export class TripsService {
     caller: Caller
   ): Promise<OrganizerTrip> {
     const trip = await this.get(id, caller)
+    if (!trip.collectsPayments) throw new BadRequestException(NO_PAYMENTS)
     const guest = trip.guests.find((g) => g.id === guestId)
     if (!guest) throw new NotFoundException('Guest not found')
     if (guest.status === 'declined')
@@ -1687,6 +1702,7 @@ export class TripsService {
    */
   async giveGift(id: string, input: GiftInput, caller: Caller): Promise<OrganizerTrip> {
     const trip = await this.get(id, caller)
+    if (!trip.collectsPayments) throw new BadRequestException(NO_PAYMENTS)
     if (!trip.published) throw new BadRequestException('Publish the trip before you give a spot')
     if (trip.saveTheDate)
       throw new BadRequestException('Open sign-ups before you give a spot: this is a save the date')
@@ -2059,7 +2075,7 @@ function spotsLeft(trip: OrganizerTrip, guestId: string): number {
  * refunded) is ahead of this one.
  */
 function aheadOf(trip: OrganizerTrip, guestId: string): Guest | undefined {
-  if (trip.joinMode !== 'first_come') return undefined
+  if (trip.joinMode !== 'first_come' || !trip.collectsPayments) return undefined
   const paidAt = trip.guests.find((g) => g.id === guestId)?.spotPaidAt ?? new Date().toISOString()
   return trip.guests.find(
     (g) =>

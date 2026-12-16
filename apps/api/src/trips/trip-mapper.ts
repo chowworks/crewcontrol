@@ -259,6 +259,7 @@ export function toPublicTrip(
     maxGuests: row.maxGuests,
     joinMode: row.joinMode as JoinMode,
     refundPolicy: row.refundPolicy as RefundPolicy,
+    collectsPayments: row.collectsPayments,
     // Places left counts everyone who asked for the room; the organizer can move people.
     // Organizer-only options (vendor costs) stay off the guest's page.
     options: {
@@ -400,11 +401,13 @@ function toGuest(
   row: GuestWithAgreement,
   all: GuestWithAgreement[],
   priceOfRoom: (roomId: string) => number | null,
-  trip: { startDate: string; endDate: string; options: TripOptions },
+  trip: { startDate: string; endDate: string; options: TripOptions; collectsPayments: boolean },
   runsTrip: (userId: string | null) => boolean
 ): Guest {
   const payments = paymentsOf(row.payments)
-  const role = goingRole(row, runsTrip)
+  const going = goingRole(row, runsTrip)
+  // A trip that doesn't collect payments (issue #153) has no agreement, so nobody must sign one.
+  const role = { ...going, mustSign: trip.collectsPayments && going.mustSign }
   const adjustments = adjustmentsOf(row.adjustments)
   const manager = row.managedByUserId
     ? all.find((g) => g.userId === row.managedByUserId)
@@ -428,21 +431,26 @@ function toGuest(
     roomId: row.roomId,
     wholeRoom: row.roomId !== null && row.wholeRoomId === row.roomId,
     roomNote: row.roomNote,
-    signedAt: row.agreement?.signedAt.toISOString() ?? null,
-    terms: row.agreement
-      ? termsOf(row.agreement, payments, adjustments)
-      : row.organizerGoingAt
-        ? role.organizer
-          ? organizerTerms(
-              trip,
-              payments,
-              adjustments,
-              ownPartOf(trip.options),
-              organizerPartOf(trip.options, row.roomId ? priceOfRoom(row.roomId) : null)
-            )
-          : // Until they sign, what they owe is the charges on their balance: no organizer's part.
-            organizerTerms(trip, payments, adjustments)
-        : null,
+    // On a trip that doesn't collect payments (issue #153) nobody signs: joining stands in for it, and nobody owes.
+    signedAt:
+      row.agreement?.signedAt.toISOString() ??
+      (trip.collectsPayments ? null : row.createdAt.toISOString()),
+    terms: !trip.collectsPayments
+      ? null
+      : row.agreement
+        ? termsOf(row.agreement, payments, adjustments)
+        : row.organizerGoingAt
+          ? role.organizer
+            ? organizerTerms(
+                trip,
+                payments,
+                adjustments,
+                ownPartOf(trip.options),
+                organizerPartOf(trip.options, row.roomId ? priceOfRoom(row.roomId) : null)
+              )
+            : // Until they sign, what they owe is the charges on their balance: no organizer's part.
+              organizerTerms(trip, payments, adjustments)
+          : null,
     organizer: role.organizer,
     mustSign: role.mustSign,
     hasAccount: row.userId !== null,
@@ -508,6 +516,7 @@ export function toOrganizerTrip(
     maxGuests: row.maxGuests,
     joinMode: row.joinMode as JoinMode,
     refundPolicy: row.refundPolicy as RefundPolicy,
+    collectsPayments: row.collectsPayments,
     options: optionsOf(row),
     saveTheDate: row.saveTheDate,
     timeZone: row.timeZone,

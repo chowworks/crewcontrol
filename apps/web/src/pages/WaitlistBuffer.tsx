@@ -31,7 +31,8 @@ export function WaitlistBufferRow({
   const own = trip.options.waitlistBufferPercent
   // Nobody pays before being accepted on an accept-first trip, so the buffer does nothing there: no row (owner's
   // decision, 2026-12-02).
-  if (trip.joinMode === 'accept_first') return null
+  // No buffer where nobody pays for a spot: accept-first trips and trips that don't collect payments (issue #153).
+  if (trip.joinMode === 'accept_first' || !trip.collectsPayments) return null
   return (
     <div className="flex flex-col gap-3 border-t border-rule pt-3 sm:flex-row sm:items-center sm:justify-between">
       <div>

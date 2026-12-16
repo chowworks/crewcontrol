@@ -118,6 +118,7 @@ function setup(
     isSample: false,
     maxGuests: null,
     joinMode: 'pay_first',
+    collectsPayments: true,
     photos: [],
     highlights: [],
     keyDates: [],
@@ -571,6 +572,13 @@ describe('a guest’s spot in Trip Control', () => {
     await expect(service.update('t1', { joinMode: 'first_come' } as never, caller)).rejects.toThrow(
       /can’t change now/
     )
+  })
+
+  it('keeps whether the trip collects payments fixed once a guest has joined (issue #153)', async () => {
+    const { service } = setup({}, [guest('signed')])
+    await expect(
+      service.update('t1', { joinMode: 'pay_first', collectsPayments: false } as never, caller)
+    ).rejects.toThrow(/whether this trip collects payments can’t change now/)
   })
 
   it('undoing a refund counts again only the payments that refund covered', async () => {

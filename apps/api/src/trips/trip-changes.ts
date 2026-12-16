@@ -83,6 +83,7 @@ export interface TripState {
   refundPolicy: string
   options: unknown
   saveTheDate: boolean
+  collectsPayments?: boolean
   timeZone: string
 }
 
@@ -106,6 +107,7 @@ const splitOf = (o: Partial<TripOptions> & { roomPricing?: string }): CostSplit 
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
 const onOff = (v: unknown) => (v ? 'on' : 'off')
+const yesNo = (v: boolean) => (v ? 'yes' : 'no')
 
 function planText(t: TripState): string {
   const dates = Array.isArray(t.paymentDueDates) ? (t.paymentDueDates as string[]) : []
@@ -150,6 +152,12 @@ export function tripChanges(before: TripState, after: TripState): TripFieldChang
     'saveTheDate',
     onOff(before.saveTheDate),
     onOff(after.saveTheDate)
+  )
+  add(
+    (before.collectsPayments ?? true) !== (after.collectsPayments ?? true),
+    'collectsPayments',
+    yesNo(before.collectsPayments ?? true),
+    yesNo(after.collectsPayments ?? true)
   )
   const spots = (n: number | null) => (n === null ? 'no limit' : String(n))
   add(

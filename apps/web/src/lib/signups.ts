@@ -22,8 +22,17 @@ export function signupOrder(guests: Guest[]): Guest[] {
 }
 
 /** What guests read by the sign-up button when the organizer hasn't written their own lines. */
-export function defaultSignupNote(organizerName: string, joinMode: JoinMode): string {
+export function defaultSignupNote(
+  organizerName: string,
+  joinMode: JoinMode,
+  collectsPayments = true
+): string {
   const o = organizerName || 'the host'
+  // No payments, no agreement (issue #153).
+  if (!collectsPayments)
+    return joinMode === 'accept_first'
+      ? `Join, and once ${o} accepts you, you’re on your way.`
+      : 'Join while spots last, and you’re on your way.'
   return joinMode === 'accept_first'
     ? `Sign the trip agreement, and once ${o} accepts you, you’re on your way.`
     : 'Sign the trip agreement, make your first payment, and you’re on your way.'

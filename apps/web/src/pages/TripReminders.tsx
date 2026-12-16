@@ -49,8 +49,9 @@ export function RemindersCard({ trip }: { trip: OrganizerTrip }) {
       )}
       {empty && (
         <p className="text-body">
-          No reminders set. Payment reminders are on the editor’s Payments step; a key date gets one
-          on Trip basics.
+          {trip.collectsPayments
+            ? 'No reminders set. Payment reminders are on the editor’s Payments step; a key date gets one on Trip basics.'
+            : 'No reminders set. A key date gets one on Trip basics.'}
         </p>
       )}
       {data && data.upcoming.length > 0 && (

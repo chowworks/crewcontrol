@@ -72,6 +72,7 @@ const guest = (id: string, extra: Partial<Guest> = {}): Guest => ({
 const trip = (guests: Guest[], extra: Partial<OrganizerTrip> = {}) =>
   ({
     joinMode: 'pay_first',
+    collectsPayments: true,
     maxGuests: null,
     waitlistBufferPercent: 10,
     guests,
