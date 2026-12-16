@@ -35,6 +35,11 @@ export interface TripKeyDate {
    * organizer's settings: never on the public page.
    */
   remindDaysBefore?: number | null
+  /**
+   * Only the trip's owners and organizers see it (issue #117, a paid feature): never on the trip page, a guest's join
+   * page or a guest's email, and its reminder goes to them instead of guests. Kept only when true.
+   */
+  organizersOnly?: boolean
 }
 
 /**
@@ -2435,6 +2440,7 @@ export type PaidFeature =
   | 'guest_requests'
   | 'gifts'
   | 'home_screen_badge'
+  | 'organizer_dates'
 
 /**
  * Paid features, in the order the admin sees them. `bucket` groups them in Manage Memberships; it is only a
@@ -2487,6 +2493,13 @@ export const PAID_FEATURES: {
     title: 'Home Screen badge',
     text: 'Travel HQ’s icon on your phone also counts what needs you on the trips you run, like a payment to confirm, with a notification when something new comes in.',
     bucket: 'Alerts',
+    built: true,
+  },
+  {
+    key: 'organizer_dates',
+    title: 'Organizer-only key dates',
+    text: 'Keep your own to-dos in Key dates, like “Send the rooming list to the villa”: guests never see them, and the reminder comes to you and whoever helps run the trip.',
+    bucket: 'Planning',
     built: true,
   },
 ]

@@ -23,6 +23,8 @@ export const TENANT_TABLES: ReadonlySet<string> = new Set([
   'Expense',
   'BalanceAdjustment',
   'ReminderSend',
+  // Which reminders about dates only organizers see went (issue #117): trusted work only.
+  'OrganizerReminderSend',
   'Announcement',
   'AnnouncementRecipient',
   'AnnouncementReply',

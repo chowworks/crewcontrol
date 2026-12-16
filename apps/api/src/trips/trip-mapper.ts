@@ -231,11 +231,10 @@ export function toPublicTrip(
     previewImage: row.previewImage ?? null,
     galleryTitle: row.galleryTitle,
     highlights: row.highlights as unknown as TripHighlight[],
-    // The organizer's reminder settings stay off the guest's page.
-    keyDates: (row.keyDates as unknown as TripKeyDate[]).map((k) => ({
-      date: k.date,
-      label: k.label,
-    })),
+    // The organizer's reminder settings stay off the guest's page, and so do dates only organizers see (issue #117).
+    keyDates: (row.keyDates as unknown as TripKeyDate[])
+      .filter((k) => !k.organizersOnly)
+      .map((k) => ({ date: k.date, label: k.label })),
     // A section for accepted guests only never reaches the public page; they get it on their own (JoinView.sections).
     sections: sectionsOf(row).filter((s) => !s.acceptedOnly),
     // A spot a gift link holds counts as going: it's paid for, and taken as soon as they sign (issue #124).

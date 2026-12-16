@@ -4,6 +4,7 @@ import {
   VENDOR_REMINDER_DAYS,
   type Guest,
   type OrganizerTrip,
+  type TripKeyDate,
 } from '../trips/trip-types'
 
 /**
@@ -117,7 +118,8 @@ export function remindersFor(
     }
     if (guest.status === 'approved')
       for (const k of trip.keyDates)
-        if (k.remindDaysBefore !== undefined && k.remindDaysBefore !== null)
+        // A date only organizers see reminds them instead (organizerDateReminders).
+        if (!k.organizersOnly && k.remindDaysBefore !== undefined && k.remindDaysBefore !== null)
           out.push({
             reminder: {
               key: `date:${k.date}:${k.label}`,
@@ -135,6 +137,24 @@ export function remindersFor(
       a.reminder.sendOn.localeCompare(b.reminder.sendOn) ||
       a.reminder.date.localeCompare(b.reminder.date)
   )
+}
+
+/**
+ * The reminders for a trip's dates only organizers see (issue #117), one per date, for its owners and organizers. The
+ * same timing as a guest's key date reminder; each goes once (OrganizerReminderSend).
+ */
+export function organizerDateReminders(keyDates: TripKeyDate[]): PlannedReminder[] {
+  return keyDates
+    .filter(
+      (k) => k.organizersOnly && k.remindDaysBefore !== undefined && k.remindDaysBefore !== null
+    )
+    .map((k) => ({
+      key: `date:${k.date}:${k.label}`,
+      kind: 'date' as const,
+      date: k.date,
+      sendOn: minusDays(k.date, k.remindDaysBefore as number),
+      label: k.label,
+    }))
 }
 
 /** "today", "tomorrow", "in 3 days", "in 1 week", "in 2 weeks", "in 30 days": how soon, from `today`. */

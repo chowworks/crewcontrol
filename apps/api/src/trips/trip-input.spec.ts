@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common'
 import {
+  newOrganizerOnlyDates,
   parseExpense,
   parsePaymentDecision,
   parsePaymentReport,
@@ -131,6 +132,34 @@ describe('parseTripInput', () => {
       { date: '2027-11-01', label: 'Ferry tickets open', remindDaysBefore: 7 },
       { date: '2028-02-01', label: 'Book flights' },
     ])
+  })
+
+  it('keeps a key date’s “Only organizers” tick only when ticked (issue #117)', () => {
+    const input = parseTripInput({
+      ...valid,
+      keyDates: [
+        { date: '2027-11-01', label: 'Send rooming list', organizersOnly: true },
+        { date: '2028-02-01', label: 'Book flights', organizersOnly: false },
+      ],
+    })
+    expect(input.keyDates).toEqual([
+      { date: '2027-11-01', label: 'Send rooming list', organizersOnly: true },
+      { date: '2028-02-01', label: 'Book flights' },
+    ])
+  })
+
+  it('finds only the dates a save newly ticks “Only organizers” on (issue #117)', () => {
+    const before = [
+      { date: '2027-11-01', label: 'Send rooming list', organizersOnly: true },
+      { date: '2027-11-02', label: 'Book the chef' },
+    ]
+    expect(newOrganizerOnlyDates(before, before)).toEqual([])
+    // Unticking needs nothing; ticking another, or changing a ticked one's words, does.
+    expect(newOrganizerOnlyDates(before, [before[1]])).toEqual([])
+    const ticked = { date: '2027-11-02', label: 'Book the chef', organizersOnly: true }
+    expect(newOrganizerOnlyDates(before, [before[0], ticked])).toEqual([ticked])
+    const renamed = { date: '2027-11-01', label: 'Send the rooming list', organizersOnly: true }
+    expect(newOrganizerOnlyDates(before, [renamed])).toEqual([renamed])
   })
 
   it.each([

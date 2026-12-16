@@ -63,6 +63,23 @@ const contact = {
 }
 
 describe('guestEmailContext', () => {
+  it('never puts a key date only organizers see in a guest’s email (issue #117)', () => {
+    const v = view(me({}))
+    const withTask = {
+      ...v,
+      trip: {
+        ...v.trip,
+        keyDates: [
+          { date: '2028-01-02', label: 'Send rooming list', organizersOnly: true },
+          ...v.trip.keyDates,
+        ],
+      },
+    }
+    expect(guestEmailContext(withTask, contact, 'https://travel-hq.app').trip?.keyDates).toEqual([
+      { date: 'Jan 5, 2028', label: 'Final payment' },
+    ])
+  })
+
   it('writes out the trip and the guest', () => {
     const c = guestEmailContext(view(me({})), contact, 'https://travel-hq.app')
     expect(c.trip).toMatchObject({

@@ -122,7 +122,10 @@ export function guestEmailContext(
       pageLink: `${webUrl}/t/${trip.slug}`,
       joinLink: `${webUrl}/t/${trip.slug}/join`,
       highlights: trip.highlights.map((h) => ({ title: h.title, detail: h.detail })),
-      keyDates: trip.keyDates.map((k) => ({ date: day(k.date), label: k.label })),
+      // Dates only organizers see (issue #117) never reach a guest's email.
+      keyDates: trip.keyDates
+        .filter((k) => !k.organizersOnly)
+        .map((k) => ({ date: day(k.date), label: k.label })),
     },
     guest: {
       firstName: me.firstName,
