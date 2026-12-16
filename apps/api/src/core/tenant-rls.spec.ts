@@ -1442,15 +1442,22 @@ suite('trip isolation', () => {
     }
   })
 
-  it('lets a membership hold exactly the paid features the code lists', async () => {
-    // PAID_FEATURES (packages/types) is the one list the pages, the admin and the API read; the database keeps its own
-    // copy in Membership_features_check. A new feature needs both, so the admin can never tick one the database refuses.
-    const r = await db.query<{ def: string }>(
-      `SELECT pg_get_constraintdef(oid) AS def FROM pg_constraint WHERE conname = 'Membership_features_check'`
-    )
-    const inDb = [...r.rows[0].def.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]).sort()
-    expect(inDb).toEqual(PAID_FEATURES.map((f) => f.key).sort())
-  })
+  it.each(['Membership_features_check', 'OrganizerRequest_feature_check'])(
+    'keeps %s to exactly the paid features the code lists',
+    async (name) => {
+      // PAID_FEATURES (packages/types) is the one list the pages, the admin and the API read; the database keeps its
+      // own copy in each of these constraints. A new feature needs them all, or the admin can't give it and organizers
+      // can't ask for it.
+      const r = await db.query<{ def: string }>(
+        `SELECT pg_get_constraintdef(oid) AS def FROM pg_constraint WHERE conname = '${name}'`
+      )
+      const inDb = [...r.rows[0].def.matchAll(/'([a-z_]+)'/g)]
+        .map((m) => m[1])
+        .filter((k) => k !== 'feature_access')
+        .sort()
+      expect(inDb).toEqual(PAID_FEATURES.map((f) => f.key).sort())
+    }
+  )
 
   it('lets only the admin read and change paid features, and trusted work read them and mark popups seen', async () => {
     const add = `INSERT INTO "Membership" (id, email, features) VALUES ('MS1', 'dana@example.com', ARRAY['custom_domain'])`
