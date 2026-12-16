@@ -72,10 +72,10 @@ export function BadgeDialog({ onClose }: { onClose: () => void }) {
       {runsTrips && (
         <div className="mt-4 space-y-2 rounded-xl bg-royal-pale px-4 py-3 text-[15px] text-ink">
           <p>
-            <strong>Trips you joined:</strong> payments you owe. <FreeTag />
+            <strong>Trips you joined:</strong> actions for payments and trip actions. <FreeTag />
           </p>
           <p>
-            <strong>Trips you run:</strong> what needs you, like a payment to confirm.{' '}
+            <strong>Trips you run:</strong> organizer actions, and trip management alerts.{' '}
             <PaidTag locked={!paid} />
           </p>
         </div>
