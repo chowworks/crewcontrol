@@ -133,7 +133,9 @@ The sign-in account is only for signing in: on the join form they can change the
 
 You show up on the guest list tagged Organizer. You don't sign anything, and you owe nothing on your row: your own part shows as already paid. To track more of your share, add a charge in your Details on Trip Control.
 
-If the trip has rooms, pick yours in "I'm going too", or later with "Pick your room" under Rooms on your trip page. On a trip priced by room, your share is your room's price, and what you put in counts toward it. Put in more and you show as paid in full, with the rest going toward the trip.`,
+If the trip has rooms, pick yours in "I'm going too", or later with "Pick your room" under Rooms on your trip page. On a trip priced by room, your share is your room's price, and what you put in counts toward it. Put in more and you show as paid in full, with the rest going toward the trip.
+
+If an owner removes you from the trip's People screen, you keep your spot as a guest. The Organizer tag comes off, and the next time you open the trip you sign the trip agreement like everyone else. Charges already on your row stay there.`,
     pages: ['editor:signups', 'control'],
   },
   {
@@ -146,7 +148,7 @@ The link holds a spot right away. They unwrap the gift, sign in, fill in their d
 
 We don't email the gift: you text them the link yourself. The text preview never gives the trip away: it says "You've received a Travel HQ gift" over a wrapped gift. "Keep it a surprise" is on to start, so they unwrap it to see the trip; untick it and the link opens straight onto the trip. Tick "Only they can open it" and add their email if only that person should be able to claim it.
 
-"Let the crew leave notes" is on to start. Guests accepted on the trip see a "Notes for" section on the trip page and leave notes there. The person you gifted reads them on the gift link when they open it, and on the trip page once they've claimed it. Only people on the trip see the notes, and we don't email them. Owners can remove any note from the trip page; everyone else removes only their own.
+"Let the crew leave notes" is on to start. Guests accepted on the trip, and the trip's owners and organizers, see a "Notes for" section on the trip page and leave notes there, whether or not the organizers are going. The person you gifted reads them on the gift link when they open it, and on the trip page once they've claimed it. Only people on the trip see the notes, and we don't email them. Owners can remove any note from the trip page; everyone else removes only their own.
 
 The person you gifted can save a short video of their gift, with your note and the crew's notes, from "Get my gift video" on the gift link or, once they've claimed it, on the trip page. It's made on their phone and nothing is uploaded.
 

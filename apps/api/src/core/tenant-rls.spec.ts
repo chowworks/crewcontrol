@@ -1,5 +1,6 @@
 import type { PGlite } from '@electric-sql/pglite'
 import { appRoleGrantsSql } from './app-role-grants'
+import { PAID_FEATURES } from '../trips/trip-types'
 import { TENANT_TABLES, touchesTenantTable } from './tenant-tables'
 import { dbTestsEnabled, insert, migratedDb } from './testing/tenant-db'
 
@@ -1441,6 +1442,23 @@ suite('trip isolation', () => {
     }
   })
 
+  it.each(['Membership_features_check', 'OrganizerRequest_feature_check'])(
+    'keeps %s to exactly the paid features the code lists',
+    async (name) => {
+      // PAID_FEATURES (packages/types) is the one list the pages, the admin and the API read; the database keeps its
+      // own copy in each of these constraints. A new feature needs them all, or the admin can't give it and organizers
+      // can't ask for it.
+      const r = await db.query<{ def: string }>(
+        `SELECT pg_get_constraintdef(oid) AS def FROM pg_constraint WHERE conname = '${name}'`
+      )
+      const inDb = [...r.rows[0].def.matchAll(/'([a-z_]+)'/g)]
+        .map((m) => m[1])
+        .filter((k) => k !== 'feature_access')
+        .sort()
+      expect(inDb).toEqual(PAID_FEATURES.map((f) => f.key).sort())
+    }
+  )
+
   it('lets only the admin read and change paid features, and trusted work read them and mark popups seen', async () => {
     const add = `INSERT INTO "Membership" (id, email, features) VALUES ('MS1', 'dana@example.com', ARRAY['custom_domain'])`
     try {
@@ -1606,6 +1624,38 @@ suite('trip isolation', () => {
       )
     } finally {
       await db.query(`DELETE FROM "ActionAlert"`)
+    }
+  })
+
+  it('keeps the Home Screen badge’s phones to trusted work alone', async () => {
+    const add = () =>
+      attempt(
+        `INSERT INTO "PushSubscription" (id, "userId", endpoint, p256dh, auth) VALUES ('PS1', 'u1', 'https://push.example.com/1', 'k', 'a')`
+      )
+    try {
+      await as(await person('u1'), async () => expect(await add()).toEqual({ error: refused }))
+      await as(await person('a1', { admin: true }), async () =>
+        expect(await add()).toEqual({ error: refused })
+      )
+      await as({ system: true, trips: ['T1', 'T2', 'S'] }, async () => {
+        expect(await add()).toEqual({ rows: 1 })
+        expect(await ids('PushSubscription')).toEqual(['PS1'])
+      })
+      // Not even its own person reads a phone's push channel, or changes it.
+      await as(await person('u1'), async () => {
+        expect(await ids('PushSubscription')).toEqual([])
+        expect(await attempt(`UPDATE "PushSubscription" SET badge = 5`)).toEqual({ rows: 0 })
+        expect(await attempt(`DELETE FROM "PushSubscription"`)).toEqual({ rows: 0 })
+      })
+      await as({ system: true, trips: [] }, async () =>
+        expect(
+          await attempt(
+            `INSERT INTO "PushSubscription" ("userId", endpoint, p256dh, auth) VALUES ('u1', 'http://push.example.com/2', 'k', 'a')`
+          )
+        ).toEqual({ error: expect.stringMatching(/PushSubscription_endpoint_check/) })
+      )
+    } finally {
+      await db.query(`DELETE FROM "PushSubscription"`)
     }
   })
 

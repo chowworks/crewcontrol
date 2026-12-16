@@ -42,9 +42,10 @@ export const APP_ROLE_FUNCTIONS: readonly string[] = [
   // their spot.
   'accept_on_join(text)',
   // Notes for a gifted guest: the gifts that take them (members and accepted guests only), whether one may take a
-  // note (policies), and the notes on a gift link, by its secret.
+  // note from a guest or a member (policies), and the notes on a gift link, by its secret.
   'trip_gift_notes_gifts(text)',
   'gift_takes_note(text,text,text)',
+  'gift_takes_member_note(text,text,text)',
   'gift_notes_by_token(text)',
   'my_gift(text)',
   // The Admin toolbox's going and interested counts (admin only, counts only).

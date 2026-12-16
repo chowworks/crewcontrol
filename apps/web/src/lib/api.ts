@@ -33,6 +33,7 @@ import {
   type ReceiptProof,
   type TripReceipts,
   type ClaimInput,
+  type SignNowInput,
   type JoinInput,
   type JoinMode,
   type JoinView,
@@ -175,7 +176,12 @@ export const api = {
   listTrips: () => request<ListedTrip[]>('/trips'),
   deleteTrip: (id: string) => request<{ eraseOn: string }>(`/trips/${id}`, { method: 'DELETE' }),
   restoreTrip: (id: string) => request<void>(`/trips/${id}/restore`, { method: 'POST' }),
-  myActions: () => request<MyActions>('/me/actions'),
+  // `badge`: asked from a Home Screen app, which sets its icon's badge to the count (lib/badge.ts).
+  myActions: (badge = false) => request<MyActions>(`/me/actions${badge ? '?badge=1' : ''}`),
+  badgeKey: () => request<{ publicKey: string | null }>('/me/badge'),
+  badgeOn: (subscription: PushSubscriptionJSON) =>
+    request<{ total: number }>('/me/badge', json('POST', subscription)),
+  badgeOff: (endpoint: string) => request<void>('/me/badge/off', json('POST', { endpoint })),
   // `admin`: the Admin toolbox's read-only look at a trip it doesn't sit on (components/AdminView.tsx).
   getTrip: (id: string, admin = false) => request<OrganizerTrip>(tripBase(id, admin)),
   createTrip: (input: TripInput, slug?: string) =>
@@ -251,6 +257,9 @@ export const api = {
     request<JoinView>(`/join/${slug}${gift ? `?gift=${encodeURIComponent(gift)}` : ''}`),
   join: (slug: string, input: JoinInput) => request<JoinView>(`/join/${slug}`, json('POST', input)),
   // "That's me": a traveler takes over the place someone signed them up with.
+  // Removed as an organizer after taking a spot: signing the trip agreement to keep it.
+  signNow: (slug: string, input: SignNowInput) =>
+    request<JoinView>(`/join/${slug}/sign`, json('POST', input)),
   claim: (slug: string, input: ClaimInput) =>
     request<JoinView>(`/join/${slug}/claim`, json('POST', input)),
   // A gift link opened by someone already on the trip (issue #124): their place takes the gift.

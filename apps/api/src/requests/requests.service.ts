@@ -45,6 +45,7 @@ const WITH_GUESTS = {
   },
   rooms: { orderBy: { position: 'asc' } },
   reminderSends: { select: { guestId: true, key: true } },
+  members: { select: { userId: true } },
 } satisfies Prisma.TripInclude
 
 /** The longest sealed answers the database takes (GuestRequestAnswer_sealed_check). */

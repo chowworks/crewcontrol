@@ -36,6 +36,7 @@ const withGuests = {
   },
   rooms: { orderBy: { position: 'asc' } },
   reminderSends: { select: { guestId: true, key: true } },
+  members: { select: { userId: true } },
 } satisfies Prisma.TripInclude
 
 const nameOf = (g: Pick<Guest, 'firstName' | 'lastName'>) => `${g.firstName} ${g.lastName}`.trim()

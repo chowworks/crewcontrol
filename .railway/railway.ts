@@ -73,6 +73,10 @@ export default defineRailway((ctx) => {
         EMAIL_FROM: preserve(),
         // The signing secret of this environment's Resend webhook (bounces and spam complaints), set by hand.
         RESEND_WEBHOOK_SECRET: preserve(),
+        // The Home Screen badge's web push keys (VAPID), set by hand: `npx web-push generate-vapid-keys` makes a pair.
+        // Without them the badge can't be turned on and nothing is pushed.
+        VAPID_PUBLIC_KEY: preserve(),
+        VAPID_PRIVATE_KEY: preserve(),
         // The key that seals guests' answers to requests (issue #18), 32 random bytes as base64, set by hand and kept
         // apart from the database. Each environment has its own. Unset, answers can't be saved or read.
         REQUEST_ANSWERS_KEY: preserve(),
@@ -120,6 +124,9 @@ export default defineRailway((ctx) => {
       RESEND_API_KEY: preserve(),
       EMAIL_FROM: 'Travel HQ <trips@travel-hq.app>',
       RESEND_WEBHOOK_SECRET: preserve(),
+      // Production's own web push keys for the Home Screen badge, set by hand.
+      VAPID_PUBLIC_KEY: preserve(),
+      VAPID_PRIVATE_KEY: preserve(),
       // Forwarded receipts, as in dev: production's receiving subdomain and Full access key, set by hand.
       RECEIPTS_DOMAIN: preserve(),
       RESEND_RECEIVING_API_KEY: preserve(),

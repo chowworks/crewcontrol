@@ -224,6 +224,11 @@ export interface Guest {
   terms: GuestTerms | null
   /** An organizer of the trip who said "I'm going too" (issue #53): accepted at once, with no trip agreement. */
   organizer: boolean
+  /**
+   * Took a spot as an organizer, then was removed from the trip's People screen: a guest now, who signs the trip
+   * agreement next time they open the trip (owner's decision, 2026-12-10). Until then their balance is their charges.
+   */
+  mustSign: boolean
   /** Whether they have an account of their own (signed in to join, or took over a sign-up made for them). */
   hasAccount: boolean
   /**
@@ -368,7 +373,7 @@ export interface TripGift {
   notes: GiftNote[]
 }
 
-/** A note an accepted guest left for the person a gift is for. */
+/** A note an accepted guest, or one of the trip's organizers, left for the person a gift is for. */
 export interface GiftNote {
   id: string
   /** Who wrote it, as their name showed then ("Jordan P."). */
@@ -388,7 +393,7 @@ export interface GiftNotes {
   occasion: GiftOccasion
   /** The signed-in person is the one it's for: they read the notes and don't write one. */
   forYou: boolean
-  /** The signed-in person may leave a note: accepted on the trip, and it isn't theirs. */
+  /** The signed-in person may leave a note: accepted on the trip or one of its organizers, and it isn't theirs. */
   canWrite: boolean
   /** The signed-in person owns the trip, so they can remove any note (others remove only their own). */
   removeAny: boolean
@@ -847,6 +852,18 @@ export type TripChange =
   | { what: 'trip_restored' }
   /** The room planner applied (issue #93): who moved, by name. */
   | { what: 'rooms_applied'; moved: string[]; grown?: { room: string; from: number; to: number }[] }
+  /**
+   * A note for the person a gift is for (owner's decision, 2026-12-10), written by the database as it's written or
+   * deleted: who wrote it ("Kizzy P."), whether the person deleting it was its author, whom it's for, and its words.
+   */
+  | {
+      what: 'gift_note'
+      action: 'wrote' | 'deleted'
+      author: string
+      own: boolean
+      for: string
+      text: string
+    }
 
 /** The editable fields of a trip. Saving replaces the photo, highlight and key date lists whole. */
 /**
@@ -1212,6 +1229,18 @@ export interface JoinInput {
   gift?: string
 }
 
+/**
+ * Someone removed as an organizer after taking a spot signing the trip agreement to keep it (Guest.mustSign): the name
+ * typed as their name on the trip, the box ticked, and the agreement they read (at their room's price).
+ */
+export interface SignNowInput {
+  typedName: string
+  agreed: true
+  agreementHash: string
+  termsVersion?: string
+  termsAgreed?: boolean
+}
+
 /** Taking over the place someone signed you up with: the Terms of Use, when the join page asked for them. */
 export interface ClaimInput {
   termsVersion?: string
@@ -1285,6 +1314,8 @@ export interface MyGuest {
    * else. Their payment history lists it (owner's ask, 2026-12-06).
    */
   ownPartCents: number
+  /** Removed as an organizer after taking a spot: signs the trip agreement to keep it (see Guest.mustSign). */
+  mustSign: boolean
 }
 
 /** The join page: the trip, the agreement to sign, and the guest's own place once they've joined. */
@@ -1626,6 +1657,11 @@ export interface MyActions {
     /** 'organizer' for a trip they run; 'guest' for one they joined (something to pay). */
     as: 'organizer' | 'guest'
   }[]
+  /**
+   * Asked from a Home Screen app (`?badge=1`): the count for its icon. Payments due on trips they joined count for
+   * everyone; what needs them on trips they run only with the paid Home Screen badge (owner's decision, 2026-12-16).
+   */
+  badge?: number
 }
 
 /** An organizer asking for something Travel HQ doesn't do yet (for now, other refund terms). */
@@ -2391,7 +2427,12 @@ export interface OpenSignupsResult {
  * screens call it "Coming soon".
  */
 export type PaidFeature =
-  'organizer_link' | 'custom_domain' | 'room_planner' | 'guest_requests' | 'gifts'
+  | 'organizer_link'
+  | 'custom_domain'
+  | 'room_planner'
+  | 'guest_requests'
+  | 'gifts'
+  | 'home_screen_badge'
 
 /**
  * Paid features, in the order the admin sees them. `bucket` groups them in Manage Memberships; it is only a
@@ -2437,6 +2478,13 @@ export const PAID_FEATURES: {
     title: 'Gift a spot',
     text: 'Give someone their spot as a gift: a link they unwrap, nothing to pay, and notes from the crew.',
     bucket: 'Gifts',
+    built: true,
+  },
+  {
+    key: 'home_screen_badge',
+    title: 'Home Screen badge',
+    text: 'Travel HQ’s icon on your phone also counts what needs you on the trips you run, like a payment to confirm, with a notification when something new comes in.',
+    bucket: 'Alerts',
     built: true,
   },
 ]
@@ -2495,6 +2543,8 @@ export interface MyFeatures {
   features: { key: PaidFeature; has: boolean; endsOn: string | null }[]
   /** Features they have and haven't been shown yet. */
   intros: PaidFeature[]
+  /** They own or organize at least one trip: a guest only is never offered paid features (owner's ask, 2026-12-16). */
+  runsTrips: boolean
 }
 
 /**
