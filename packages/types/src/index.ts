@@ -2554,7 +2554,7 @@ export const PAID_FEATURES: {
     key: 'split_payments',
     title: 'Some payments paid a different way',
     text: 'Send some payments to someone else, like the balance straight to the resort: guests see who gets each payment and how to pay them.',
-    bucket: 'Planning',
+    bucket: 'Payments',
     built: true,
   },
 ]
