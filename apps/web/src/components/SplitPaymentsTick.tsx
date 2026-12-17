@@ -11,7 +11,7 @@ const outlined =
   'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border-2 border-royal bg-white px-4 font-semibold text-royal hover:bg-royal-pale'
 
 /**
- * "Some payments are paid a different way", at the bottom of the editor's payment plan (a paid feature,
+ * "Some payments are paid a different way", in the editor's How to pay card (a paid feature,
  * split_payments; owner's picks, 2026-12-17). Ticked, each payment says who gets it, you or someone else like the
  * resort, and the ways to pay group under who gets them. When the trip doesn't have the feature the tick shows a lock
  * and opens what it is, unless it's ticked already: that one can still be unticked.
@@ -34,13 +34,13 @@ export function SplitPaymentsTick({
       </span>
       <span className="text-sm text-muted">
         {checked
-          ? 'Pick who gets each payment above, then add how to pay them below.'
+          ? 'Tap the payments each one gets, then add how to pay them.'
           : 'Like a resort that charges the balance to each guest’s card. Off: every payment comes to you.'}
       </span>
     </span>
   )
   return (
-    <div className="border-t border-rule pt-3">
+    <div className={checked ? '' : 'border-t border-rule pt-3'}>
       {locked && !checked ? (
         <button
           type="button"

@@ -234,7 +234,7 @@ Changed your mind? Tap Undo on the message at the bottom of the screen within th
     key: 'ways-per-payment',
     topic: 'payments',
     question: 'Can some payments go to someone else, like the resort?',
-    answer: `Yes, with "Some payments are paid a different way", a paid feature. In the editor's Payments step, tick it under the payment plan. Each payment then gets "Paid to": you, or someone else you add, like "Aruba Resort". Under Guest payment options, add how to pay each of them, with a note for guests if they need one ("They take any card. A card adds 3%."). Untick it to send every payment to you again.
+    answer: `Yes, with "Some payments are paid a different way", a paid feature. In the editor's Payments step, tick it in How to pay. Your ways to pay group under "Paid to you", and "Add someone else who gets paid" adds another group, like "Aruba Resort". Tap the payments each group gets: tapping Payment 2 under Aruba Resort takes it from you. Add how to pay each of them, with a note for guests if they need one ("They take any card. A card adds 3%."). Untick it to send every payment to you again.
 
 Guests see who gets the payment they owe next and how to pay them, on their trip page, in "I've paid" and in their emails. Their payment plan shows who gets each payment.
 
