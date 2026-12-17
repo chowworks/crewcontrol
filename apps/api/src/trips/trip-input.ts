@@ -27,6 +27,7 @@ import {
   DISMISS_RECEIPT_REASONS,
   PAID_FEATURES,
   PAYMENT_METHOD_KINDS,
+  usedForPayment,
   REMIND_DAYS,
   type BalanceAdjustmentInput,
   type GiftInput,
@@ -139,7 +140,16 @@ function paymentMethod(item: Body, installmentCount: number): PaymentMethod {
     // A custom method may be just its name ("Pay in person").
     handle: text(item, 'handle', 120, !custom),
     ...usedFor(item, installmentCount),
+    ...optional(item, 'note', 1000),
+    ...optional(item, 'payee', 60),
   }
+}
+
+/** An optional line of text, left out when empty so a way without it is stored as before. */
+function optional<K extends 'note' | 'payee'>(item: Body, key: K, max: number) {
+  if (item[key] === undefined || item[key] === null) return {}
+  const value = text(item, key, max, false)
+  return value ? { [key]: value } : {}
 }
 
 /**
@@ -169,6 +179,11 @@ function everyPaymentPayable(methods: PaymentMethod[], installmentCount: number)
   for (let n = 1; n <= installmentCount; n++)
     if (!methods.some((m) => !m.usedFor || m.usedFor.includes(n)))
       fail(`Payment ${n} has no way to pay`)
+  // Each payment goes to one place (the organizer or someone else), so all of its ways name the same payee.
+  for (let n = 1; n <= installmentCount; n++) {
+    const to = new Set(methods.filter((m) => usedForPayment(m, n)).map((m) => m.payee ?? ''))
+    if (to.size > 1) fail(`Payment ${n} goes to more than one place`)
+  }
 }
 
 /** Days before a date to remind guests: one of REMIND_DAYS, or null for no reminder. */

@@ -138,7 +138,7 @@ describe('guestEmailContext', () => {
       ],
     }
     const d = guestEmailContext(view(dana), split, '').paymentDetails!
-    expect(d.methods).toEqual([{ name: 'Aruba Resort', handle: 'Call' }])
+    expect(d.methods).toEqual([{ name: 'Aruba Resort', handle: 'Call', note: '' }])
     expect(d.toOrganizer).toBe(false)
     expect(d.nextPayment).toBe(3)
     expect(d.plan.map((p) => p.way)).toEqual([
@@ -151,6 +151,50 @@ describe('guestEmailContext', () => {
     const all = guestEmailContext(view(dana), contact, '').paymentDetails!
     expect(all.toOrganizer).toBe(true)
     expect(all.plan.every((p) => p.way === '')).toBe(true)
+  })
+
+  it('says who gets each payment once some go to someone else, with each way’s note', () => {
+    const schedule = [
+      { dueOn: '2028-01-15', amountCents: 20000 },
+      { dueOn: '2028-03-01', amountCents: 55000 },
+      { dueOn: '2028-05-01', amountCents: 55000 },
+    ]
+    const terms = { ...me({}).terms!, priceCents: 130000, schedule }
+    const resort = {
+      ...contact,
+      paymentMethods: [
+        { kind: 'zelle' as const, label: '', handle: '(555) 010-0199', usedFor: [1] },
+        {
+          kind: 'custom' as const,
+          label: 'Card by phone',
+          handle: 'Call (555) 010-0142',
+          note: 'A card adds 3%.',
+          payee: 'Aruba Resort',
+          usedFor: [2, 3],
+        },
+      ],
+    }
+    const first = guestEmailContext(
+      view(me({ terms: { ...terms, paidCents: 0 } })),
+      resort,
+      ''
+    ).paymentDetails!
+    // Payment 1 goes to Nia, but a reminder's amount can reach payment 2, which goes to the resort: no "send Nia".
+    expect(first.toOrganizer).toBe(false)
+    expect(first.plan.map((p) => p.paidTo)).toEqual(['Nia', 'Aruba Resort', 'Aruba Resort'])
+    const later = guestEmailContext(
+      view(me({ terms: { ...terms, paidCents: 20000 } })),
+      resort,
+      ''
+    ).paymentDetails!
+    expect(later.toOrganizer).toBe(false)
+    expect(later.methods).toEqual([
+      {
+        name: 'Card by phone to Aruba Resort',
+        handle: 'Call (555) 010-0142',
+        note: 'A card adds 3%.',
+      },
+    ])
   })
 
   it('says when the plan starts with a deposit, and whether the trip keeps it', () => {

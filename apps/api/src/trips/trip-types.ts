@@ -505,6 +505,14 @@ export interface PaymentMethod {
    * 3 and 4 to the resort. Left out when it's for every payment, as on every trip before.
    */
   usedFor?: number[]
+  /** What guests paying this way should know, shown under it: "Put your name in the memo." */
+  note?: string
+  /**
+   * Who gets the money this way when it isn't the trip's organizer, like "Aruba Resort" (a paid feature,
+   * split_payments). Each payment goes to one place, so all of its ways name the same payee. Left out for the
+   * organizer.
+   */
+  payee?: string
 }
 
 /** Whether a way to pay is for payment `n` (from 1). */
@@ -514,6 +522,10 @@ export const usedForPayment = (m: PaymentMethod, n: number): boolean =>
 /** Whether the trip sends different payments different ways (issue #154). */
 export const splitsWaysToPay = (methods: PaymentMethod[]): boolean =>
   methods.some((m) => m.usedFor !== undefined)
+
+/** Who gets payment `n` (from 1): someone else, like "Aruba Resort", or null for the trip's organizer. */
+export const payeeFor = (methods: PaymentMethod[], n: number): string | null =>
+  methods.find((m) => m.payee !== undefined && usedForPayment(m, n))?.payee ?? null
 
 /**
  * The payment a guest pays next, by number from 1: the first one that what they paid and reported doesn't cover yet.
@@ -2478,6 +2490,7 @@ export type PaidFeature =
   | 'gifts'
   | 'home_screen_badge'
   | 'organizer_dates'
+  | 'split_payments'
 
 /**
  * Paid features, in the order the admin sees them. `bucket` groups them in Manage Memberships; it is only a
@@ -2537,6 +2550,13 @@ export const PAID_FEATURES: {
     title: 'Organizer-only key dates',
     text: 'Keep your own to-dos in Key dates, like “Send the rooming list to the villa”: guests never see them, and the reminder comes to you and whoever helps run the trip.',
     bucket: 'Planning',
+    built: true,
+  },
+  {
+    key: 'split_payments',
+    title: 'Some payments paid a different way',
+    text: 'Send some payments to someone else, like the balance straight to the resort: guests see who gets each payment and how to pay them.',
+    bucket: 'Payments',
     built: true,
   },
 ]

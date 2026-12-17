@@ -2,6 +2,7 @@ import { money } from '../join/agreement'
 import { canPay, owed } from '../join/guest-pay'
 import {
   nextPaymentNumber,
+  payeeFor,
   paymentMethodName,
   splitsWaysToPay,
   usedForPayment,
@@ -146,10 +147,26 @@ export function guestEmailContext(
       terms && left
         ? {
             // Only the ways for the payment they pay next (issue #154): payment 3 may go to the resort, not Kendra.
-            methods: ways.map((m) => ({ name: paymentMethodName(m), handle: m.handle.trim() })),
+            // A way someone else gets names them: "Card by phone to Aruba Resort".
+            methods: ways.map((m) => ({
+              name:
+                m.payee &&
+                !paymentMethodName(m).toLowerCase().includes(m.payee.trim().toLowerCase())
+                  ? `${paymentMethodName(m)} to ${m.payee}`
+                  : paymentMethodName(m),
+              handle: m.handle.trim(),
+              note: m.note?.trim() ?? '',
+            })),
             oneMethod: ways.length === 1,
-            // Every payment goes the same ways, so "Send Kendra $400"; once they differ, just "Send $600".
-            toOrganizer: !splitsWaysToPay(facts.paymentMethods),
+            // The payment they pay next goes to the organizer the same ways as every other, so "Send Kendra $400";
+            // otherwise just "Send $600", with the ways below saying where.
+            // With someone else in the plan, "send Kendra" only when nothing from here on goes to them: a reminder's
+            // amount can cover a later payment that goes to the resort.
+            toOrganizer: facts.paymentMethods.some((m) => m.payee)
+              ? plan.every(
+                  (_, i) => i + 1 < nextPayment || payeeFor(facts.paymentMethods, i + 1) === null
+                )
+              : !splitsWaysToPay(facts.paymentMethods),
             nextPayment,
             instructions: facts.paymentInstructions,
             receiptsEmail: facts.receiptsEmail ?? '',
@@ -173,6 +190,10 @@ export function guestEmailContext(
                     .filter((m) => usedForPayment(m, i + 1))
                     .map(paymentMethodName)
                     .join(' or ')
+                : '',
+              // Who gets it, once some payments go to someone else: "Aruba Resort", or the organizer.
+              paidTo: facts.paymentMethods.some((m) => m.payee)
+                ? (payeeFor(facts.paymentMethods, i + 1) ?? trip.organizerName)
                 : '',
             })),
             onePayment: plan.length <= 1,

@@ -41,7 +41,8 @@ import {
 } from './trip-input'
 import { parseEarlyAccess } from '../contact/early-access-input'
 import { OrganizerTermsGuard } from '../terms/organizer-terms.guard'
-import type { OrganizerRequest, TripKeyDate } from './trip-types'
+import type { OrganizerRequest, PaymentMethod, TripKeyDate } from './trip-types'
+import { splitsWaysToPay } from './trip-types'
 import { ExpensesService } from './expenses.service'
 import { parseApplyRoomPlan, parseRoomPlanLayout, parseShareRoomPlan } from './room-plan-input'
 import { RoomPlanService } from './room-plan.service'
@@ -93,11 +94,29 @@ export class TripsController {
       throw new ForbiddenException('Key dates only organizers see are a paid feature')
   }
 
+  /**
+   * Some payments paid a different way (a paid feature, split_payments): a trip that doesn't split its payments can't
+   * start without it. One that already does keeps working, so a trip whose owner lost the feature still saves.
+   */
+  private async splitPaymentsOn(
+    before: PaymentMethod[],
+    after: PaymentMethod[],
+    has: () => Promise<boolean>
+  ): Promise<void> {
+    const splits = (m: PaymentMethod[]) =>
+      splitsWaysToPay(m) || m.some((x) => x.payee !== undefined)
+    if (splits(after) && !splits(before) && !(await has()))
+      throw new ForbiddenException('Some payments paid a different way is a paid feature')
+  }
+
   @Post()
   async create(@Body() body: unknown, @CurrentCaller() caller: Caller) {
     const input = parseTripInput(body)
     await this.organizerDatesOn([], input.keyDates, () =>
       this.memberships.has(caller.userId, 'organizer_dates')
+    )
+    await this.splitPaymentsOn([], input.paymentMethods, () =>
+      this.memberships.has(caller.userId, 'split_payments')
     )
     return this.trips.create(input, caller, parseSlug(body))
   }
@@ -378,6 +397,12 @@ export class TripsController {
     if (input.keyDates.some((k) => k.organizersOnly))
       await this.organizerDatesOn((await this.trips.get(id, caller)).keyDates, input.keyDates, () =>
         this.memberships.tripHas(id, 'organizer_dates')
+      )
+    if (splitsWaysToPay(input.paymentMethods) || input.paymentMethods.some((m) => m.payee))
+      await this.splitPaymentsOn(
+        (await this.trips.get(id, caller)).paymentMethods,
+        input.paymentMethods,
+        () => this.memberships.tripHas(id, 'split_payments')
       )
     return this.trips.update(id, input, caller, parseSlug(body))
   }

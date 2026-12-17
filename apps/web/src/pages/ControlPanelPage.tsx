@@ -856,13 +856,15 @@ function DropOut({
   // What they paid a way that isn't for the first payment, on a trip that splits them (issue #154): payments 3 and 4
   // to the resort went to the resort, not to the organizer.
   const elsewhere = new Map<string, number>()
-  if (splitsWaysToPay(methods))
+  if (splitsWaysToPay(methods) || methods.some((m) => m.payee))
     for (const p of g.payments.filter((x) => x.status === 'confirmed')) {
       const m =
         methods.find((x) => paymentMethodLabel(x) === p.method) ??
         methods.find((x) => paymentMethodName(x) === p.method.split(' · ')[0])
-      if (m && !usedForPayment(m, 1)) {
-        const where = paymentMethodName(m)
+      // With someone else in the plan, only their ways count; before, a way not for payment 1 (issue #154).
+      const toOthers = methods.some((x) => x.payee)
+      if (m && (toOthers ? m.payee : !usedForPayment(m, 1))) {
+        const where = m.payee ?? paymentMethodName(m)
         elsewhere.set(where, (elsewhere.get(where) ?? 0) + (p.receivedPaymentAmount ?? 0))
       }
     }
