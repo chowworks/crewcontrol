@@ -861,7 +861,9 @@ function DropOut({
       const m =
         methods.find((x) => paymentMethodLabel(x) === p.method) ??
         methods.find((x) => paymentMethodName(x) === p.method.split(' · ')[0])
-      if (m && (m.payee || !usedForPayment(m, 1))) {
+      // With someone else in the plan, only their ways count; before, a way not for payment 1 (issue #154).
+      const toOthers = methods.some((x) => x.payee)
+      if (m && (toOthers ? m.payee : !usedForPayment(m, 1))) {
         const where = m.payee ?? paymentMethodName(m)
         elsewhere.set(where, (elsewhere.get(where) ?? 0) + (p.receivedPaymentAmount ?? 0))
       }

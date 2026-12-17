@@ -149,15 +149,23 @@ export function guestEmailContext(
             // Only the ways for the payment they pay next (issue #154): payment 3 may go to the resort, not Kendra.
             // A way someone else gets names them: "Card by phone to Aruba Resort".
             methods: ways.map((m) => ({
-              name: m.payee ? `${paymentMethodName(m)} to ${m.payee}` : paymentMethodName(m),
+              name:
+                m.payee &&
+                !paymentMethodName(m).toLowerCase().includes(m.payee.trim().toLowerCase())
+                  ? `${paymentMethodName(m)} to ${m.payee}`
+                  : paymentMethodName(m),
               handle: m.handle.trim(),
               note: m.note?.trim() ?? '',
             })),
             oneMethod: ways.length === 1,
             // The payment they pay next goes to the organizer the same ways as every other, so "Send Kendra $400";
             // otherwise just "Send $600", with the ways below saying where.
+            // With someone else in the plan, "send Kendra" only when nothing from here on goes to them: a reminder's
+            // amount can cover a later payment that goes to the resort.
             toOrganizer: facts.paymentMethods.some((m) => m.payee)
-              ? payeeFor(facts.paymentMethods, nextPayment) === null
+              ? plan.every(
+                  (_, i) => i + 1 < nextPayment || payeeFor(facts.paymentMethods, i + 1) === null
+                )
               : !splitsWaysToPay(facts.paymentMethods),
             nextPayment,
             instructions: facts.paymentInstructions,

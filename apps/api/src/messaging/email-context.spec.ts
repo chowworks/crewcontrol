@@ -179,7 +179,8 @@ describe('guestEmailContext', () => {
       resort,
       ''
     ).paymentDetails!
-    expect(first.toOrganizer).toBe(true)
+    // Payment 1 goes to Nia, but a reminder's amount can reach payment 2, which goes to the resort: no "send Nia".
+    expect(first.toOrganizer).toBe(false)
     expect(first.plan.map((p) => p.paidTo)).toEqual(['Nia', 'Aruba Resort', 'Aruba Resort'])
     const later = guestEmailContext(
       view(me({ terms: { ...terms, paidCents: 20000 } })),

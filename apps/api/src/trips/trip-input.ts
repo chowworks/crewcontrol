@@ -140,7 +140,7 @@ function paymentMethod(item: Body, installmentCount: number): PaymentMethod {
     // A custom method may be just its name ("Pay in person").
     handle: text(item, 'handle', 120, !custom),
     ...usedFor(item, installmentCount),
-    ...optional(item, 'note', 300),
+    ...optional(item, 'note', 1000),
     ...optional(item, 'payee', 60),
   }
 }

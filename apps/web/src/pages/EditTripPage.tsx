@@ -227,11 +227,15 @@ function toInput(trip: OrganizerTrip): TripInput {
   // The trip-wide note about paying became a note on each way to pay (owner's decision, 2026-12-17): copied into
   // every way without one, so guests keep seeing it, and saved that way on the next save.
   const note = input.paymentInstructions.trim()
-  if (!note || input.paymentMethods.length === 0) return input
+  if (!note || input.paymentMethods.length === 0)
+    return { ...input, paymentMethods: settle(input.paymentMethods, input.installmentCount) }
   return {
     ...input,
     paymentInstructions: '',
-    paymentMethods: input.paymentMethods.map((m) => (m.note ? m : { ...m, note })),
+    paymentMethods: settle(
+      input.paymentMethods.map((m) => (m.note ? m : { ...m, note })),
+      input.installmentCount
+    ),
   }
 }
 
@@ -286,7 +290,7 @@ export function EditTripPage() {
   // when its creator (its first owner) does. Null while asking.
   const [organizerDates, setOrganizerDates] = useState<boolean | null>(null)
   // Some payments paid a different way is a paid feature too (split_payments, 2026-12-17).
-  const [paidElsewhereFeature, setPaidElsewhereFeature] = useState(false)
+  const [paidElsewhereFeature, setPaidElsewhereFeature] = useState<boolean | null>(null)
   useEffect(() => {
     const ask = id
       ? api.getTripFeatures(id)
@@ -296,10 +300,13 @@ export function EditTripPage() {
         setOrganizerDates(f.includes('organizer_dates'))
         setPaidElsewhereFeature(f.includes('split_payments'))
       },
-      () => setOrganizerDates(false)
+      () => {
+        setOrganizerDates(false)
+        setPaidElsewhereFeature(false)
+      }
     )
   }, [id])
-  // "Some payments are paid a different way" ticked: on once a way to pay goes to someone else, or ticked by hand
+  // "Some payments" are paid a different way" ticked: on once a way to pay goes to someone else, or ticked by hand
   // before anyone is added. Unticking asks first when it removes someone.
   const [paidElsewhereTicked, setPaidElsewhereTicked] = useState(false)
   const [untickAsk, setUntickAsk] = useState(false)
@@ -384,6 +391,8 @@ export function EditTripPage() {
       .then((loaded) => {
         const { slug, guests } = loaded
         setTrip(toInput(loaded))
+        // Stays ticked when the last person else is removed, until the organizer unticks it.
+        setPaidElsewhereTicked(loaded.paymentMethods.some((m) => m.payee !== undefined))
         setSavedTrip(JSON.stringify(toInput(loaded)))
         setSlug(slug)
         setLink(slug)
@@ -445,7 +454,7 @@ export function EditTripPage() {
     const methodsBad =
       pays &&
       (trip.paymentMethods.some((m) => methodProblem(m)) ||
-        unpaid(trip.paymentMethods, trip.installmentCount) !== null ||
+        unpaid(withWays(trip).paymentMethods, trip.installmentCount) !== null ||
         paidToProblem(trip.paymentMethods, trip.installmentCount) !== null)
     const planBad =
       pays &&
@@ -1273,10 +1282,11 @@ export function EditTripPage() {
                           : undefined
                       }
                       footer={
-                        trip.installmentCount > 1 && (
+                        trip.installmentCount > 1 &&
+                        trip.costPerPersonCents > 0 && (
                           <SplitPaymentsTick
                             checked={paidElsewhereOn}
-                            locked={!paidElsewhereFeature}
+                            locked={paidElsewhereFeature === false}
                             onChange={(on) => {
                               if (on) setPaidElsewhereTicked(true)
                               else if (trip.paymentMethods.some((m) => m.payee !== undefined))
@@ -1578,14 +1588,25 @@ function usedForNow(m: PaymentMethod, count: number): number[] | undefined {
 }
 
 function withWays<T extends TripInput>(trip: T): T {
-  return {
-    ...trip,
-    paymentMethods: trip.paymentMethods.map((m) => {
-      const usedFor = usedForNow(m, trip.installmentCount)
-      const { usedFor: _old, ...rest } = m
-      return usedFor ? { ...rest, usedFor } : rest
-    }),
-  }
+  return { ...trip, paymentMethods: settle(trip.paymentMethods, trip.installmentCount) }
+}
+
+/**
+ * The ways to pay as they're saved: someone else's ways keep the payments picked for them (cut to the plan), and your
+ * own ways are for every payment nobody else gets. With nobody else, every way is for every payment, which also
+ * turns the old "Used for" ticks (issue #154) into that.
+ */
+function settle(methods: PaymentMethod[], count: number): PaymentMethod[] {
+  const all = Array.from({ length: count }, (_, i) => i + 1)
+  const others = methods.some((m) => m.payee !== undefined)
+  const taken = new Set(
+    methods.flatMap((m) => (m.payee !== undefined ? (usedForNow(m, count) ?? all) : []))
+  )
+  return methods.map((m) =>
+    m.payee !== undefined
+      ? forPayments(m, usedForNow(m, count) ?? all, count)
+      : forPayments(m, others ? all.filter((n) => !taken.has(n)) : all, count)
+  )
 }
 
 /** The first payment no way to pay is for, once the trip lists any, as "Payment 3 has no way to pay". */
@@ -1624,11 +1645,15 @@ function setPaidTo(
   payee: string | null,
   count: number
 ): PaymentMethod[] {
-  return methods.map((m) => {
-    const now = usedForNow(m, count) ?? Array.from({ length: count }, (_, i) => i + 1)
-    const mine = (m.payee ?? null) === payee
-    return forPayments(m, mine ? [...now, n] : now.filter((x) => x !== n), count)
-  })
+  const all = Array.from({ length: count }, (_, i) => i + 1)
+  return settle(
+    methods.map((m) => {
+      if (m.payee === undefined) return m
+      const now = usedForNow(m, count) ?? all
+      return forPayments(m, m.payee === payee ? [...now, n] : now.filter((x) => x !== n), count)
+    }),
+    count
+  )
 }
 
 /** Unticking "Some payments are paid a different way": everyone else's ways go, and every payment comes to you. */
@@ -1725,7 +1750,8 @@ function PaymentMethodsEditor({
   /** "Some payments are paid a different way" is ticked. */
   grouped: boolean
 }) {
-  const put = (i: number, m: PaymentMethod) => onChange(methods.map((x, j) => (j === i ? m : x)))
+  const change = (next: PaymentMethod[]) => onChange(settle(next, count))
+  const put = (i: number, m: PaymentMethod) => change(methods.map((x, j) => (j === i ? m : x)))
   const numbersFor = (payee: string | null) =>
     Array.from({ length: count }, (_, i) => i + 1).filter(
       (n) => paidToNow(methods, n, count) === payee
@@ -1736,7 +1762,7 @@ function PaymentMethodsEditor({
       payee === null
         ? { kind: 'zelle', label: '', handle: '' }
         : { kind: 'custom', label: '', handle: '', payee }
-    onChange([...methods, grouped ? forPayments(base, numbersFor(payee), count) : base])
+    change([...methods, payee === null ? base : forPayments(base, numbersFor(payee), count)])
   }
   const card = (m: PaymentMethod, i: number) => {
     const kind = PAYMENT_METHOD_KINDS.find((k) => k.kind === m.kind)!
@@ -1753,7 +1779,7 @@ function PaymentMethodsEditor({
           />
           <button
             type="button"
-            onClick={() => onChange(methods.filter((_, j) => j !== i))}
+            onClick={() => change(methods.filter((_, j) => j !== i))}
             aria-label={`Remove ${kind.name}`}
             className="grid h-11 w-11 place-items-center rounded-lg border border-royal text-royal hover:bg-royal-pale"
           >
@@ -1784,7 +1810,7 @@ function PaymentMethodsEditor({
           <textarea
             className={`${field} min-h-[88px] font-normal`}
             value={m.note ?? ''}
-            maxLength={300}
+            maxLength={1000}
             placeholder="Put your name and the trip in the memo."
             onChange={(e) => {
               const { note: _n, ...rest } = m
@@ -1806,11 +1832,18 @@ function PaymentMethodsEditor({
         {label}
       </button>
     )
-  const missing = unpaid(methods, count)
+  const missing = unpaid(settle(methods, count), count)
   const problem = grouped ? paidToProblem(methods, count) : null
   const others = payeesOf(methods)
-  const rename = (from: string, to: string) =>
-    onChange(methods.map((m) => (m.payee === from ? { ...m, payee: to } : m)))
+  // Renaming to a name already on the list would merge the two, so it waits with a note beside the field.
+  const [clash, setClash] = useState<number | null>(null)
+  const rename = (k: number, from: string, to: string) => {
+    const same = others.some(
+      (p, j) => j !== k && p.trim().toLowerCase() === to.trim().toLowerCase()
+    )
+    setClash(same ? k : null)
+    if (!same) onChange(methods.map((m) => (m.payee === from ? { ...m, payee: to } : m)))
+  }
 
   if (!grouped)
     return (
@@ -1852,12 +1885,17 @@ function PaymentMethodsEditor({
                   value={p}
                   maxLength={60}
                   placeholder="Like “Aruba Resort”"
-                  onChange={(e) => rename(p, e.target.value)}
+                  onChange={(e) => rename(k, p, e.target.value)}
                 />
+                {clash === k && (
+                  <span className="font-semibold text-[#B42318]">
+                    Already added. Give each one its own name.
+                  </span>
+                )}
               </label>
               <button
                 type="button"
-                onClick={() => onChange(methods.filter((m) => m.payee !== p))}
+                onClick={() => change(methods.filter((m) => m.payee !== p))}
                 aria-label={`Remove ${p.trim() || 'them'}`}
                 className="grid h-11 w-11 place-items-center self-end rounded-lg border border-royal text-royal hover:bg-royal-pale"
               >

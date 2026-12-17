@@ -1131,8 +1131,8 @@ function MyPlace({
       {canPay && !allGift && (ways.length > 0 || me.paymentInstructions) && (
         <div className="rounded-xl bg-royal-pale px-4 py-3 text-ink">
           <p className="text-sm font-semibold">
-            {payee
-              ? `Payment ${next} goes to ${payee}`
+            {toOthers
+              ? `Payment ${next} goes to ${payee ?? o}`
               : split
                 ? `How to pay payment ${next}`
                 : `How to pay ${o}`}

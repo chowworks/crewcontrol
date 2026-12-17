@@ -507,7 +507,8 @@ export interface PaymentMethod {
   note?: string
   /**
    * Who gets the money this way when it isn't the trip's organizer, like "Aruba Resort" (a paid feature,
-   * split_payments). Every way to pay that someone else gets is for the same payments. Left out for the organizer.
+   * split_payments). Each payment goes to one place, so all of its ways name the same payee. Left out for the
+   * organizer.
    */
   payee?: string
 }

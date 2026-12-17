@@ -55,8 +55,8 @@ function HowToPay({ g, organizer }: { g: MyGuest; organizer: string }) {
   return (
     <div className="text-ink">
       <p className="text-sm font-semibold">
-        {payee
-          ? `Payment ${next} goes to ${payee}`
+        {g.paymentMethods.some((m) => m.payee)
+          ? `Payment ${next} goes to ${payee ?? organizer}`
           : splitsWaysToPay(g.paymentMethods)
             ? `How to pay payment ${next}`
             : `How to pay ${organizer}`}
