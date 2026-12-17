@@ -91,6 +91,8 @@ export function PaymentPlanCard({
   depositKeptLocked,
   reminderDays,
   onReminderDays,
+  paidTo,
+  footer,
 }: {
   rooms: TripRoom[]
   startDate: string
@@ -111,6 +113,10 @@ export function PaymentPlanCard({
   depositKeptLocked: boolean
   reminderDays: number | null
   onReminderDays: (days: number | null) => void
+  /** Who gets payment k (from 0), shown with each payment once some go to someone else, like the resort. */
+  paidTo?: (k: number) => ReactNode
+  /** Under the payments: "Some payments are paid a different way". */
+  footer?: ReactNode
 }) {
   const planAt = (price: number) =>
     paymentPlan(price, installments, firstPaymentCents, dueDates, shares)
@@ -396,6 +402,7 @@ export function PaymentPlanCard({
                     money(c.amountCents)
                   )}
                 </span>
+                {paidTo && <span className="col-span-2">{paidTo(k)}</span>}
               </li>
             ))}
           </ol>
@@ -449,6 +456,16 @@ export function PaymentPlanCard({
                 ))}
               </tbody>
             </table>
+            {paidTo && (
+              <ul className="flex flex-col">
+                {plan.map((_, k) => (
+                  <li key={k} className="flex flex-col gap-1 border-t border-rule py-2">
+                    <span className="text-sm font-semibold">Payment {k + 1}</span>
+                    {paidTo(k)}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
         {shares && (
@@ -477,6 +494,8 @@ export function PaymentPlanCard({
             )}
           </div>
         )}
+
+        {footer}
 
         {startDate && dueDates.length > 0 && dueDates[dueDates.length - 1] > startDate && (
           <p className="rounded-xl bg-ground px-4 py-3 text-ink">

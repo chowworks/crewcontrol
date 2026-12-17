@@ -10,6 +10,7 @@ import {
   BellDot,
   BedDouble,
   CalendarCheck,
+  Split,
   ClipboardList,
   Gem,
   Gift,
@@ -60,6 +61,7 @@ const FEATURE_ART: Record<PaidFeature, LucideIcon> = {
   gifts: Gift,
   home_screen_badge: BellDot,
   organizer_dates: CalendarCheck,
+  split_payments: Split,
 }
 
 /** Today in Eastern time (YYYY-MM-DD), the way the API decides a last day has passed. */

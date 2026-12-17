@@ -3,6 +3,7 @@ import {
   datedSchedule,
   fillAgreementNames,
   nextPaymentNumber,
+  payeeFor,
   paymentMethodLabel,
   paymentMethodName,
   splitsWaysToPay,
@@ -985,11 +986,16 @@ function MyPlace({
   const split = splitsWaysToPay(me.paymentMethods)
   const next = me.terms ? nextPaymentNumber(me.terms) : 1
   const ways = me.paymentMethods.filter((m) => usedForPayment(m, next))
+  // Some payments may go to someone else, like the resort (a paid feature): then each payment says who gets it.
+  const toOthers = me.paymentMethods.some((m) => m.payee)
+  const payee = payeeFor(me.paymentMethods, next)
   const wayOf = (n: number) =>
-    me.paymentMethods
-      .filter((m) => usedForPayment(m, n))
-      .map(paymentMethodName)
-      .join(' or ')
+    toOthers
+      ? `to ${payeeFor(me.paymentMethods, n) ?? o}`
+      : me.paymentMethods
+          .filter((m) => usedForPayment(m, n))
+          .map(paymentMethodName)
+          .join(' or ')
   const firstDue = plan[0]?.dueOn ? ` by ${dateRange(plan[0].dueOn, plan[0].dueOn)}` : ''
   const first = me.terms ? money(me.terms.firstInstallmentCents) : 'your first installment'
   const paidCents = me.terms?.paidCents ?? 0
@@ -1125,23 +1131,34 @@ function MyPlace({
       {canPay && !allGift && (ways.length > 0 || me.paymentInstructions) && (
         <div className="rounded-xl bg-royal-pale px-4 py-3 text-ink">
           <p className="text-sm font-semibold">
-            {split ? `How to pay payment ${next}` : `How to pay ${o}`}
+            {payee
+              ? `Payment ${next} goes to ${payee}`
+              : split
+                ? `How to pay payment ${next}`
+                : `How to pay ${o}`}
           </p>
           {ways.length > 0 && (
             <ul className="mt-1 flex flex-col">
               {ways.map((m, i) => (
-                <li key={i} className="flex items-center gap-2.5">
-                  <PaymentMethodIcon kind={m.kind} className="h-6 w-6 rounded-md" />
-                  {/* The handle is what they paste into Cash App or their bank, so it copies on its own. */}
-                  {m.handle.trim() ? (
-                    <CopyText
-                      value={m.handle.trim()}
-                      label={`${paymentMethodLabel(m).split(' · ')[0]} handle`}
-                    >
-                      {paymentMethodLabel(m)}
-                    </CopyText>
-                  ) : (
-                    <span>{paymentMethodLabel(m)}</span>
+                <li key={i} className="flex flex-col">
+                  <span className="flex items-center gap-2.5">
+                    <PaymentMethodIcon kind={m.kind} className="h-6 w-6 rounded-md" />
+                    {/* The handle is what they paste into Cash App or their bank, so it copies on its own. */}
+                    {m.handle.trim() ? (
+                      <CopyText
+                        value={m.handle.trim()}
+                        label={`${paymentMethodLabel(m).split(' · ')[0]} handle`}
+                      >
+                        {paymentMethodLabel(m)}
+                      </CopyText>
+                    ) : (
+                      <span>{paymentMethodLabel(m)}</span>
+                    )}
+                  </span>
+                  {m.note && (
+                    <span className="mb-1 ml-[34px] whitespace-pre-line text-sm text-body">
+                      {m.note}
+                    </span>
                   )}
                 </li>
               ))}

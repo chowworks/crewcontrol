@@ -2,6 +2,7 @@
 // person pays (themselves and the travelers they look after): due now first, split evenly, or their own amounts.
 import {
   nextPaymentNumber,
+  payeeFor,
   paymentMethodLabel,
   splitsWaysToPay,
   usedForPayment,
@@ -331,7 +332,11 @@ export function ReportPayment({ view, people, onDone, onClose }: PayProps) {
           <span>
             {/* Once payments go different ways, this one may have gone to the resort, not the organizer. */}
             I sent this payment
-            {splitsWaysToPay(people[0]?.paymentMethods ?? []) ? '' : ` to ${o}`}
+            {(people[0]?.paymentMethods ?? []).some((m) => m.payee)
+              ? ` to ${payeeFor(people[0].paymentMethods, next) ?? o}`
+              : splitsWaysToPay(people[0]?.paymentMethods ?? [])
+                ? ''
+                : ` to ${o}`}
             {total ? `: ${money(total)}` : ''}.
           </span>
         </label>

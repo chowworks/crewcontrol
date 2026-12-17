@@ -309,6 +309,38 @@ describe('payments', () => {
       ).toThrow(BadRequestException)
   })
 
+  it('keeps each way’s note and who gets it, and sends each payment to one place', () => {
+    const three = { ...valid, installmentCount: 3 }
+    const zelle = { kind: 'zelle', label: '', handle: '(555) 010-0199', note: ' Memo: Aruba ' }
+    const card = { kind: 'custom', label: 'Card by phone', handle: 'Call', payee: 'Aruba Resort' }
+    expect(
+      parseTripInput({
+        ...three,
+        paymentMethods: [
+          { ...zelle, usedFor: [1] },
+          { ...card, usedFor: [2, 3] },
+        ],
+      }).paymentMethods
+    ).toEqual([
+      { kind: 'zelle', label: '', handle: '(555) 010-0199', note: 'Memo: Aruba', usedFor: [1] },
+      {
+        kind: 'custom',
+        label: 'Card by phone',
+        handle: 'Call',
+        payee: 'Aruba Resort',
+        usedFor: [2, 3],
+      },
+    ])
+    // An empty note or payee is left out.
+    expect(
+      parseTripInput({ ...three, paymentMethods: [{ ...zelle, note: ' ', payee: '' }] })
+        .paymentMethods
+    ).toEqual([{ kind: 'zelle', label: '', handle: '(555) 010-0199' }])
+    expect(() =>
+      parseTripInput({ ...three, paymentMethods: [zelle, { ...card, usedFor: [2, 3] }] })
+    ).toThrow(/Payment 2 goes to more than one place/)
+  })
+
   it('takes a payment report only when the guest certifies it', () => {
     const report = { guestPaymentAmount: 50000, methodIndex: 0, sentOn: '2026-10-24', note: ' ' }
     expect(() => parsePaymentReport(report)).toThrow(/I sent this payment/)

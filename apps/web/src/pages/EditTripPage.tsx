@@ -5,7 +5,7 @@ import {
   MAX_TRIP_PHOTOS,
   PAYMENT_METHOD_KINDS,
   giftShortName,
-  paymentMethodLabel,
+  splitsWaysToPay,
   paymentPlan,
   roomPrice,
   ROOMS_PRICED_APART,
@@ -50,6 +50,7 @@ import { PlannerEntry } from './RoomPlannerPage'
 import { GoingQuestion } from './OrganizerGoing'
 import { Dropdown, REMIND_OPTIONS } from '@/components/Dropdown'
 import { OrganizerOnlyTick } from '@/components/OrganizerOnlyTick'
+import { SplitPaymentsTick } from '@/components/SplitPaymentsTick'
 import {
   HighlightIcon as HighlightIconMark,
   HIGHLIGHT_ICON_LABELS,
@@ -223,7 +224,15 @@ function toInput(trip: OrganizerTrip): TripInput {
     waitlistBufferPercent: _buffer,
     ...input
   } = trip
-  return input
+  // The trip-wide note about paying became a note on each way to pay (owner's decision, 2026-12-17): copied into
+  // every way without one, so guests keep seeing it, and saved that way on the next save.
+  const note = input.paymentInstructions.trim()
+  if (!note || input.paymentMethods.length === 0) return input
+  return {
+    ...input,
+    paymentInstructions: '',
+    paymentMethods: input.paymentMethods.map((m) => (m.note ? m : { ...m, note })),
+  }
 }
 
 /** Every photo on the trip, its sections' included: they share one limit (owner's decision, 2026-11-15). */
@@ -276,15 +285,24 @@ export function EditTripPage() {
   // Key dates only organizers see are a paid feature (issue #117): a saved trip has it when an owner does, a new one
   // when its creator (its first owner) does. Null while asking.
   const [organizerDates, setOrganizerDates] = useState<boolean | null>(null)
+  // Some payments paid a different way is a paid feature too (split_payments, 2026-12-17).
+  const [paidElsewhereFeature, setPaidElsewhereFeature] = useState(false)
   useEffect(() => {
     const ask = id
       ? api.getTripFeatures(id)
       : api.myFeatures().then((m) => m.features.filter((f) => f.has).map((f) => f.key))
     ask.then(
-      (f) => setOrganizerDates(f.includes('organizer_dates')),
+      (f) => {
+        setOrganizerDates(f.includes('organizer_dates'))
+        setPaidElsewhereFeature(f.includes('split_payments'))
+      },
       () => setOrganizerDates(false)
     )
   }, [id])
+  // "Some payments are paid a different way" ticked: on once a way to pay goes to someone else, or ticked by hand
+  // before anyone is added. Unticking asks first when it removes someone.
+  const [paidElsewhereTicked, setPaidElsewhereTicked] = useState(false)
+  const [untickAsk, setUntickAsk] = useState(false)
   const toAdminView = useAdminFallback(id ?? '', 'edit')
   // What was last loaded or saved, to tell whether anything on screen is unsaved.
   const [savedTrip, setSavedTrip] = useState(JSON.stringify(EMPTY))
@@ -406,6 +424,11 @@ export function EditTripPage() {
   const signedGuests = guests.filter((g) => g.signedAt && g.status !== 'declined')
   const savedSplit = (JSON.parse(savedTrip) as TripInput).options?.costSplit
 
+  const paidElsewhereOn =
+    paidElsewhereTicked ||
+    trip.paymentMethods.some((m) => m.payee !== undefined) ||
+    splitsWaysToPay(trip.paymentMethods)
+
   const goingPhoneProblem =
     goingPending && goingPhone.replace(/\D/g, '').length < 7 ? 'Add a phone number.' : null
 
@@ -422,7 +445,8 @@ export function EditTripPage() {
     const methodsBad =
       pays &&
       (trip.paymentMethods.some((m) => methodProblem(m)) ||
-        unpaid(trip.paymentMethods, trip.installmentCount) !== null)
+        unpaid(trip.paymentMethods, trip.installmentCount) !== null ||
+        paidToProblem(trip.paymentMethods, trip.installmentCount) !== null)
     const planBad =
       pays &&
       (trip.paymentDueDates.some((d, i) => i > 0 && d < trip.paymentDueDates[i - 1]) ||
@@ -1236,7 +1260,50 @@ export function EditTripPage() {
                       depositKeptLocked={guests.some((g) => g.signedAt)}
                       reminderDays={trip.paymentReminderDays}
                       onReminderDays={(v) => set('paymentReminderDays', v)}
+                      paidTo={
+                        paidElsewhereOn
+                          ? (k) => (
+                              <PaidToPick
+                                n={k + 1}
+                                methods={trip.paymentMethods}
+                                count={trip.installmentCount}
+                                onChange={(v) => set('paymentMethods', v)}
+                              />
+                            )
+                          : undefined
+                      }
+                      footer={
+                        trip.installmentCount > 1 && (
+                          <SplitPaymentsTick
+                            checked={paidElsewhereOn}
+                            locked={!paidElsewhereFeature}
+                            onChange={(on) => {
+                              if (on) setPaidElsewhereTicked(true)
+                              else if (trip.paymentMethods.some((m) => m.payee !== undefined))
+                                setUntickAsk(true)
+                              else {
+                                setPaidElsewhereTicked(false)
+                                set('paymentMethods', allToYou(trip.paymentMethods))
+                              }
+                            }}
+                          />
+                        )
+                      }
                     />
+                    {untickAsk && (
+                      <ConfirmDialog
+                        title="Send every payment to you?"
+                        confirmLabel="Yes, send every payment to me"
+                        onCancel={() => setUntickAsk(false)}
+                        onConfirm={() => {
+                          setUntickAsk(false)
+                          setPaidElsewhereTicked(false)
+                          set('paymentMethods', allToYou(trip.paymentMethods))
+                        }}
+                      >
+                        {`${payeesOf(trip.paymentMethods).join(' and ') || 'Everyone else you added'} and the ways to pay them are removed. Nothing changes for guests until you save.`}
+                      </ConfirmDialog>
+                    )}
                   </>
                 ) : (
                   <NeedsTrip />
@@ -1245,26 +1312,20 @@ export function EditTripPage() {
                   <PaymentMethodsEditor
                     methods={trip.paymentMethods}
                     onChange={(v) => set('paymentMethods', v)}
-                    payments={paymentPlan(
-                      trip.costPerPersonCents,
-                      trip.installmentCount,
-                      trip.firstPaymentCents,
-                      trip.paymentDueDates,
-                      trip.paymentShares
-                    ).map((p) =>
-                      // Priced by room, each room's amounts differ: just the payment's number.
-                      trip.options.costSplit === 'room' ? null : p.amountCents
-                    )}
+                    count={trip.installmentCount}
+                    grouped={paidElsewhereOn}
                   />
-                  <label className="flex flex-col gap-1.5 text-sm font-semibold">
-                    Anything else about paying (optional)
-                    <textarea
-                      className={`${field} min-h-[80px] font-normal`}
-                      value={trip.paymentInstructions}
-                      onChange={(e) => set('paymentInstructions', e.target.value)}
-                      placeholder="Put your name and the trip code in the memo."
-                    />
-                  </label>
+                  {/* Only a trip with no ways to pay still keeps its old note for the whole trip. */}
+                  {trip.paymentInstructions && (
+                    <label className="flex flex-col gap-1.5 text-sm font-semibold">
+                      Anything else about paying (optional)
+                      <textarea
+                        className={`${field} min-h-[80px] font-normal`}
+                        value={trip.paymentInstructions}
+                        onChange={(e) => set('paymentInstructions', e.target.value)}
+                      />
+                    </label>
+                  )}
                   <span className="text-sm text-muted">
                     {trip.joinMode === 'accept_first'
                       ? 'Only guests you accepted see these. They never appear on the public trip page.'
@@ -1527,13 +1588,111 @@ function withWays<T extends TripInput>(trip: T): T {
   }
 }
 
-/** The first payment no way to pay is ticked for, once the trip lists any, as "Payment 3 has no way to pay". */
+/** The first payment no way to pay is for, once the trip lists any, as "Payment 3 has no way to pay". */
 function unpaid(methods: PaymentMethod[], count: number): string | null {
   if (methods.length === 0) return null
   for (let n = 1; n <= count; n++)
     if (!methods.some((m) => !usedForNow(m, count) || usedForNow(m, count)!.includes(n)))
-      return `Payment ${n} has no way to pay. Tick it under one of the ways above.`
+      return `Payment ${n} has no way to pay. Add a way to pay whoever gets it.`
   return null
+}
+
+/** Everyone else who gets payments ("Aruba Resort"), in the order they were added. */
+const payeesOf = (methods: PaymentMethod[]): string[] => [
+  ...new Set(methods.flatMap((m) => (m.payee !== undefined ? [m.payee] : []))),
+]
+
+/** Who gets payment `n` (from 1) in the editor: someone else's name, or null for the organizer. */
+function paidToNow(methods: PaymentMethod[], n: number, count: number): string | null {
+  const m = methods.find(
+    (x) => x.payee !== undefined && (!usedForNow(x, count) || usedForNow(x, count)!.includes(n))
+  )
+  return m?.payee ?? null
+}
+
+/** A way to pay for exactly these payments: left out when it's every payment. */
+function forPayments(m: PaymentMethod, numbers: number[], count: number): PaymentMethod {
+  const { usedFor: _old, ...rest } = m
+  const kept = [...new Set(numbers)].filter((n) => n <= count).sort((a, b) => a - b)
+  return kept.length === count ? rest : { ...rest, usedFor: kept }
+}
+
+/** Payment `n` goes to `payee` (null: the organizer): its ways are theirs, and no one else's. */
+function setPaidTo(
+  methods: PaymentMethod[],
+  n: number,
+  payee: string | null,
+  count: number
+): PaymentMethod[] {
+  return methods.map((m) => {
+    const now = usedForNow(m, count) ?? Array.from({ length: count }, (_, i) => i + 1)
+    const mine = (m.payee ?? null) === payee
+    return forPayments(m, mine ? [...now, n] : now.filter((x) => x !== n), count)
+  })
+}
+
+/** Unticking "Some payments are paid a different way": everyone else's ways go, and every payment comes to you. */
+const allToYou = (methods: PaymentMethod[]): PaymentMethod[] =>
+  methods
+    .filter((m) => m.payee === undefined)
+    .map((m) => {
+      const { usedFor: _u, ...rest } = m
+      return rest
+    })
+
+/**
+ * What's wrong with who gets each payment, if anything: someone else needs a name and a payment, and your own ways
+ * need a payment to be for.
+ */
+function paidToProblem(methods: PaymentMethod[], count: number): string | null {
+  const others = payeesOf(methods)
+  if (others.some((p) => !p.trim())) return 'Name who gets these payments, like “Aruba Resort”.'
+  for (const p of others)
+    if (
+      !Array.from({ length: count }, (_, i) => i + 1).some(
+        (n) => paidToNow(methods, n, count) === p
+      )
+    )
+      return `No payment goes to ${p}. Pick ${p} for a payment above, or remove them.`
+  const yours = methods.filter((m) => m.payee === undefined)
+  if (
+    yours.length > 0 &&
+    others.length > 0 &&
+    !Array.from({ length: count }, (_, i) => i + 1).some(
+      (n) => paidToNow(methods, n, count) === null
+    )
+  )
+    return 'No payment goes to you. Pick You for a payment above, or remove your ways to pay.'
+  return null
+}
+
+const YOU = '\u0000you'
+
+/** "Paid to" under a payment of the plan, once some payments go to someone else. */
+function PaidToPick({
+  n,
+  methods,
+  count,
+  onChange,
+}: {
+  n: number
+  methods: PaymentMethod[]
+  count: number
+  onChange: (methods: PaymentMethod[]) => void
+}) {
+  const others = payeesOf(methods)
+  return (
+    <Dropdown<string>
+      className="sm:max-w-xs"
+      label={`Payment ${n} paid to`}
+      value={paidToNow(methods, n, count) ?? YOU}
+      options={[
+        { value: YOU, label: 'Paid to you' },
+        ...others.map((p) => ({ value: p, label: `Paid to ${p.trim() || 'someone else'}` })),
+      ]}
+      onChange={(v) => onChange(setPaidTo(methods, n, v === YOU ? null : v, count))}
+    />
+  )
 }
 
 /** What's missing from a way to pay, if anything: a fixed kind needs its handle, a custom one its name. */
@@ -1542,147 +1701,185 @@ function methodProblem(m: PaymentMethod): string | null {
   return m.handle.trim() ? null : 'Add where to send it.'
 }
 
+/** "Payment 1", "Payments 2 and 3": the payments a group of ways is for. */
+function paymentsLine(numbers: number[]): string {
+  if (numbers.length === 0) return 'No payments yet'
+  if (numbers.length === 1) return `Payment ${numbers[0]}`
+  return `Payments ${numbers.slice(0, -1).join(', ')} and ${numbers.at(-1)}`
+}
+
 /**
- * The ways guests can pay the organizer (owner's decision, 2026-10-24): fixed kinds Travel HQ knows by name, each with
- * its handle, and free-form ones ("Pay in person"). A guest picks one when they report a payment.
+ * The ways guests can pay (owner's decision, 2026-10-24): fixed kinds Travel HQ knows by name, each with its handle,
+ * and free-form ones ("Pay in person"), each with an optional note for guests paying that way (2026-12-17). Once some
+ * payments go to someone else, the ways group under who gets them: you first, then each of the others.
  */
 function PaymentMethodsEditor({
   methods,
   onChange,
-  payments,
+  count,
+  grouped,
 }: {
   methods: PaymentMethod[]
   onChange: (methods: PaymentMethod[]) => void
-  /** Each payment of the plan, by its amount (null when rooms are priced apart): for "Used for" (issue #154). */
-  payments: (number | null)[]
+  count: number
+  /** "Some payments are paid a different way" is ticked. */
+  grouped: boolean
 }) {
   const put = (i: number, m: PaymentMethod) => onChange(methods.map((x, j) => (j === i ? m : x)))
-  const count = payments.length
-  // "Used for" only once there's a choice: two ways to pay or more, and two payments or more.
-  const choose = methods.length > 1 && count > 1
-  const toggle = (i: number, n: number) => {
-    const m = methods[i]
-    const now = usedForNow(m, count) ?? payments.map((_, j) => j + 1)
-    const next = now.includes(n) ? now.filter((x) => x !== n) : [...now, n].sort((a, b) => a - b)
-    put(i, { ...m, usedFor: next.length === count ? undefined : next })
+  const numbersFor = (payee: string | null) =>
+    Array.from({ length: count }, (_, i) => i + 1).filter(
+      (n) => paidToNow(methods, n, count) === payee
+    )
+  /** A new way for `payee` (null: you), for the payments they get now. */
+  const add = (payee: string | null) => {
+    const base: PaymentMethod =
+      payee === null
+        ? { kind: 'zelle', label: '', handle: '' }
+        : { kind: 'custom', label: '', handle: '', payee }
+    onChange([...methods, grouped ? forPayments(base, numbersFor(payee), count) : base])
   }
-  const missing = choose ? unpaid(methods, count) : null
-  // What guests see, when the payments go different ways: "Payments 1 and 2: Cash App $kendra-aruba".
-  const split = choose && methods.some((m) => usedForNow(m, count))
-  const seen = split
-    ? payments.reduce<{ ways: string; numbers: number[] }[]>((rows, _, j) => {
-        const ways = methods
-          .filter((m) => !usedForNow(m, count) || usedForNow(m, count)!.includes(j + 1))
-          .map((m) => paymentMethodLabel(m))
-          .join(' or ')
-        const last = rows.at(-1)
-        if (last && last.ways === ways) last.numbers.push(j + 1)
-        else rows.push({ ways, numbers: [j + 1] })
-        return rows
-      }, [])
-    : []
+  const card = (m: PaymentMethod, i: number) => {
+    const kind = PAYMENT_METHOD_KINDS.find((k) => k.kind === m.kind)!
+    const problem = methodProblem(m)
+    return (
+      <div key={i} className="flex flex-col gap-2 rounded-xl border border-rule p-3">
+        <div className="flex flex-wrap gap-2">
+          <Dropdown<PaymentMethodKind>
+            className="min-w-[150px] flex-1"
+            label="Way to pay"
+            value={m.kind}
+            options={PAYMENT_METHOD_OPTIONS}
+            onChange={(kind) => put(i, { ...m, kind, label: '' })}
+          />
+          <button
+            type="button"
+            onClick={() => onChange(methods.filter((_, j) => j !== i))}
+            aria-label={`Remove ${kind.name}`}
+            className="grid h-11 w-11 place-items-center rounded-lg border border-royal text-royal hover:bg-royal-pale"
+          >
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+        {m.kind === 'custom' && (
+          <input
+            className={field}
+            value={m.label}
+            maxLength={40}
+            aria-label="Name"
+            placeholder="Name, like “Pay in person”"
+            onChange={(e) => put(i, { ...m, label: e.target.value })}
+          />
+        )}
+        <input
+          className={field}
+          value={m.handle}
+          maxLength={120}
+          aria-label={m.kind === 'custom' ? 'How to pay' : `${kind.name} handle`}
+          placeholder={kind.handle}
+          onChange={(e) => put(i, { ...m, handle: e.target.value })}
+        />
+        {problem && <span className="text-sm font-semibold text-[#B42318]">{problem}</span>}
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
+          Note for guests who pay this way (optional)
+          <textarea
+            className={`${field} min-h-[88px] font-normal`}
+            value={m.note ?? ''}
+            maxLength={300}
+            placeholder="Put your name and the trip in the memo."
+            onChange={(e) => {
+              const { note: _n, ...rest } = m
+              put(i, e.target.value ? { ...m, note: e.target.value } : rest)
+            }}
+          />
+        </label>
+      </div>
+    )
+  }
+  const addButton = (payee: string | null, label: string) =>
+    methods.length < 8 && (
+      <button
+        type="button"
+        onClick={() => add(payee)}
+        className="inline-flex min-h-[44px] items-center gap-1.5 self-start rounded-xl border border-royal px-4 font-semibold text-royal hover:bg-royal-pale"
+      >
+        <Plus className="h-4 w-4" aria-hidden="true" />
+        {label}
+      </button>
+    )
+  const missing = unpaid(methods, count)
+  const problem = grouped ? paidToProblem(methods, count) : null
+  const others = payeesOf(methods)
+  const rename = (from: string, to: string) =>
+    onChange(methods.map((m) => (m.payee === from ? { ...m, payee: to } : m)))
+
+  if (!grouped)
+    return (
+      <div className="flex flex-col gap-3">
+        <span className="text-sm font-semibold">Guest payment options</span>
+        {methods.length === 0 && (
+          <p className="text-sm text-muted">
+            Add each way you take money. Guests pick one when they tell you they’ve paid.
+          </p>
+        )}
+        {methods.map(card)}
+        {missing && <span className="text-sm font-semibold text-[#B42318]">{missing}</span>}
+        {addButton(null, 'Add a way to pay')}
+      </div>
+    )
+
   return (
     <div className="flex flex-col gap-3">
-      <span className="text-sm font-semibold">Ways guests can pay you</span>
-      {methods.length === 0 && (
-        <p className="text-sm text-muted">
-          Add each way you take money. Guests pick one when they tell you they’ve paid.
+      <span className="text-sm font-semibold">Guest payment options</span>
+      {(missing || problem) && (
+        <p role="alert" className="text-sm font-semibold text-[#B42318]">
+          {problem ?? missing}
         </p>
       )}
-      {methods.map((m, i) => {
-        const kind = PAYMENT_METHOD_KINDS.find((k) => k.kind === m.kind)!
-        const problem = methodProblem(m)
-        return (
-          <div key={i} className="flex flex-col gap-2 rounded-xl border border-rule p-3">
-            <div className="flex flex-wrap gap-2">
-              <Dropdown<PaymentMethodKind>
-                className="min-w-[150px] flex-1"
-                label="Way to pay"
-                value={m.kind}
-                options={PAYMENT_METHOD_OPTIONS}
-                onChange={(kind) => put(i, { ...m, kind, label: '' })}
-              />
+      <div className="border-l-[3px] border-royal pl-3">
+        <h3 className="font-display text-lg font-bold">Paid to you</h3>
+        <p className="text-sm text-muted">{paymentsLine(numbersFor(null))}</p>
+      </div>
+      {methods.map((m, i) => (m.payee === undefined ? card(m, i) : null))}
+      {addButton(null, 'Add a way to pay you')}
+      {others.map((p, k) => (
+        <div key={k} className="mt-3 flex flex-col gap-3">
+          <div className="flex flex-col gap-2 border-l-[3px] border-royal pl-3">
+            <div className="flex gap-2">
+              <label className="flex flex-1 flex-col gap-1 text-sm font-semibold">
+                Who gets these payments
+                <input
+                  className={`${field} font-normal`}
+                  value={p}
+                  maxLength={60}
+                  placeholder="Like “Aruba Resort”"
+                  onChange={(e) => rename(p, e.target.value)}
+                />
+              </label>
               <button
                 type="button"
-                onClick={() => onChange(methods.filter((_, j) => j !== i))}
-                aria-label={`Remove ${kind.name}`}
-                className="grid h-11 w-11 place-items-center rounded-lg border border-royal text-royal hover:bg-royal-pale"
+                onClick={() => onChange(methods.filter((m) => m.payee !== p))}
+                aria-label={`Remove ${p.trim() || 'them'}`}
+                className="grid h-11 w-11 place-items-center self-end rounded-lg border border-royal text-royal hover:bg-royal-pale"
               >
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
-            {m.kind === 'custom' && (
-              <input
-                className={field}
-                value={m.label}
-                maxLength={40}
-                aria-label="Name"
-                placeholder="Name, like “Pay in person”"
-                onChange={(e) => put(i, { ...m, label: e.target.value })}
-              />
-            )}
-            <input
-              className={field}
-              value={m.handle}
-              maxLength={120}
-              aria-label={m.kind === 'custom' ? 'How to pay' : `${kind.name} handle`}
-              placeholder={kind.handle}
-              onChange={(e) => put(i, { ...m, handle: e.target.value })}
-            />
-            {problem && <span className="text-sm font-semibold text-[#B42318]">{problem}</span>}
-            {choose && (
-              <fieldset className="flex flex-col gap-1.5">
-                <legend className="mb-1 text-sm font-semibold">Used for</legend>
-                <div className="flex flex-wrap gap-2">
-                  {payments.map((amount, j) => {
-                    const on = !usedForNow(m, count) || usedForNow(m, count)!.includes(j + 1)
-                    return (
-                      <button
-                        key={j}
-                        type="button"
-                        aria-pressed={on}
-                        onClick={() => toggle(i, j + 1)}
-                        className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-4 text-sm font-semibold ${
-                          on
-                            ? 'border-royal bg-royal text-white hover:bg-royal-dark'
-                            : 'border-royal text-royal hover:bg-royal-pale'
-                        }`}
-                      >
-                        {on && <Check className="h-4 w-4" aria-hidden="true" />}
-                        Payment {j + 1}
-                        {amount !== null && ` · ${money(amount)}`}
-                      </button>
-                    )
-                  })}
-                </div>
-              </fieldset>
-            )}
-          </div>
-        )
-      })}
-      {missing && <span className="text-sm font-semibold text-[#B42318]">{missing}</span>}
-      {seen.length > 0 && (
-        <div className="rounded-xl bg-royal-pale px-4 py-3 text-sm text-ink">
-          <p className="font-semibold">What guests see</p>
-          {seen.map((row) => (
-            <p key={row.numbers[0]}>
-              {row.numbers.length === 1 ? 'Payment ' : 'Payments '}
-              {row.numbers.length === 1
-                ? row.numbers[0]
-                : `${row.numbers.slice(0, -1).join(', ')} and ${row.numbers.at(-1)}`}
-              : {row.ways}
+            <p className="text-sm text-muted">
+              {paymentsLine(numbersFor(p))}. Guests still press “I’ve paid”, and you confirm it.
             </p>
-          ))}
+          </div>
+          {methods.map((m, i) => (m.payee === p ? card(m, i) : null))}
+          {addButton(p, `Add a way to pay ${p.trim() || 'them'}`)}
         </div>
-      )}
-      {methods.length < 8 && (
+      ))}
+      {methods.length < 8 && !others.some((p) => !p.trim()) && (
         <button
           type="button"
-          onClick={() => onChange([...methods, { kind: 'zelle', label: '', handle: '' }])}
-          className="inline-flex min-h-[44px] items-center gap-1.5 self-start rounded-xl border border-royal px-4 font-semibold text-royal hover:bg-royal-pale"
+          onClick={() => add('')}
+          className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 self-start rounded-xl border border-royal px-4 font-semibold text-royal hover:bg-royal-pale"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
-          Add a way to pay
+          Add someone else who gets paid
         </button>
       )}
     </div>

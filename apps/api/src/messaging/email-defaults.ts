@@ -21,7 +21,7 @@ const plan = (
   whose: string
 ) => `<p>${whose} price is <strong>{{paymentDetails.price}}</strong>{{#if paymentDetails.onePayment}}, paid in one payment{{#if paymentDetails.firstDue}}, due by <strong>{{paymentDetails.firstDue}}</strong>{{/if}}.{{else}}, paid in {{paymentDetails.installmentCount}} payments:{{/if}}</p>
 {{#unless paymentDetails.onePayment}}<ul>
-{{#each paymentDetails.plan}}<li><strong>{{amount}}</strong>{{#if date}}, due by {{date}}{{/if}}{{#if way}}, by {{way}}{{/if}}</li>
+{{#each paymentDetails.plan}}<li><strong>{{amount}}</strong>{{#if date}}, due by {{date}}{{/if}}{{#if paidTo}}, to {{paidTo}}{{else}}{{#if way}}, by {{way}}{{/if}}{{/if}}</li>
 {{/each}}</ul>{{/unless}}
 {{#if paymentDetails.adjustments}}<p>With credits and charges ({{paymentDetails.adjustments}}), the total is {{paymentDetails.total}}.</p>{{/if}}
 {{#unless paymentDetails.datesSet}}<p>{{trip.organizerName}} hasn’t set {{#if paymentDetails.onePayment}}a due date{{else}}due dates{{/if}} yet.</p>{{/unless}}`
@@ -42,7 +42,7 @@ ${plan('Your')}
 <p>If you haven't paid yet, send {{#if paymentDetails.toOrganizer}}{{trip.organizerName}} {{/if}}{{#if paymentDetails.deposit}}your deposit, <strong>{{paymentDetails.dueNow}}</strong>,{{else}}<strong>{{paymentDetails.dueNow}}</strong>{{/if}} to save your spot, {{#if paymentDetails.oneMethod}}this way{{else}}one of these ways{{/if}}:</p>
 {{#if paymentDetails.depositKept}}<p>The deposit isn't refundable if you drop out later.</p>{{/if}}
 <ul>
-{{#each paymentDetails.methods}}<li>{{name}}: {{handle}}</li>
+{{#each paymentDetails.methods}}<li>{{name}}: {{handle}}{{#if note}}<br>{{note}}{{/if}}</li>
 {{/each}}</ul>
 {{#if paymentDetails.instructions}}<p>{{paymentDetails.instructions}}</p>{{/if}}
 {{#if paymentDetails.receiptsEmail}}<p>Then forward the {{paymentDetails.receiptToForward}} to <strong>{{paymentDetails.receiptsEmail}}</strong> from the email you sign in with, and it’s recorded for you. Or press "I've paid" on your trip page so {{trip.organizerName}} knows to look for it.</p>{{else}}<p>Then press "I've paid" on your trip page so {{trip.organizerName}} knows to look for it.</p>{{/if}}
@@ -69,7 +69,7 @@ ${plan('Your')}
 ${plan('Your')}
 <p>{{#if paymentDetails.onePayment}}Your payment{{else}}{{#if paymentDetails.deposit}}Your deposit{{else}}Your first payment{{/if}}{{/if}}, <strong>{{paymentDetails.firstPayment}}</strong>, saves your spot{{#if paymentDetails.depositKept}} and isn't refundable if you drop out later{{/if}}. Send it {{#if paymentDetails.toOrganizer}}to {{trip.organizerName}} {{/if}}{{#if paymentDetails.oneMethod}}this way{{else}}one of these ways{{/if}}:</p>
 <ul>
-{{#each paymentDetails.methods}}<li>{{name}}: {{handle}}</li>
+{{#each paymentDetails.methods}}<li>{{name}}: {{handle}}{{#if note}}<br>{{note}}{{/if}}</li>
 {{/each}}</ul>
 {{#if paymentDetails.instructions}}<p>{{paymentDetails.instructions}}</p>{{/if}}
 {{#if paymentDetails.receiptsEmail}}<p>Then forward the {{paymentDetails.receiptToForward}} to <strong>{{paymentDetails.receiptsEmail}}</strong> from the email you sign in with, and it’s recorded for you. Or press "I've paid" on your trip page so {{trip.organizerName}} knows to look for it.</p>{{else}}<p>Then press "I've paid" on your trip page so {{trip.organizerName}} knows to look for it.</p>{{/if}}
@@ -136,7 +136,7 @@ ${plan('Your')}
 <p>Send {{#if paymentDetails.toOrganizer}}{{trip.organizerName}} {{/if}}<strong>{{paymentDetails.dueNow}}</strong> {{#if paymentDetails.oneMethod}}this way{{else}}one of these ways{{/if}}:</p>
 {{#if paymentDetails.depositKept}}<p>The deposit isn't refundable if you drop out later.</p>{{/if}}
 <ul>
-{{#each paymentDetails.methods}}<li>{{name}}: {{handle}}</li>
+{{#each paymentDetails.methods}}<li>{{name}}: {{handle}}{{#if note}}<br>{{note}}{{/if}}</li>
 {{/each}}</ul>
 {{#if paymentDetails.instructions}}<p>{{paymentDetails.instructions}}</p>{{/if}}
 {{#if paymentDetails.receiptsEmail}}<p>Then forward the {{paymentDetails.receiptToForward}} to <strong>{{paymentDetails.receiptsEmail}}</strong> from the email you sign in with, and it’s recorded for you. Or press "I've paid" on your trip page so {{trip.organizerName}} knows to look for it.</p>{{else}}<p>Then press "I've paid" on your trip page so {{trip.organizerName}} knows to look for it.</p>{{/if}}
@@ -199,7 +199,7 @@ ${plan('{{guest.firstName}}’s')}
 <p>If you haven't paid yet, send {{#if paymentDetails.toOrganizer}}{{trip.organizerName}} {{/if}}<strong>{{paymentDetails.dueNow}}</strong> to save {{guest.firstName}}’s spot, {{#if paymentDetails.oneMethod}}this way{{else}}one of these ways{{/if}}:</p>
 {{#if paymentDetails.depositKept}}<p>The deposit isn't refundable if {{guest.firstName}} drops out later.</p>{{/if}}
 <ul>
-{{#each paymentDetails.methods}}<li>{{name}}: {{handle}}</li>
+{{#each paymentDetails.methods}}<li>{{name}}: {{handle}}{{#if note}}<br>{{note}}{{/if}}</li>
 {{/each}}</ul>
 {{#if paymentDetails.instructions}}<p>{{paymentDetails.instructions}}</p>{{/if}}
 {{#if paymentDetails.receiptsEmail}}<p>Then forward the {{paymentDetails.receiptToForward}} to <strong>{{paymentDetails.receiptsEmail}}</strong> from the email you sign in with, and it’s recorded for you. Or press "I've paid" on the trip page so {{trip.organizerName}} knows to look for it.</p>{{else}}<p>Then press "I've paid" on the trip page so {{trip.organizerName}} knows to look for it.</p>{{/if}}
@@ -253,7 +253,7 @@ ${plan('{{guest.firstName}}’s')}
 {{#if guest.canPay}}
 <p>Send it {{#if paymentDetails.oneMethod}}this way{{else}}one of these ways{{/if}}:</p>
 <ul>
-{{#each paymentDetails.methods}}<li>{{name}}: {{handle}}</li>
+{{#each paymentDetails.methods}}<li>{{name}}: {{handle}}{{#if note}}<br>{{note}}{{/if}}</li>
 {{/each}}</ul>
 {{#if paymentDetails.instructions}}<p>{{paymentDetails.instructions}}</p>{{/if}}
 {{#if paymentDetails.receiptsEmail}}<p>Then forward the {{paymentDetails.receiptToForward}} to <strong>{{paymentDetails.receiptsEmail}}</strong> from the email you sign in with, and it’s recorded for you. Or press "I've paid" on your trip page so {{trip.organizerName}} knows to look for it.</p>{{else}}<p>Then press "I've paid" on your trip page so {{trip.organizerName}} knows to look for it.</p>{{/if}}
@@ -272,7 +272,7 @@ ${plan('{{guest.firstName}}’s')}
 {{#if payment.reason}}<p>{{trip.organizerName}} says: “{{payment.reason}}”</p>{{/if}}
 <p>Check that it went through and went to the right place. If it bounced or never left, send it again{{#if guest.canPay}} {{#if paymentDetails.oneMethod}}this way{{else}}one of these ways{{/if}}:</p>
 <ul>
-{{#each paymentDetails.methods}}<li>{{name}}: {{handle}}</li>
+{{#each paymentDetails.methods}}<li>{{name}}: {{handle}}{{#if note}}<br>{{note}}{{/if}}</li>
 {{/each}}</ul>
 {{#if paymentDetails.instructions}}<p>{{paymentDetails.instructions}}</p>{{/if}}
 {{#if paymentDetails.receiptsEmail}}<p>Then forward the {{paymentDetails.receiptToForward}} to <strong>{{paymentDetails.receiptsEmail}}</strong> from the email you sign in with, and it’s recorded for you. Or press "I've paid" on your trip page.</p>{{else}}<p>Then press "I've paid" on your trip page.</p>{{/if}}{{else}}, then press "I've paid" on your trip page.</p>{{/if}}
@@ -694,13 +694,13 @@ export function sampleContext(guest: PreviewGuest): Required<EmailContext> {
     },
     paymentDetails: {
       methods: [
-        { name: 'Zelle', handle: '(555) 010-0199' },
-        { name: 'Cash App', handle: '$NiaTrips' },
+        { name: 'Zelle', handle: '(555) 010-0199', note: 'Put "Aruba" and your name in the memo.' },
+        { name: 'Cash App', handle: '$NiaTrips', note: '' },
       ],
       oneMethod: false,
       toOrganizer: true,
       nextPayment: 1,
-      instructions: 'Put "Aruba" and your name in the note.',
+      instructions: '',
       receiptsEmail: 'aruba-2028@receipts.travel-hq.app',
       receiptToForward: 'Zelle or Cash App email',
       price: '$1,200',
@@ -710,9 +710,9 @@ export function sampleContext(guest: PreviewGuest): Required<EmailContext> {
       firstPayment: '$400',
       firstDue: 'Nov 15, 2027',
       plan: [
-        { date: 'Nov 15, 2027', amount: '$400', way: '' },
-        { date: 'Dec 15, 2027', amount: '$400', way: '' },
-        { date: 'Jan 15, 2028', amount: '$400', way: '' },
+        { date: 'Nov 15, 2027', amount: '$400', way: '', paidTo: '' },
+        { date: 'Dec 15, 2027', amount: '$400', way: '', paidTo: '' },
+        { date: 'Jan 15, 2028', amount: '$400', way: '', paidTo: '' },
       ],
       onePayment: false,
       datesSet: true,

@@ -2,6 +2,7 @@
 // due now for everyone with one "I've paid", then a card per traveler with where they stand, a paid bar and Details.
 import {
   nextPaymentNumber,
+  payeeFor,
   paymentMethodLabel,
   splitsWaysToPay,
   usedForPayment,
@@ -48,29 +49,40 @@ function HowToPay({ g, organizer }: { g: MyGuest; organizer: string }) {
   // Only the ways for the payment due next (issue #154).
   const next = g.terms ? nextPaymentNumber(g.terms) : 1
   const ways = g.paymentMethods.filter((m) => usedForPayment(m, next))
+  // Who gets it, when it goes to someone else like the resort.
+  const payee = payeeFor(g.paymentMethods, next)
   if (ways.length === 0 && !g.paymentInstructions) return null
   return (
     <div className="text-ink">
       <p className="text-sm font-semibold">
-        {splitsWaysToPay(g.paymentMethods)
-          ? `How to pay payment ${next}`
-          : `How to pay ${organizer}`}
+        {payee
+          ? `Payment ${next} goes to ${payee}`
+          : splitsWaysToPay(g.paymentMethods)
+            ? `How to pay payment ${next}`
+            : `How to pay ${organizer}`}
       </p>
       {ways.length > 0 && (
         <ul className="mt-1 flex flex-col">
           {ways.map((m, i) => (
-            <li key={i} className="flex items-center gap-2.5">
-              <PaymentMethodIcon kind={m.kind} className="h-6 w-6 rounded-md" />
-              {/* The handle copies on its own, as on the join page. */}
-              {m.handle.trim() ? (
-                <CopyText
-                  value={m.handle.trim()}
-                  label={`${paymentMethodLabel(m).split(' · ')[0]} handle`}
-                >
-                  {paymentMethodLabel(m)}
-                </CopyText>
-              ) : (
-                <span>{paymentMethodLabel(m)}</span>
+            <li key={i} className="flex flex-col">
+              <span className="flex items-center gap-2.5">
+                <PaymentMethodIcon kind={m.kind} className="h-6 w-6 rounded-md" />
+                {/* The handle copies on its own, as on the join page. */}
+                {m.handle.trim() ? (
+                  <CopyText
+                    value={m.handle.trim()}
+                    label={`${paymentMethodLabel(m).split(' · ')[0]} handle`}
+                  >
+                    {paymentMethodLabel(m)}
+                  </CopyText>
+                ) : (
+                  <span>{paymentMethodLabel(m)}</span>
+                )}
+              </span>
+              {m.note && (
+                <span className="mb-1 ml-[34px] whitespace-pre-line text-sm text-body">
+                  {m.note}
+                </span>
               )}
             </li>
           ))}
