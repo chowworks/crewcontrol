@@ -17,7 +17,7 @@ export const HELP_DEFAULTS: readonly HelpEntry[] = [
     answer: `1. Finish the editor steps and publish the trip (six of them, or four on a trip that doesn't collect payments).
 2. Share the link from the purple row at the top of Trip Control, or share the trip flyer Travel HQ makes for you (Flyer, in the same row).
 3. Guests sign the trip agreement. Depending on how you set sign-ups, you accept them and then they pay, they pay and then you accept them, or the first to pay get in. On a trip that doesn't collect payments they just join, and you accept them or the first to join get in.
-4. Confirm payments from your Actions as they come in. Turn on payment reminders in the Payments step and we email anyone who still owes before each due date and on the day. Anyone who misses one shows in your Actions.
+4. Confirm payments from your Actions as they come in. We email anyone who still owes 3 days before each due date and again on the day (change it in the Payments step). Anyone who misses one shows in your Actions.
 5. Post announcements to everyone who's going.`,
     pages: ['editor:basics', 'control'],
   },

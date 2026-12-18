@@ -87,7 +87,8 @@ const EMPTY: TripInput = {
   costPerPersonCents: 0,
   installmentCount: 1,
   paymentDueDates: [],
-  paymentReminderDays: null,
+  // New trips remind guests who owe 3 days before each due date, and on the day (issue #170).
+  paymentReminderDays: 3,
   firstPaymentCents: null,
   paymentShares: null,
   galleryTitle: 'Photos',
