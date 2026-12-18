@@ -319,9 +319,12 @@ copies it (and only the screenshots it links) to `/release-notes/`, linked from 
 the same file (`apps/web/vite.config.ts`). The first entry is the baseline of what the app did at launch; later
 entries are one feature each. **Ask up front whether a change gets an entry** (with the other up-front questions). Default to
 an entry for a new feature a guest or organizer would notice, and none for fixes, wording, labels and admin-only tools.
-Never add one the owner said to skip. Mark the entry `shipped` in the same PR. Merging to `main` deploys
-production, so a separate PR to flip it is never needed. Add it at the top: copy an `<article class="entry">` block, keeping its `data-short` and `data-summary`;
-the how-to is in the comment at the top of the file. Screenshots go in `docs/screenshots/<feature>/`. Fictional data
+Never add one the owner said to skip. Merging to `main` deploys production, so an entry goes in with its feature.
+Follow the release-notes skill (owner's decision, 2026-12-18): every entry has the same parts in the same order (date,
+tags for New or Improved, the area and Paid feature, title, one-line pitch, "How it works", "Where to find it") and
+exactly one picture, `docs/screenshots/<feature>/release-note.png`, 1600 x 1000, taken at 1280 px wide and cropped to
+the card that changed. Areas are the issue prefixes: Trip page, Guests, Payments, Comms, Platform. Add it at the top of
+its month: copy an `<article class="entry">` block; the how-to is in the comment at the top of the file. Fictional data
 only.
 
 ## Organizer help
