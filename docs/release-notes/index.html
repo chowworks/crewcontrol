@@ -26,39 +26,39 @@
       rel="stylesheet"
     />
     <!--
-  HOW TO ADD AN ENTRY
-  1. Copy one <article class="entry"> block (keep id = a short slug, data-short = the short name and
-     data-summary = one sentence: the timeline reads them) and paste it at the TOP of <main id="entries">
-     (newest first).
-  2. Set data-status to "review" or "shipped", the date, title, the two or three plain sentences, the
-     "Good to know" points, links, and screenshots. Screenshots live in docs/screenshots/<feature>/
-     (reference them as ../screenshots/<feature>/NN-name.png). Fictional data only.
-  3. When an entry that was "In review" ships, change its status chip and data-status.
+  HOW TO ADD AN ENTRY (the full rules are in the release-notes skill; this is the short version)
+  1. Copy one <article class="entry"> block and paste it at the TOP of its month's <section class="month">
+     (newest first). A new month gets a new <section class="month" id="YYYY-MM"> with its <h2>, above the others.
+  2. Keep every part, in this order: the date (<time>), the tags (New or Improved, one area, and "Paid feature" for
+     a paid feature), the title, a one-line pitch, "How it works" (3 or 4 points), "Where to find it" (the path
+     a person taps, joined with ›) and exactly one picture with a caption.
+     Set data-area (trip-page, guests, payments, comms or platform), data-kind (new or improved) and data-paid
+     for a paid feature: the shortcuts at the top count and filter by them.
+  3. The picture is docs/screenshots/<feature>/release-note.png: 1600 x 1000 (16:10), taken at 1280 px wide,
+     cropped to the card that changed and centred on the ground colour. Reference it as
+     ../screenshots/<feature>/release-note.png. Fictional data only.
   The page is published at /release-notes/ by the web build (apps/web/vite.config.ts copies it and the
   screenshots it links) and linked from the site footer. The repository is public, so screenshots and
-  text use fictional people, trips and amounts only. Copied from Audit Differently's release notes.
+  text use fictional people, trips and amounts only.
 -->
     <style>
       /* The app's palette and faces (apps/web/tailwind.config.js): royal, ink, ground and marigold. */
       :root {
         --ink: #0f1c2e;
-        --navy: #0f1c2e;
         --muted: #4a5568;
         --paper: #f3f6f5;
         --surface: #ffffff;
-        --surface-alt: #f1ecf8;
+        --royal-pale: #f1ecf8;
         --line: #e2e8ea;
         --accent: #5a2d91;
-        --brand: #f2b33d;
-        --on-dark: #ffffff;
+        --marigold: #f2b33d;
         --radius: 12px;
-        --header-bg: #ffffff;
-        --header-ink: #0f1c2e;
-        --ok: #5a2d91;
-        --warn: #8a5a00;
       }
       * {
         box-sizing: border-box;
+      }
+      html {
+        scroll-padding-top: 16px;
       }
       body {
         margin: 0;
@@ -83,8 +83,8 @@
         padding: 0 32px;
       }
       .top {
-        background: var(--header-bg);
-        color: var(--header-ink);
+        background: var(--surface);
+        border-bottom: 1px solid var(--line);
       }
       .bar {
         display: flex;
@@ -99,7 +99,7 @@
         display: inline-flex;
         align-items: center;
         gap: 10px;
-        color: var(--header-ink);
+        color: var(--ink);
         text-decoration: none;
       }
       .wordmark {
@@ -111,23 +111,22 @@
       .wordmark span {
         color: var(--accent);
       }
-      .top {
-        border-bottom: 1px solid var(--line);
-      }
       .bar nav a {
-        color: var(--header-ink);
+        color: var(--ink);
         font-weight: 600;
         text-decoration: none;
       }
       .bar nav a:hover {
         color: var(--accent);
       }
+      h1,
+      h2,
+      h3 {
+        font-family: 'Bricolage Grotesque', sans-serif;
+        color: var(--ink);
+      }
       header.page {
         padding-top: 28px;
-      }
-      h1,
-      .entry h2 {
-        font-family: 'Bricolage Grotesque', sans-serif;
       }
       h1 {
         margin: 0 0 4px;
@@ -135,51 +134,55 @@
         font-size: 28px;
         line-height: 1.2;
         letter-spacing: -0.02em;
-        color: var(--navy);
       }
       .lede {
         margin: 0;
         color: var(--muted);
       }
+      /* Shortcuts: area chips with counts (pick one or more), month links and a search. */
       .find {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 10px 16px;
         margin-top: 18px;
+        display: grid;
+        gap: 12px;
       }
-      .find h2 {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip: rect(0 0 0 0);
-        white-space: nowrap;
-      }
-      .tools {
+      .chips {
         display: flex;
         flex-wrap: wrap;
         gap: 8px;
       }
-      .tools button {
-        padding: 6px 14px;
+      .chips button {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
         min-height: 44px;
+        padding: 6px 14px;
         border: 1px solid var(--accent);
-        border-radius: var(--radius);
-        background: transparent;
+        border-radius: 999px;
+        background: var(--surface);
         color: var(--accent);
         font: inherit;
         font-size: 14px;
         font-weight: 600;
         cursor: pointer;
       }
-      .tools button[aria-pressed='true'] {
+      .chips button span {
+        font-weight: 500;
+        opacity: 0.8;
+      }
+      .chips button[aria-pressed='true'] {
         background: var(--accent);
-        color: var(--on-dark);
+        color: #fff;
+      }
+      .find-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 20px;
       }
       .search {
         width: 280px;
         max-width: 100%;
+        min-height: 44px;
         padding: 9px 12px;
         border: 1px solid var(--muted);
         border-radius: var(--radius);
@@ -188,244 +191,192 @@
         font: inherit;
         font-size: 14px;
       }
-      .counts {
-        margin: 0;
+      .jump {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 16px;
         font-size: 14px;
+      }
+      .jump strong {
         color: var(--muted);
-      }
-      nav.timeline ol {
-        list-style: none;
-        margin: 26px 0 0;
-        padding: 0 0 0 24px;
-        border-left: 2px solid var(--line);
-      }
-      .tl-day {
-        position: relative;
-        margin: 22px 0 8px;
-        font-size: 12px;
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--muted);
-      }
-      .tl-day:first-child {
-        margin-top: 0;
-      }
-      .tl-day::before {
-        content: '';
-        position: absolute;
-        left: -33px;
-        top: 1px;
-        width: 14px;
-        height: 14px;
-        border-radius: 50%;
-        background: var(--accent);
-        border: 3px solid var(--paper);
-      }
-      .tl-item {
-        position: relative;
-        margin: 0 0 6px;
-        font-size: 15px;
-        line-height: 1.4;
-        display: grid;
-        grid-template-columns: 270px 92px minmax(0, 1fr);
-        align-items: baseline;
-        column-gap: 12px;
-      }
-      .tl-item::before {
-        content: '';
-        position: absolute;
-        left: -30px;
-        top: 6px;
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: var(--ok);
-      }
-      .tl-item[hidden] {
-        display: none;
-      }
-      .tl-item[data-status='review']::before {
-        background: var(--warn);
-      }
-      .tl-item a {
         font-weight: 600;
-        color: var(--accent);
+      }
+      .jump a {
+        display: inline-block;
+        padding: 10px 0;
+        font-weight: 600;
         text-decoration: none;
       }
-      .tl-item a:hover {
+      .jump a:hover {
         text-decoration: underline;
       }
-      .tl-item .chip {
-        justify-self: start;
-        margin: 0;
-        vertical-align: baseline;
-      }
-      .tl-item .tl-sum {
-        color: var(--muted);
-        font-size: 14px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      @media (max-width: 860px) {
-        .tl-item {
-          grid-template-columns: minmax(0, 1fr) auto;
-          row-gap: 0;
-          margin-bottom: 10px;
-        }
-        .tl-item .tl-sum {
-          grid-column: 1 / -1;
-          white-space: normal;
-        }
-      }
-      .tl-month {
-        position: relative;
-        margin: 14px 0 8px;
-      }
-      .tl-month > details > summary {
-        cursor: pointer;
-        list-style: none;
-        font-size: 12px;
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--muted);
-      }
-      .tl-month > details > summary::-webkit-details-marker {
-        display: none;
-      }
-      .tl-month > details > summary::before {
-        content: '\25b8';
-        display: inline-block;
-        margin-right: 8px;
-        color: var(--accent);
-        transition: transform 0.15s;
-      }
-      .tl-month > details[open] > summary::before {
-        transform: rotate(90deg);
-      }
-      .tl-month > details > summary small {
-        font-weight: 400;
-        letter-spacing: 0;
-        text-transform: none;
-        margin-left: 6px;
-      }
-      .tl-month ol {
-        list-style: none;
-        margin: 10px 0 0;
-        padding: 0;
-      }
-      .tl-month .tl-day {
-        margin-top: 14px;
-      }
-      .tl-month .tl-day::before {
-        left: -33px;
-      }
       main {
-        padding-top: 12px;
+        padding-top: 8px;
         padding-bottom: 64px;
       }
       .empty-note {
         margin: 24px 0;
         color: var(--muted);
       }
-      .entry {
-        background: var(--surface);
-        border: 1px solid var(--line);
-        border-radius: var(--radius);
-        padding: 16px 24px 22px;
-        margin: 16px 0;
+      .month > h2 {
+        margin: 32px 0 4px;
+        font-size: 13px;
+        font-family: inherit;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
       }
+      .month[hidden],
       .entry[hidden] {
         display: none;
       }
-      .meta {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 10px;
-        margin-bottom: 6px;
-        font-size: 14px;
+      /* One entry: the date in its own column, then the card (text beside the picture on a wide screen). */
+      .entry {
+        display: grid;
+        grid-template-columns: 96px minmax(0, 1fr);
+        gap: 24px;
+        margin: 16px 0;
+      }
+      .when {
+        padding-top: 18px;
+        text-align: right;
+      }
+      .when time {
+        display: block;
+        font-family: 'Bricolage Grotesque', sans-serif;
+        font-weight: 800;
+        font-size: 18px;
+        line-height: 1.2;
+      }
+      .when span {
+        font-size: 13px;
         color: var(--muted);
       }
-      .chip {
+      .card {
+        display: grid;
+        gap: 18px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 20px 24px 22px;
+      }
+      .text {
+        max-width: 720px;
+      }
+      .shot {
+        max-width: 880px;
+      }
+      .tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .tag {
         display: inline-flex;
         align-items: center;
-        padding: 2px 9px;
-        border: 1px solid var(--muted);
+        gap: 4px;
+        padding: 2px 10px;
         border-radius: 999px;
-        color: var(--muted);
-        font-size: 11.5px;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .tag.kind-new {
+        background: var(--accent);
+        color: #fff;
+      }
+      .tag.kind-improved {
+        border: 1px solid var(--accent);
+        color: var(--accent);
+        padding: 1px 9px;
+      }
+      .tag.area {
+        background: var(--royal-pale);
+        color: var(--accent);
+      }
+      .tag.paid {
+        background: rgba(242, 179, 61, 0.25);
+        color: var(--ink);
+      }
+      .card h3 {
+        margin: 10px 0 4px;
+        font-weight: 700;
+        font-size: 21px;
+        line-height: 1.25;
+      }
+      .pitch {
+        margin: 0 0 12px;
+        font-size: 16px;
+      }
+      .card h4 {
+        margin: 0 0 4px;
+        font-size: 13px;
         font-weight: 700;
         letter-spacing: 0.04em;
         text-transform: uppercase;
-        white-space: nowrap;
-        background: var(--surface);
+        color: var(--muted);
       }
-      .chip.shipped {
-        color: var(--ok);
-        border-color: var(--ok);
-      }
-      .chip.review {
-        color: var(--warn);
-        border-color: var(--warn);
-      }
-      .entry h2 {
-        margin: 2px 0 8px;
-        color: var(--navy);
-        font-weight: 700;
-        font-size: 20px;
-        line-height: 1.25;
-      }
-      .entry p {
-        margin: 0 0 10px;
-      }
-      .know {
-        margin: 12px 0 0;
-        padding: 10px 14px;
-        border-left: 4px solid var(--accent);
-        background: var(--surface-alt);
-        border-radius: 0 8px 8px 0;
-        font-size: 14px;
-      }
-      .know strong {
-        display: block;
-        margin-bottom: 2px;
-      }
-      .know ul {
-        margin: 4px 0 0;
+      .card ul {
+        margin: 0 0 14px;
         padding-left: 20px;
       }
-      .links {
-        margin-top: 12px;
+      .card li {
+        margin-bottom: 4px;
+      }
+      .where {
+        margin: 0;
+        padding: 12px 16px;
+        border-radius: var(--radius);
+        background: var(--royal-pale);
         font-size: 14px;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px 16px;
       }
-      .shots {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-        gap: 12px;
-        margin: 14px 0 0;
+      .where strong {
+        display: block;
+        margin-bottom: 2px;
+        color: var(--accent);
       }
-      .shots figure {
+      .where span[aria-hidden] {
+        margin: 0 4px;
+        color: var(--muted);
+      }
+      /* The one picture: a fixed 16:10 browser-style frame, the same on every entry. */
+      .shot {
         margin: 0;
       }
-      .shots a {
+      .shot a {
+        display: block;
         cursor: zoom-in;
+        text-decoration: none;
       }
-      .shots img {
-        width: 100%;
-        height: auto;
+      .frame {
         display: block;
         border: 1px solid var(--line);
-        border-radius: 8px;
-        background: #fff;
+        border-radius: 10px;
+        overflow: hidden;
+        background: var(--paper);
       }
-      .shots figcaption {
-        margin-top: 5px;
+      .frame::before {
+        content: '';
+        display: block;
+        height: 22px;
+        border-bottom: 1px solid var(--line);
+        background:
+          radial-gradient(circle, #d5dbe0 4px, transparent 4.5px) 10px 50% / 14px 14px no-repeat,
+          radial-gradient(circle, #d5dbe0 4px, transparent 4.5px) 26px 50% / 14px 14px no-repeat,
+          radial-gradient(circle, #d5dbe0 4px, transparent 4.5px) 42px 50% / 14px 14px no-repeat,
+          var(--surface);
+      }
+      .frame img {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16 / 10;
+        object-fit: contain;
+      }
+      .shot figcaption {
+        margin-top: 6px;
         font-size: 13px;
         color: var(--muted);
       }
@@ -448,19 +399,19 @@
       }
       .lb-stage {
         display: grid;
-        grid-template-columns: auto 1fr auto;
-        align-items: center;
-        gap: 12px;
+        place-items: center;
         min-height: 0;
       }
       .lb-stage img {
-        justify-self: center;
         max-width: 100%;
-        max-height: calc(100vh - 150px);
+        max-height: calc(100vh - 110px);
         border-radius: 8px;
         background: #fff;
       }
-      .lb button {
+      .lb-close {
+        position: absolute;
+        top: 12px;
+        right: 12px;
         border: 0;
         border-radius: 999px;
         background: rgba(255, 255, 255, 0.16);
@@ -470,28 +421,14 @@
         font-size: 22px;
         cursor: pointer;
       }
-      .lb button:hover {
+      .lb-close:hover {
         background: rgba(255, 255, 255, 0.3);
-      }
-      .lb button:disabled {
-        opacity: 0.3;
-        cursor: default;
-      }
-      .lb-close {
-        position: absolute;
-        top: 12px;
-        right: 12px;
       }
       .lb-cap {
         text-align: center;
         color: #f6f7f4;
         font-size: 15px;
         padding: 8px 56px 4px;
-      }
-      .lb-cap small {
-        display: block;
-        color: #b8c4cf;
-        margin-top: 2px;
       }
       @media (max-width: 640px) {
         .wrap {
@@ -505,21 +442,20 @@
           font-size: 24px;
         }
         .entry {
-          padding: 14px 16px 18px;
+          grid-template-columns: minmax(0, 1fr);
+          gap: 6px;
         }
-        .lb-stage {
-          grid-template-columns: 1fr;
+        .when {
+          padding-top: 0;
+          text-align: left;
         }
-        .lb-prev,
-        .lb-next {
-          position: absolute;
-          bottom: 64px;
+        .when time {
+          display: inline;
+          margin-right: 6px;
+          font-size: 15px;
         }
-        .lb-prev {
-          left: 16px;
-        }
-        .lb-next {
-          right: 16px;
+        .card {
+          padding: 16px;
         }
       }
     </style>
@@ -555,1077 +491,1067 @@
         What changed in Travel HQ, newest first, in plain words. All trips and people shown are
         fictional.
       </p>
-      <aside class="find" aria-label="Find updates">
-        <h2>Find an update</h2>
-        <div class="tools" role="group" aria-label="Filter entries">
-          <button type="button" data-filter="all" aria-pressed="true">All</button>
-          <button type="button" data-filter="review" aria-pressed="false">In review</button>
-          <button type="button" data-filter="shipped" aria-pressed="false">Shipped</button>
+      <div class="find" role="search" aria-label="Find an update">
+        <div class="chips" role="group" aria-label="Show areas">
+          <button type="button" data-area="all" aria-pressed="true">All <span>20</span></button>
+          <button type="button" data-area="trip-page" aria-pressed="false">
+            Trip page <span>3</span>
+          </button>
+          <button type="button" data-area="guests" aria-pressed="false">
+            Guests <span>9</span>
+          </button>
+          <button type="button" data-area="payments" aria-pressed="false">
+            Payments <span>4</span>
+          </button>
+          <button type="button" data-area="comms" aria-pressed="false">Comms <span>1</span></button>
+          <button type="button" data-area="platform" aria-pressed="false">
+            Platform <span>3</span>
+          </button>
         </div>
-        <input
-          class="search"
-          id="q"
-          type="search"
-          placeholder="Search, e.g. reminders"
-          aria-label="Search updates"
-        />
-        <p class="counts" id="counts"></p>
-      </aside>
-      <nav class="timeline" aria-label="Timeline"><ol id="toc"></ol></nav>
+        <div class="find-row">
+          <input
+            class="search"
+            id="q"
+            type="search"
+            placeholder="Search, e.g. reminders"
+            aria-label="Search updates"
+          />
+          <nav class="jump" aria-label="Jump to a month">
+            <strong>Jump to</strong> <a href="#2026-12">December 2026</a>
+            <a href="#2026-11">November 2026</a> <a href="#2026-10">October 2026</a>
+          </nav>
+        </div>
+      </div>
     </header>
 
     <main id="entries" class="wrap">
       <p class="empty-note" id="none" hidden>No updates match. Clear the search or choose All.</p>
 
-      <article
-        class="entry"
-        id="organizer-only-dates"
-        data-status="shipped"
-        data-short="Organizer-only key dates"
-        data-summary="A key date can be ticked Only organizers: guests never see it, its reminder goes to the people running the trip, and it waits in Trip Control's Actions until someone marks it done."
-      >
-        <div class="meta">
-          <span class="chip shipped">SHIPPED</span><time datetime="2026-12-16">Dec 16, 2026</time>
-        </div>
-        <h2>Key dates only organizers see</h2>
-        <p>
-          Got to-dos like "Send the rooming list to the villa"? Add them under Key dates and tick
-          "Only organizers". Guests never see them, and the reminder comes to you and whoever helps
-          run the trip instead of the whole crew.
-        </p>
-        <div class="know">
-          <strong>Good to know</strong>
-          <ul>
-            <li>It's a paid feature. Without it, the tick shows a lock and lets you ask for it.</li>
-            <li>It stays off the trip page, guests' own trip pages and their emails.</li>
-            <li>
-              From its reminder day (or a week before), it waits in your Actions on Trip Control
-              until someone taps Mark done.
-            </li>
-            <li>For a bill to pay, use Vendor costs in Trip Financials instead.</li>
-          </ul>
-        </div>
-        <div class="shots">
-          <figure>
-            <a href="../screenshots/organizer-only-dates/01-only-organizers-tick-390.png"
-              ><img
-                src="../screenshots/organizer-only-dates/01-only-organizers-tick-390.png"
-                alt="Key dates in the trip editor, with Only organizers ticked on Send rooming list to the villa"
-            /></a>
-            <figcaption>The tick in Key dates</figcaption>
-          </figure>
-          <figure>
-            <a href="../screenshots/organizer-only-dates/02-action-row-390.png"
-              ><img
-                src="../screenshots/organizer-only-dates/02-action-row-390.png"
-                alt="Trip Control's Actions with Book the private chef and a Mark done button"
-            /></a>
-            <figcaption>Waiting in your Actions</figcaption>
-          </figure>
-          <figure>
-            <a href="../screenshots/organizer-only-dates/03-trip-page-390.png"
-              ><img
-                src="../screenshots/organizer-only-dates/03-trip-page-390.png"
-                alt="The trip page's key dates, without the organizer-only ones"
-            /></a>
-            <figcaption>Not on the trip page</figcaption>
-          </figure>
-        </div>
-      </article>
-
-      <article
-        class="entry"
-        id="trips-without-payments"
-        data-status="shipped"
-        data-short="Trips without payments"
-        data-summary="An organizer can run a trip that doesn't collect payments: guests join with no price, no agreement and no payment steps, and everything else works as usual."
-      >
-        <div class="meta">
-          <span class="chip shipped">SHIPPED</span><time datetime="2026-12-08">Dec 8, 2026</time>
-        </div>
-        <h2>Trips that don't collect payments</h2>
-        <p>
-          Everyone booking their own flights and rooms? Answer "No" to "Are you collecting payments
-          in Travel HQ?" in Trip basics. You still get the guest list, announcements, key date
-          reminders and the waitlist, with no price or payment steps anywhere.
-        </p>
-        <div class="know">
-          <strong>Good to know</strong>
-          <ul>
-            <li>The editor skips Pricing and Payments, and the trip page shows no price.</li>
-            <li>
-              Guests join with the join form and the Terms of Use. There's no trip agreement to
-              sign.
-            </li>
-            <li>You accept each guest, or the first to join get in while spots last.</li>
-            <li>Trip Financials keeps just your own costs, with reminders before they're due.</li>
-            <li>The answer locks once the first guest joins.</li>
-          </ul>
-        </div>
-        <div class="shots">
-          <figure>
-            <a href="../screenshots/trips-without-payments/01-collecting-question-390.png"
-              ><img
-                src="../screenshots/trips-without-payments/01-collecting-question-390.png"
-                alt="Trip basics asking: Are you collecting payments in Travel HQ? with Yes and No"
-            /></a>
-            <figcaption>The question in Trip basics</figcaption>
-          </figure>
-          <figure>
-            <a href="../screenshots/trips-without-payments/02-trip-page-390.png"
-              ><img
-                src="../screenshots/trips-without-payments/02-trip-page-390.png"
-                alt="A trip page with How to join in place of the price"
-            /></a>
-            <figcaption>No price on the trip page</figcaption>
-          </figure>
-          <figure>
-            <a href="../screenshots/trips-without-payments/03-join-form-390.png"
-              ><img
-                src="../screenshots/trips-without-payments/03-join-form-390.png"
-                alt="The join form with no trip agreement and a Join button"
-            /></a>
-            <figcaption>Joining, with nothing to sign</figcaption>
-          </figure>
-        </div>
-      </article>
-
-      <article
-        class="entry"
-        id="ways-per-payment"
-        data-status="shipped"
-        data-short="Ways to pay per payment"
-        data-summary="Some payments can go to someone else, like the balance straight to the resort: each payment says who gets it, every way to pay has its own note, and guests see only who gets the payment they owe next."
-      >
-        <div class="meta">
-          <span class="chip shipped">SHIPPED</span><time datetime="2026-12-08">Dec 8, 2026</time>
-        </div>
-        <h2>Different ways to pay for different payments</h2>
-        <p>
-          Deposit to you, the rest straight to the resort? Tick "Some payments are paid a different
-          way" in How to pay, add the resort, and tap the payments it gets. Guests see only who gets
-          the payment they owe next, so nobody sends the resort money to your Cash App.
-        </p>
-        <div class="know">
-          <strong>Good to know</strong>
-          <ul>
-            <li>It's a paid feature. Without it, the tick shows a lock and lets you ask for it.</li>
-            <li>
-              Every way to pay has its own note for guests, like "Put your name in the memo", free
-              for everyone. A note you wrote for the whole trip moves onto each way.
-            </li>
-            <li>Reminder emails say "Send $600 this way" with just that payment's way.</li>
-            <li>
-              Payments to the resort are tracked like the rest: guests tap "I've paid" and you
-              confirm.
-            </li>
-            <li>If someone drops out, you see how much of what they paid went to the resort.</li>
-          </ul>
-        </div>
-        <div class="shots">
-          <figure>
-            <a href="../screenshots/ways-per-payment/03-who-gets-paid-390.png"
-              ><img
-                src="../screenshots/ways-per-payment/03-who-gets-paid-390.png"
-                alt="How to pay with the tick on: payment 1 to you by Zelle or Cash App, payments 2 and 3 to Aruba Resort by card"
-            /></a>
-            <figcaption>Pick who gets each payment</figcaption>
-          </figure>
-          <figure>
-            <a href="../screenshots/ways-per-payment/06-guest-page-390.png"
-              ><img
-                src="../screenshots/ways-per-payment/06-guest-page-390.png"
-                alt="A guest's trip page: Payment 2 goes to Aruba Resort, with how to pay and the resort's note"
-            /></a>
-            <figcaption>Guests see who gets their next payment</figcaption>
-          </figure>
-        </div>
-      </article>
-
-      <article
-        class="entry"
-        id="drop-outs"
-        data-status="shipped"
-        data-short="Drop-outs and refunds"
-        data-summary="When an accepted guest drops out, the organizer records it with the refund their terms allow, worked out from what they paid."
-      >
-        <div class="meta">
-          <span class="chip shipped">SHIPPED</span><time datetime="2026-12-07">Dec 7, 2026</time>
-        </div>
-        <h2>Drop-outs, with the refund worked out</h2>
-        <p>
-          Someone bailed? Open their Details and tap "Dropped out". We do the math from what they
-          paid and the refund terms they signed: on a trip that keeps the deposit, everything but
-          the first payment goes back. Send it, tick that you did, and their spot opens up.
-        </p>
-        <div class="know">
-          <strong>Good to know</strong>
-          <ul>
-            <li>You can change the amount, but never above what they paid.</li>
-            <li>
-              On a trip that refunds only once the spot is filled, it starts at $0. Tap "Change
-              refund" later, once someone takes the spot.
-            </li>
-            <li>
-              We email them what they paid, what you kept and what you sent back. Trip Financials
-              counts it under Refunded.
-            </li>
-            <li>Travel HQ never moves the money. You send it, we keep the record.</li>
-          </ul>
-        </div>
-        <div class="shots">
-          <figure>
-            <a href="../screenshots/drop-outs/02-keep-deposit-390.png"
-              ><img
-                src="../screenshots/drop-outs/02-keep-deposit-390.png"
-                alt="The Dropped out dialog: $750 paid, $300 deposit kept, $450 refund"
-            /></a>
-            <figcaption>The refund, worked out</figcaption>
-          </figure>
-          <figure>
-            <a href="../screenshots/drop-outs/04-dropped-out-toast-390.png"
-              ><img
-                src="../screenshots/drop-outs/04-dropped-out-toast-390.png"
-                alt="A guest's Details showing Dropped out, $450 refunded, with Change refund"
-            /></a>
-            <figcaption>Recorded, with a way to change it</figcaption>
-          </figure>
-          <figure>
-            <a href="../screenshots/drop-outs/07-financials-390.png"
-              ><img
-                src="../screenshots/drop-outs/07-financials-390.png"
-                alt="Trip Financials with $450 under Refunded"
-            /></a>
-            <figcaption>In Trip Financials</figcaption>
-          </figure>
-        </div>
-      </article>
-
-      <article
-        class="entry"
-        id="gift-video"
-        data-status="shipped"
-        data-short="Gift videos"
-        data-summary="Someone given a spot saves a short video of their gift unwrapping, with the giver's note and the crew's notes."
-      >
-        <div class="meta">
-          <span class="chip shipped">SHIPPED</span><time datetime="2026-12-06">Dec 6, 2026</time>
-        </div>
-        <h2>Gift videos to keep</h2>
-        <p>
-          Got a spot as a gift? Tap "Get my gift video" and your phone makes a short video of it:
-          the box popping open, the trip, the note from whoever gave it, and every note your crew
-          left. Save it to your photos and send it to whoever you like.
-        </p>
-        <div class="know">
-          <strong>Good to know</strong>
-          <ul>
-            <li>It's on the gift link, and on the trip page once the gift is claimed.</li>
-            <li>The video is made on your phone. Nothing is uploaded, and there's no sound.</li>
-            <li>Nothing about money is in it.</li>
-          </ul>
-        </div>
-        <div class="shots">
-          <figure>
-            <a href="../screenshots/gift-video/01-making-the-video-390.png"
-              ><img
-                src="../screenshots/gift-video/01-making-the-video-390.png"
-                alt="The gift video playing in a window on a phone while it's made"
-            /></a>
-            <figcaption>Making the video, on a phone</figcaption>
-          </figure>
-          <figure>
-            <a href="../screenshots/gift-video/02-trip-page-after-claiming-390.png"
-              ><img
-                src="../screenshots/gift-video/02-trip-page-after-claiming-390.png"
-                alt="A gifted guest's trip page with a Your gift section and a Get my gift video button"
-            /></a>
-            <figcaption>On the trip page after claiming</figcaption>
-          </figure>
-        </div>
-      </article>
-
-      <article
-        class="entry"
-        id="gift-notes"
-        data-status="shipped"
-        data-short="Notes for gifted guests"
-        data-summary="When a trip has a gifted spot, the crew leaves notes for the person it's for, who reads them when they open their gift."
-      >
-        <div class="meta">
-          <span class="chip shipped">SHIPPED</span><time datetime="2026-12-06">Dec 6, 2026</time>
-        </div>
-        <h2>Notes from the crew for gifted guests</h2>
-        <p>
-          Gave someone their spot? Everyone accepted on the trip now sees a "Notes for" section on
-          the trip page and can leave them a note: happy birthday, see you on the ferry, first round
-          is on me.
-        </p>
-        <p>
-          The person it's for unwraps their gift link to find the notes popping up like a wall of
-          sticky notes, and sees them again at the top of their trip page once they've claimed it.
-        </p>
-        <div class="know">
-          <strong>Good to know</strong>
-          <ul>
-            <li>"Let the crew leave notes" is on to start in the Gift a spot window.</li>
-            <li>Only people on the trip see the notes. Nothing is emailed.</li>
-            <li>Owners can remove any note; everyone else removes their own.</li>
-            <li>Gifting a spot is now a paid feature.</li>
-          </ul>
-        </div>
-        <div class="shots">
-          <figure>
-            <a href="../screenshots/gift-notes/00-notes-on-the-gift-reveal-390.png"
-              ><img
-                src="../screenshots/gift-notes/00-notes-on-the-gift-reveal-390.png"
-                alt="An unwrapped gift link on a phone, with the crew's notes as coloured sticky notes"
-            /></a>
-            <figcaption>The gift link, unwrapped</figcaption>
-          </figure>
-          <figure>
-            <a href="../screenshots/gift-notes/01-notes-from-your-crew-390.png"
-              ><img
-                src="../screenshots/gift-notes/01-notes-from-your-crew-390.png"
-                alt="A gifted guest's trip page on a phone, with notes from their crew near the top"
-            /></a>
-            <figcaption>The gifted guest, on a phone</figcaption>
-          </figure>
-          <figure>
-            <a href="../screenshots/gift-notes/02-notes-for-a-gifted-guest-1280.png"
-              ><img
-                src="../screenshots/gift-notes/02-notes-for-a-gifted-guest-1280.png"
-                alt="The trip page on a computer, with a Notes for section and a box to leave a note"
-            /></a>
-            <figcaption>Everyone else on the trip, on a computer</figcaption>
-          </figure>
-        </div>
-      </article>
-
-      <article
-        class="entry"
-        id="your-trips-joined"
-        data-status="shipped"
-        data-short="Trips you joined"
-        data-summary="Your trips now lists the trips you're going on, waiting on and went on, with your place on each."
-      >
-        <div class="meta">
-          <span class="chip shipped">SHIPPED</span><time datetime="2026-12-03">Dec 3, 2026</time>
-        </div>
-        <h2>Trips you joined, on Your trips</h2>
-        <p>
-          Run one trip and go on others? Your trips now shows them all in one place: the trips you
-          run, the ones you're going on, the ones waiting to accept you and the ones you've been on.
-        </p>
-        <p>
-          A chip on each says where you stand, and Your trip opens your own trip page, with a red
-          count when a payment is due.
-        </p>
-        <div class="know">
-          <strong>Good to know</strong>
-          <ul>
-            <li>Chips: Owner, Organizer, Going, Went, Pending, Waitlist and Signed up others.</li>
-            <li>Trips that are over move to Past trips, as the trips you run already did.</li>
-          </ul>
-        </div>
-        <div class="shots">
-          <figure>
-            <a href="../screenshots/your-trips-joined/01-your-trips-390.png"
-              ><img
-                src="../screenshots/your-trips-joined/01-your-trips-390.png"
-                alt="Your trips on a phone, with trips you run and trips you joined"
-            /></a>
-            <figcaption>On a phone</figcaption>
-          </figure>
-          <figure>
-            <a href="../screenshots/your-trips-joined/01-your-trips-1280.png"
-              ><img
-                src="../screenshots/your-trips-joined/01-your-trips-1280.png"
-                alt="Your trips on a computer, with role chips on each trip"
-            /></a>
-            <figcaption>On a computer</figcaption>
-          </figure>
-        </div>
-      </article>
-
-      <article
-        class="entry"
-        id="guest-requests"
-        data-status="shipped"
-        data-short="Requested Guest Info"
-        data-summary="Organizers can ask every guest the same questions, like pickup times, and see who hasn't answered."
-      >
-        <div class="meta">
-          <span class="chip shipped">SHIPPED</span><time datetime="2026-11-29">Nov 29, 2026</time>
-        </div>
-        <h2>Requested Guest Info</h2>
-        <p>
-          Need everyone's pickup time, or what they eat? Tap New request on Trip Control, add your
-          questions, and send it now or pick the day it goes out. We email each guest when it does,
-          and they answer at the top of their trip page.
-        </p>
-        <p>
-          Answers shows who you're still waiting on, a count for each choice and everyone's answers,
-          ready to download. Heard back by text? Answer for them yourself.
-        </p>
-        <div class="know">
-          <strong>Good to know</strong>
-          <ul>
-            <li>
-              Questions can be a short answer, a place (it opens in Maps), a date and time, or a
-              pick-one list.
-            </li>
-            <li>
-              Once the answer-by date passes, anyone still waiting shows in your Actions with a
-              Remind button.
-            </li>
-            <li>
-              Only you, your co-organizers and each guest (or whoever signed them up) see their
-              answers. We keep them encrypted and delete them 30 days after the trip.
-            </li>
-          </ul>
-        </div>
-        <div class="shots">
-          <figure>
-            <a href="../screenshots/guest-requests/02-new-request-390.png"
-              ><img
-                src="../screenshots/guest-requests/02-new-request-390.png"
-                alt="The New request dialog with pickup questions"
-            /></a>
-            <figcaption>Ask your questions</figcaption>
-          </figure>
-          <figure>
-            <a href="../screenshots/guest-requests/05-guest-answer-390.png"
-              ><img
-                src="../screenshots/guest-requests/05-guest-answer-390.png"
-                alt="A guest answering the pickup questions on their trip page"
-            /></a>
-            <figcaption>Guests answer on their trip page</figcaption>
-          </figure>
-          <figure>
-            <a href="../screenshots/guest-requests/06-answers-390.png"
-              ><img
-                src="../screenshots/guest-requests/06-answers-390.png"
-                alt="The answers, with who hasn't answered yet"
-            /></a>
-            <figcaption>See who's answered</figcaption>
-          </figure>
-        </div>
-      </article>
-
-      <article
-        class="entry"
-        id="remove-guest"
-        data-status="shipped"
-        data-short="Remove a guest"
-        data-summary="Organizers can take someone who signed up by mistake off the trip completely, as long as no payment was recorded."
-      >
-        <div class="meta">
-          <span class="chip shipped">SHIPPED</span><time datetime="2026-11-28">Nov 28, 2026</time>
-        </div>
-        <h2>Remove a guest</h2>
-        <p>
-          Someone signed up by mistake, or you ran a test? Open their Details in Trip Control and
-          tap Remove from trip. They come off the trip completely, and can sign up again later.
-        </p>
-        <div class="know">
-          <strong>Good to know</strong>
-          <ul>
-            <li>
-              Only when no payment was ever recorded for them. Otherwise, turn them down so their
-              payments stay on record.
-            </li>
-            <li>A gift they claimed opens again, so its link works.</li>
-            <li>We email them that they were removed. It can't be undone.</li>
-          </ul>
-        </div>
-      </article>
-
-      <article
-        class="entry"
-        id="gift-a-spot"
-        data-status="shipped"
-        data-short="Gift a spot"
-        data-summary="Organizers can give someone their spot as a gift: a private link they unwrap, then they sign up with nothing to pay."
-      >
-        <div class="meta">
-          <span class="chip shipped">SHIPPED</span><time datetime="2026-11-28">Nov 28, 2026</time>
-        </div>
-        <h2>Gift a spot</h2>
-        <p>
-          Treat someone to the trip. Tap Gift a spot in Manage Guests, pick the occasion, add a
-          note, and wrap it up. You get a private link to text them.
-        </p>
-        <p>
-          They open a wrapped gift, unwrap it to see the trip, and sign up with nothing to pay.
-          They're accepted the moment they sign, and their share counts as money you put in, so
-          nobody else's price changes.
-        </p>
-        <div class="know">
-          <strong>Good to know</strong>
-          <ul>
-            <li>
-              The link holds a spot until it's claimed, works once, and you can cancel it any time.
-            </li>
-            <li>
-              The text preview shows only a wrapped gift, never the trip. A birthday adds balloons.
-            </li>
-            <li>
-              Someone already on the trip? Gift this spot in their Details covers what they have
-              left.
-            </li>
-          </ul>
-        </div>
-        <div class="shots">
-          <figure>
-            <a href="../screenshots/gift-a-spot/01-gift-dialog-390.png"
-              ><img
-                src="../screenshots/gift-a-spot/01-gift-dialog-390.png"
-                alt="The Gift a spot dialog with Birthday picked"
-            /></a>
-            <figcaption>Pick the occasion and add a note</figcaption>
-          </figure>
-          <figure>
-            <a href="../screenshots/gift-a-spot/04-wrapped-390.png"
-              ><img
-                src="../screenshots/gift-a-spot/04-wrapped-390.png"
-                alt="A wrapped gift with balloons"
-            /></a>
-            <figcaption>What they open</figcaption>
-          </figure>
-          <figure>
-            <a href="../screenshots/gift-a-spot/05-unwrapped-390.png"
-              ><img
-                src="../screenshots/gift-a-spot/05-unwrapped-390.png"
-                alt="The unwrapped gift showing the trip and a note"
-            /></a>
-            <figcaption>Unwrapped: the trip, the note, nothing to pay</figcaption>
-          </figure>
-        </div>
-      </article>
-
-      <article
-        class="entry"
-        id="trip-text-formatting"
-        data-status="shipped"
-        data-short="Bullets and bold in trip text"
-        data-summary="Organizers can add bullets, numbered lists, bold, italic and links to the trip description, their sections and announcements."
-      >
-        <div class="meta">
-          <span class="chip shipped">SHIPPED</span><time datetime="2026-11-28">Nov 28, 2026</time>
-        </div>
-        <h2>Bullets and bold in trip text</h2>
-        <p>
-          The text you write for your crew can now have a little formatting. Start a line with a
-          dash for a bullet or a number for a numbered list, put two stars around words for bold,
-          and write a link as [the words to tap](https://…).
-        </p>
-        <p>
-          It works in About the trip, in your own sections and in announcements, and announcement
-          emails show it too. Your line breaks stay as you typed them, so text you already wrote
-          looks the same.
-        </p>
-        <div class="know">
-          <strong>Good to know</strong>
-          <ul>
-            <li>
-              A one-line hint under each box shows how, and Formatting help opens the full list.
-            </li>
-            <li>Links open in a new tab, and only web, email and phone links work.</li>
-          </ul>
-        </div>
-        <div class="shots">
-          <figure>
-            <a href="../screenshots/trip-text-formatting/01-about-the-trip-1280.png"
-              ><img
-                src="../screenshots/trip-text-formatting/01-about-the-trip-1280.png"
-                alt="About the trip with a bulleted list, bold words and a link"
-            /></a>
-            <figcaption>About the trip with a list, bold and a link</figcaption>
-          </figure>
-          <figure>
-            <a href="../screenshots/trip-text-formatting/02-section-390.png"
-              ><img
-                src="../screenshots/trip-text-formatting/02-section-390.png"
-                alt="A What to pack section with a numbered list, on a phone"
-            /></a>
-            <figcaption>A numbered list in a section, on a phone</figcaption>
-          </figure>
-        </div>
-      </article>
-      <article
-        class="entry"
-        id="vendor-reminders"
-        data-status="shipped"
-        data-short="Vendor payment reminders"
-        data-summary="Organizers get an email a week before a vendor payment is due and on the day, and it waits in Trip Control's Actions until it's marked paid."
-      >
-        <div class="meta">
-          <span class="chip shipped">SHIPPED</span><time datetime="2026-11-28">Nov 28, 2026</time>
-        </div>
-        <h2>Vendor payment reminders</h2>
-        <p>
-          Give a vendor cost a due date and Travel HQ reminds you to pay it. A week before it's due,
-          and again the morning it's due, everyone who runs the trip gets an email with the amount,
-          who it's for and a button to Trip Control.
-        </p>
-        <p>
-          From a week before, it also waits in your Actions, and turns red if the date passes. Tap
-          Mark paid once you've paid and the reminders stop.
-        </p>
-        <div class="know">
-          <strong>Good to know</strong>
-          <ul>
-            <li>Only costs marked "Not yet" with a "Due by" date get reminders.</li>
-            <li>Change the due date and the reminders start over for the new date.</li>
-            <li>Guests never see your vendor costs. Travel HQ only records them.</li>
-          </ul>
-        </div>
-        <div class="shots">
-          <figure>
-            <a href="../screenshots/vendor-reminders/01-actions-1280.png"
-              ><img
-                src="../screenshots/vendor-reminders/01-actions-1280.png"
-                alt="Trip Control's Actions with two vendor payments"
-            /></a>
-            <figcaption>Vendor payments due soon or overdue, in Actions</figcaption>
-          </figure>
-          <figure>
-            <a href="../screenshots/vendor-reminders/03-marked-paid-390.png"
-              ><img
-                src="../screenshots/vendor-reminders/03-marked-paid-390.png"
-                alt="A vendor payment marked paid, with Undo"
-            /></a>
-            <figcaption>Mark paid, with Undo</figcaption>
-          </figure>
-          <figure>
-            <a href="../screenshots/vendor-reminders/04-email-390.png"
-              ><img src="../screenshots/vendor-reminders/04-email-390.png" alt="The reminder email"
-            /></a>
-            <figcaption>The email a week before</figcaption>
-          </figure>
-        </div>
-      </article>
-
-      <article
-        class="entry"
-        id="room-planner"
-        data-status="shipped"
-        data-short="Room planner"
-        data-summary="Organizers lay out the house, drag people onto beds to work out who sleeps where, and apply the rooms to the trip when they've decided."
-      >
-        <div class="meta">
-          <span class="chip shipped">SHIPPED</span><time datetime="2026-11-21">Nov 21, 2026</time>
-        </div>
-        <h2>Room planner</h2>
-        <p>
-          Work out who sleeps where the way you'd sketch it on paper. Open Room planner from Trip
-          Control, lay out each floor with its rooms, bathrooms and other landmarks, and drag people
-          onto beds: guests who signed up, people on the Interested list, or any name you type in.
-        </p>
-        <p>
-          Move people around as often as you like and save it as a draft. Nothing changes for guests
-          until you press Apply rooms, which shows every move and what it does to each guest's
-          balance before anything happens.
-        </p>
-        <div class="know">
-          <strong>Good to know</strong>
-          <ul>
-            <li>
-              A paid feature, for trips with two or more rooms. Planning works on a computer; a
-              phone shows the draft.
-            </li>
-            <li>
-              A move to a room at a different price adds the charge or credit to that guest's
-              balance. Emailing guests their new room is up to you.
-            </li>
-            <li>
-              Typed names and people on the Interested list stay in the planner and are never
-              emailed.
-            </li>
-          </ul>
-        </div>
-        <div class="shots">
-          <figure>
-            <a href="../screenshots/room-planner/01-planner-1280.png"
-              ><img
-                src="../screenshots/room-planner/01-planner-1280.png"
-                alt="The room planner with three parts of a house"
-            /></a>
-            <figcaption>Floors, rooms and landmarks, with people on beds</figcaption>
-          </figure>
-          <figure>
-            <a href="../screenshots/room-planner/02-apply-1280.png"
-              ><img
-                src="../screenshots/room-planner/02-apply-1280.png"
-                alt="Apply rooms, listing each move"
-            /></a>
-            <figcaption>Every move and its price change, before anything happens</figcaption>
-          </figure>
-          <figure>
-            <a href="../screenshots/room-planner/03-planner-390.png"
-              ><img
-                src="../screenshots/room-planner/03-planner-390.png"
-                alt="The draft as a list on a phone"
-            /></a>
-            <figcaption>On a phone, the draft as a list</figcaption>
-          </figure>
-        </div>
-      </article>
-
-      <article
-        class="entry"
-        id="trip-sections"
-        data-status="shipped"
-        data-short="Your own trip page sections"
-        data-summary="Organizers add their own sections to the trip page, like Transportation or What to pack, each with text, photos and a choice of who sees it."
-      >
-        <div class="meta">
-          <span class="chip shipped">SHIPPED</span><time datetime="2026-11-15">Nov 15, 2026</time>
-        </div>
-        <h2>Your own trip page sections</h2>
-        <p>
-          The trip page now has room for whatever your crew needs to know. In the editor's Sign-ups
-          and the trip page step, tap Add section, give it a title (or tap an idea like
-          Transportation), write it the way you'd text the group, and add a few photos.
-        </p>
-        <p>
-          Each section can be for everyone with the link, or for accepted guests only. That's handy
-          for meeting points and pickup times you'd rather not put on a public page.
-        </p>
-        <div class="know">
-          <strong>Good to know</strong>
-          <ul>
-            <li>Up to 6 sections, each with up to 6 photos. They show after the highlights.</li>
-            <li>A trip can now have 50 photos in all, up from 15, sections included.</li>
-            <li>
-              "Accepted guests only" sections never show on the public trip page, only on an
-              accepted guest's own.
-            </li>
-          </ul>
-        </div>
-        <div class="shots">
-          <figure>
-            <a href="../screenshots/trip-sections/03-add-section-transportation-390.png"
-              ><img
-                src="../screenshots/trip-sections/03-add-section-transportation-390.png"
-                alt="Adding a Transportation section on a phone"
-            /></a>
-            <figcaption>Tap a title idea or write your own</figcaption>
-          </figure>
-          <figure>
-            <a href="../screenshots/trip-sections/01-sections-card-1280.png"
-              ><img
-                src="../screenshots/trip-sections/01-sections-card-1280.png"
-                alt="The Sections card in the trip editor"
-            /></a>
-            <figcaption>Your sections, in the order guests see them</figcaption>
-          </figure>
-          <figure>
-            <a href="../screenshots/trip-sections/07-trip-page-accepted-guest-1280.png"
-              ><img
-                src="../screenshots/trip-sections/07-trip-page-accepted-guest-1280.png"
-                alt="Sections on an accepted guest's trip page"
-            /></a>
-            <figcaption>An accepted guest sees every section</figcaption>
-          </figure>
-        </div>
-      </article>
-
-      <article
-        class="entry"
-        id="trip-change-requests"
-        data-status="shipped"
-        data-short="Trip change requests"
-        data-summary="Guests on a trip can ask the organizers for a change, and organizers track each request in their Actions until it's done."
-      >
-        <div class="meta">
-          <span class="chip shipped">SHIPPED</span><time datetime="2026-11-15">Nov 15, 2026</time>
-        </div>
-        <h2>Trip change requests</h2>
-        <p>
-          Once you're accepted on a trip, you can tap "Request a trip change" on the trip page and
-          say what you'd like changed: a different room, new dates, anything. Only the organizers
-          see it, and you see their answer right there.
-        </p>
-        <p>
-          Organizers get each request in their Actions on Trip Control. They can keep notes on it
-          while they sort it out, then mark it done or not possible. We email the guest either way.
-        </p>
-        <div class="know">
-          <strong>Good to know</strong>
-          <ul>
-            <li>Requests are always private. They never show on the trip page for anyone else.</li>
-            <li>Organizers' notes are for organizers only. Guests never see them.</li>
-            <li>
-              Closing a request doesn't change anything by itself: the organizer makes the change
-              first, on the guest's Details.
-            </li>
-          </ul>
-        </div>
-        <div class="shots">
-          <figure>
-            <a href="../screenshots/trip-change-requests/02-request-dialog-390.png"
-              ><img
-                src="../screenshots/trip-change-requests/02-request-dialog-390.png"
-                alt="The Request a trip change dialog on a phone"
-            /></a>
-            <figcaption>Guests describe the change they'd like</figcaption>
-          </figure>
-          <figure>
-            <a href="../screenshots/trip-change-requests/04-actions-row-1280.png"
-              ><img
-                src="../screenshots/trip-change-requests/04-actions-row-1280.png"
-                alt="A trip change request in the organizer's Actions"
-            /></a>
-            <figcaption>Each request waits in your Actions</figcaption>
-          </figure>
-          <figure>
-            <a href="../screenshots/trip-change-requests/06-close-dialog-1280.png"
-              ><img
-                src="../screenshots/trip-change-requests/06-close-dialog-1280.png"
-                alt="Closing a request as done, with a note to the guest"
-            /></a>
-            <figcaption>Mark it done or not possible, with a note</figcaption>
-          </figure>
-        </div>
-      </article>
-
-      <article
-        class="entry"
-        id="announce-interested"
-        data-status="shipped"
-        data-short="Updates for people who are interested"
-        data-summary="Organizers can email an announcement to their Interested list too, so people who aren't on the trip yet hear the news."
-      >
-        <div class="meta">
-          <span class="chip shipped">SHIPPED</span><time datetime="2026-11-14">Nov 14, 2026</time>
-        </div>
-        <h2>Updates for people who are interested</h2>
-        <p>
-          Posting an announcement on Trip Control? Tick "Also email the Interested list" and
-          everyone who said they're interested, but isn't on the trip yet, gets it by email too. It
-          works on a save the date before anyone has joined.
-        </p>
-        <p>It's your call each time: the box starts unticked. Their replies come to your email.</p>
-        <div class="know">
-          <strong>Good to know</strong>
-          <ul>
-            <li>
-              Interested people only get the email. The announcement doesn't show to them on the
-              trip page, and they can't reply under it.
-            </li>
-            <li>Each email has a link to stop updates for that trip.</li>
-            <li>Someone already on the trip gets one email, never two.</li>
-          </ul>
-        </div>
-        <div class="shots">
-          <figure>
-            <a href="../screenshots/announce-interested/01-post-dialog-1280.png"
-              ><img
-                src="../screenshots/announce-interested/01-post-dialog-1280.png"
-                alt="Post an announcement with the Also email the Interested list box ticked"
-            /></a>
-            <figcaption>One tick sends it to the Interested list too</figcaption>
-          </figure>
-          <figure>
-            <a href="../screenshots/announce-interested/04-email-1280.png"
-              ><img
-                src="../screenshots/announce-interested/04-email-1280.png"
-                alt="The email an interested person gets, with a link to stop updates"
-            /></a>
-            <figcaption>What interested people get</figcaption>
-          </figure>
-        </div>
-      </article>
-
-      <article
-        class="entry"
-        id="organizer-help"
-        data-status="shipped"
-        data-short="Help on every organizer page"
-        data-summary="A Help button on the trip editor and Trip Control answers organizers' questions for the page they're on, and lets them ask us."
-      >
-        <div class="meta">
-          <span class="chip shipped">SHIPPED</span><time datetime="2026-11-02">Nov 2, 2026</time>
-        </div>
-        <h2>Help on every organizer page</h2>
-        <p>
-          Stuck on a step? Tap Help at the bottom right of the trip editor or Trip Control. It opens
-          on the questions people ask about the page you're on, like "Can a guest enter a payment
-          themselves?" on the Payments step, with every other topic folded underneath and a search.
-        </p>
-        <p>
-          Not there? Ask us a question from the same place and we'll email you the answer. Good
-          questions join the help for every organizer, without your name.
-        </p>
-        <div class="know">
-          <strong>Good to know</strong>
-          <ul>
-            <li>The first answers cover the questions organizers ask most.</li>
-            <li>Help is for organizers. Guests still ask about a trip in its own Questions.</li>
-          </ul>
-        </div>
-        <div class="shots">
-          <figure>
-            <a href="../screenshots/organizer-help/01-help-button-1280.png"
-              ><img
-                src="../screenshots/organizer-help/01-help-button-1280.png"
-                alt="The trip editor's Sign-ups step with the purple Help button at the bottom right"
-            /></a>
-            <figcaption>The Help button on every organizer page</figcaption>
-          </figure>
-          <figure>
-            <a href="../screenshots/organizer-help/02-help-panel-1280.png"
-              ><img
-                src="../screenshots/organizer-help/02-help-panel-1280.png"
-                alt="Help open: questions for this page, all topics, and Ask us a question"
-            /></a>
-            <figcaption>Questions for the page you're on come first</figcaption>
-          </figure>
-        </div>
-      </article>
-
-      <article
-        class="entry"
-        id="organizer-going-too"
-        data-status="shipped"
-        data-short="Organizers going on their own trip"
-        data-summary="An organizer who is going on the trip takes a spot in one step from Trip Control, with no agreement to sign and nothing to accept."
-      >
-        <div class="meta">
-          <span class="chip shipped">SHIPPED</span><time datetime="2026-11-01">Nov 1, 2026</time>
-        </div>
-        <h2>Organizers going on their own trip</h2>
-        <p>
-          Hosting and going? Answer "Are you going on this trip too?" beside the number of spots in
-          the trip editor, or press "I'm going too" in Manage Guests on Trip Control. You take one
-          of the trip's spots at once, marked Organizer, with no trip agreement to sign and no need
-          to accept yourself.
-        </p>
-        <p>
-          You start owing nothing. If you're paying your share into the trip, add a charge to your
-          own balance in your Details, and log what you put in like any payment.
-        </p>
-        <div class="know">
-          <strong>Good to know</strong>
-          <ul>
-            <li>Every owner and organizer on the trip can do it, each for themselves.</li>
-            <li>It needs a free spot. "I'm not going" on your own row gives the spot back.</li>
-            <li>You get key date reminders like everyone else, but no payment reminders.</li>
-          </ul>
-        </div>
-      </article>
-
-      <article
-        class="entry"
-        id="status-and-release-notes"
-        data-status="shipped"
-        data-short="Status page and release notes"
-        data-summary="Travel HQ watches itself for server errors and shows it on a public status page, and this page lists what changed."
-      >
-        <div class="meta">
-          <span class="chip shipped">SHIPPED</span><time datetime="2026-10-31">Oct 31, 2026</time>
-        </div>
-        <h2>Status page and release notes</h2>
-        <p>
-          Travel HQ now checks itself every five minutes. If anyone hit a server error in the last
-          15 minutes, or Travel HQ doesn't answer, the team gets an email and the Travel HQ row on
-          the public status page turns red.
-        </p>
-        <p>
-          This page is new too: what changed, newest first, linked from the bottom of every page.
-        </p>
-        <div class="know">
-          <strong>Good to know</strong>
-          <ul>
-            <li>
-              The check counts that something failed and where, never whose trip or who it was.
-            </li>
-          </ul>
-        </div>
-      </article>
-
-      <article
-        class="entry"
-        id="launch"
-        data-status="shipped"
-        data-short="Initial release"
-        data-summary="Run a group trip from one place: a trip page, sign-ups with a signed agreement, payment plans, reminders and announcements."
-      >
-        <div class="meta">
-          <span class="chip shipped">SHIPPED</span><time datetime="2026-10-31">Oct 31, 2026</time>
-        </div>
-        <h2>Initial release: Travel HQ is live</h2>
-        <p>
-          Travel HQ v1 went live at travel-hq.app on October 31, 2026. An organizer builds one trip
-          page with photos, highlights, key dates and a FAQ, and shares its link (or a flyer made
-          from it) with the group. Guests tap "I want to join", sign the trip agreement and,
-          depending on how the trip runs, are accepted first or pay first.
-        </p>
-        <p>
-          Trip Control puts what needs the organizer at the top: guests to accept, payments to
-          confirm, questions to answer. Trip Financials shows who has paid and who owes what, with
-          exports for a spreadsheet. Guests pay the organizer directly, by Zelle, Cash App or cash,
-          and Travel HQ keeps the record. It never moves the money.
-        </p>
-        <div class="know">
-          <strong>Good to know</strong>
-          <ul>
-            <li>
-              Payment plans with installments, scheduled email reminders (guests can stop them), and
-              forwarded payment receipts matched to the guest who paid.
-            </li>
-            <li>
-              Rooms with a picture of each, an optional price per room, a waitlist for full trips,
-              and one person signing up and paying for travelers they look after.
-            </li>
-            <li>Announcements go to accepted guests on the trip page, and they can reply.</li>
-            <li>
-              An owner adds co-organizers on the People screen, and can delete a trip after
-              downloading everything on it.
-            </li>
-            <li>
-              During the early access preview, the Travel HQ team starts new trips; anyone else can
-              ask for early access. Text messages aren't sent yet; email is.
-            </li>
-          </ul>
-        </div>
-        <div class="shots">
-          <figure>
-            <a href="../screenshots/trip-faq/01-trip-page-questions-desktop.png"
-              ><img
-                src="../screenshots/trip-faq/01-trip-page-questions-desktop.png"
-                alt="A trip page: highlights, who's going, key dates, questions and the join button"
-            /></a>
-            <figcaption>The trip page guests open from the group chat</figcaption>
-          </figure>
-          <figure>
-            <a href="../screenshots/pay-for-travelers/05-organizer-actions-1280.png"
-              ><img
-                src="../screenshots/pay-for-travelers/05-organizer-actions-1280.png"
-                alt="Trip Control: the actions that need the organizer, one row each"
-            /></a>
-            <figcaption>Trip Control: what needs the organizer, at the top</figcaption>
-          </figure>
-          <figure>
-            <a href="../screenshots/balance-adjustments/06-trip-financials-1280.png"
-              ><img
-                src="../screenshots/balance-adjustments/06-trip-financials-1280.png"
-                alt="Trip Financials: collected, still owed and each guest's balance"
-            /></a>
-            <figcaption>Trip Financials: who has paid and who owes what</figcaption>
-          </figure>
-          <figure>
-            <a href="../screenshots/receipt-forwarding/02-match-receipt-dialog-1280.png"
-              ><img
-                src="../screenshots/receipt-forwarding/02-match-receipt-dialog-1280.png"
-                alt="Match this receipt: a forwarded Zelle receipt matched to the guest it paid for"
-            /></a>
-            <figcaption>A forwarded receipt, matched to the guest it paid for</figcaption>
-          </figure>
-        </div>
-      </article>
+      <section class="month" id="2026-12" aria-labelledby="2026-12-h">
+        <h2 id="2026-12-h">December 2026</h2>
+        <article
+          class="entry"
+          id="organizer-only-dates"
+          data-area="trip-page"
+          data-kind="new"
+          data-paid="true"
+        >
+          <div class="when"><time datetime="2026-12-16">Dec 16</time><span>2026</span></div>
+          <div class="card">
+            <div class="text">
+              <div class="tags">
+                <span class="tag kind-new">New</span><span class="tag area">Trip page</span
+                ><span class="tag paid"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    width="12"
+                    height="12"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path
+                      d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z"
+                      fill="currentColor"
+                    /></svg
+                  >Paid feature</span
+                >
+              </div>
+              <h3>Key dates only organizers see</h3>
+              <p class="pitch">
+                Keep to-dos like "Send the rooming list to the villa" with the trip's key dates,
+                where only the people running the trip see them.
+              </p>
+              <h4>How it works</h4>
+              <ul>
+                <li>
+                  Tick "Only organizers" on a key date. Guests never see it, on the trip page or in
+                  their emails.
+                </li>
+                <li>Its reminder goes to you and your co-organizers, not the whole crew.</li>
+                <li>
+                  From its reminder day (or a week before), it waits in your Actions until someone
+                  taps Mark done.
+                </li>
+                <li>For a bill to pay, use Vendor costs in Trip Financials instead.</li>
+              </ul>
+              <p class="where">
+                <strong>Where to find it</strong> <span>Edit trip</span>
+                <span aria-hidden="true">›</span> <span>Trip basics</span>
+                <span aria-hidden="true">›</span> <span>Key dates</span>
+                <span aria-hidden="true">›</span> <span>Only organizers</span>
+              </p>
+            </div>
+            <figure class="shot">
+              <a href="../screenshots/organizer-only-dates/release-note.png"
+                ><span class="frame"
+                  ><img
+                    src="../screenshots/organizer-only-dates/release-note.png"
+                    alt='"Book the private chef" waiting in Actions, with Mark done'
+                    loading="lazy"
+                    width="1600"
+                    height="1000" /></span
+              ></a>
+              <figcaption>"Book the private chef" waiting in Actions, with Mark done</figcaption>
+            </figure>
+          </div>
+        </article>
+        <article class="entry" id="trips-without-payments" data-area="payments" data-kind="new">
+          <div class="when"><time datetime="2026-12-08">Dec 8</time><span>2026</span></div>
+          <div class="card">
+            <div class="text">
+              <div class="tags">
+                <span class="tag kind-new">New</span><span class="tag area">Payments</span>
+              </div>
+              <h3>Trips that don't collect payments</h3>
+              <p class="pitch">
+                Everyone booking their own flights and rooms? Run the trip in Travel HQ with no
+                price and no payment steps.
+              </p>
+              <h4>How it works</h4>
+              <ul>
+                <li>
+                  Answer "No" to "Are you collecting payments in Travel HQ?" and the editor skips
+                  Pricing and Payments.
+                </li>
+                <li>
+                  Guests join with the join form and the Terms of Use, with no trip agreement to
+                  sign.
+                </li>
+                <li>
+                  You still get the guest list, announcements, key date reminders and the waitlist.
+                </li>
+                <li>The answer locks once the first guest joins.</li>
+              </ul>
+              <p class="where">
+                <strong>Where to find it</strong> <span>Edit trip</span>
+                <span aria-hidden="true">›</span> <span>Trip basics</span>
+                <span aria-hidden="true">›</span>
+                <span>Are you collecting payments in Travel HQ?</span>
+              </p>
+            </div>
+            <figure class="shot">
+              <a href="../screenshots/trips-without-payments/release-note.png"
+                ><span class="frame"
+                  ><img
+                    src="../screenshots/trips-without-payments/release-note.png"
+                    alt="The question in Trip basics"
+                    loading="lazy"
+                    width="1600"
+                    height="1000" /></span
+              ></a>
+              <figcaption>The question in Trip basics</figcaption>
+            </figure>
+          </div>
+        </article>
+        <article
+          class="entry"
+          id="ways-per-payment"
+          data-area="payments"
+          data-kind="new"
+          data-paid="true"
+        >
+          <div class="when"><time datetime="2026-12-08">Dec 8</time><span>2026</span></div>
+          <div class="card">
+            <div class="text">
+              <div class="tags">
+                <span class="tag kind-new">New</span><span class="tag area">Payments</span
+                ><span class="tag paid"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    width="12"
+                    height="12"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path
+                      d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z"
+                      fill="currentColor"
+                    /></svg
+                  >Paid feature</span
+                >
+              </div>
+              <h3>Different ways to pay for different payments</h3>
+              <p class="pitch">
+                Deposit to you, the rest straight to the resort: each payment says who gets it, so
+                nobody sends the resort's $600 to your Cash App.
+              </p>
+              <h4>How it works</h4>
+              <ul>
+                <li>
+                  Tick "Some payments are paid a different way", add the resort, and tap the
+                  payments it gets.
+                </li>
+                <li>
+                  Every way to pay has its own note for guests, like "Put your name in the memo"
+                  (free for everyone).
+                </li>
+                <li>
+                  Guests see only who gets the payment they owe next, and reminders say "Send $600
+                  this way".
+                </li>
+                <li>
+                  Payments to the resort are tracked like the rest: the guest taps I've paid and you
+                  confirm.
+                </li>
+              </ul>
+              <p class="where">
+                <strong>Where to find it</strong> <span>Edit trip</span>
+                <span aria-hidden="true">›</span> <span>Payments</span>
+                <span aria-hidden="true">›</span> <span>How to pay</span>
+              </p>
+            </div>
+            <figure class="shot">
+              <a href="../screenshots/ways-per-payment/release-note.png"
+                ><span class="frame"
+                  ><img
+                    src="../screenshots/ways-per-payment/release-note.png"
+                    alt="Each payment, and who gets it"
+                    loading="lazy"
+                    width="1600"
+                    height="1000" /></span
+              ></a>
+              <figcaption>Each payment, and who gets it</figcaption>
+            </figure>
+          </div>
+        </article>
+        <article class="entry" id="drop-outs" data-area="payments" data-kind="new">
+          <div class="when"><time datetime="2026-12-07">Dec 7</time><span>2026</span></div>
+          <div class="card">
+            <div class="text">
+              <div class="tags">
+                <span class="tag kind-new">New</span><span class="tag area">Payments</span>
+              </div>
+              <h3>Drop-outs, with the refund worked out</h3>
+              <p class="pitch">
+                Someone bailed? Tap Dropped out and Travel HQ works out the refund from what they
+                paid and the terms they signed.
+              </p>
+              <h4>How it works</h4>
+              <ul>
+                <li>
+                  On a trip that keeps the deposit, everything but the first payment goes back.
+                </li>
+                <li>
+                  On a trip that refunds once the spot is filled, it starts at $0. Tap "Change
+                  refund" once someone takes the spot.
+                </li>
+                <li>You can change the amount, but never above what they paid.</li>
+                <li>
+                  We email them what they paid, what you kept and what you sent back. You send the
+                  money; we keep the record.
+                </li>
+              </ul>
+              <p class="where">
+                <strong>Where to find it</strong> <span>Trip Control</span>
+                <span aria-hidden="true">›</span> <span>Manage Guests</span>
+                <span aria-hidden="true">›</span> <span>Details</span>
+                <span aria-hidden="true">›</span> <span>Dropped out</span>
+              </p>
+            </div>
+            <figure class="shot">
+              <a href="../screenshots/drop-outs/release-note.png"
+                ><span class="frame"
+                  ><img
+                    src="../screenshots/drop-outs/release-note.png"
+                    alt="The refund, worked out from what Simone paid"
+                    loading="lazy"
+                    width="1600"
+                    height="1000" /></span
+              ></a>
+              <figcaption>The refund, worked out from what Simone paid</figcaption>
+            </figure>
+          </div>
+        </article>
+        <article class="entry" id="gift-video" data-area="guests" data-kind="new" data-paid="true">
+          <div class="when"><time datetime="2026-12-06">Dec 6</time><span>2026</span></div>
+          <div class="card">
+            <div class="text">
+              <div class="tags">
+                <span class="tag kind-new">New</span><span class="tag area">Guests</span
+                ><span class="tag paid"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    width="12"
+                    height="12"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path
+                      d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z"
+                      fill="currentColor"
+                    /></svg
+                  >Paid feature</span
+                >
+              </div>
+              <h3>Gift videos to keep</h3>
+              <p class="pitch">
+                Got a spot as a gift? Tap Get my gift video and your phone makes a short video of
+                the reveal to save and share.
+              </p>
+              <h4>How it works</h4>
+              <ul>
+                <li>
+                  The video shows the box popping open, the trip, the note from whoever gave it and
+                  every note from the crew.
+                </li>
+                <li>It's made on your phone. Nothing is uploaded, and there's no sound.</li>
+                <li>Nothing about money is in it.</li>
+              </ul>
+              <p class="where">
+                <strong>Where to find it</strong>
+                <span>Gift link (or the trip page once claimed)</span>
+                <span aria-hidden="true">›</span> <span>Get my gift video</span>
+              </p>
+            </div>
+            <figure class="shot">
+              <a href="../screenshots/gift-video/release-note.png"
+                ><span class="frame"
+                  ><img
+                    src="../screenshots/gift-video/release-note.png"
+                    alt="Get my gift video, on the gift link"
+                    loading="lazy"
+                    width="1600"
+                    height="1000" /></span
+              ></a>
+              <figcaption>Get my gift video, on the gift link</figcaption>
+            </figure>
+          </div>
+        </article>
+        <article class="entry" id="gift-notes" data-area="guests" data-kind="new" data-paid="true">
+          <div class="when"><time datetime="2026-12-06">Dec 6</time><span>2026</span></div>
+          <div class="card">
+            <div class="text">
+              <div class="tags">
+                <span class="tag kind-new">New</span><span class="tag area">Guests</span
+                ><span class="tag paid"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    width="12"
+                    height="12"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path
+                      d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z"
+                      fill="currentColor"
+                    /></svg
+                  >Paid feature</span
+                >
+              </div>
+              <h3>Notes from the crew for gifted guests</h3>
+              <p class="pitch">
+                Everyone on the trip can leave a gifted guest a note, like "First round is on me",
+                that pops up when they unwrap their gift.
+              </p>
+              <h4>How it works</h4>
+              <ul>
+                <li>
+                  Accepted guests see a "Notes for" section on the trip page and write their note
+                  there.
+                </li>
+                <li>
+                  The person it's for sees the notes like a wall of sticky notes, then at the top of
+                  their trip page.
+                </li>
+                <li>Only people on the trip see the notes, and nothing is emailed.</li>
+                <li>Turn it off with "Let the crew leave notes" in the Gift a spot window.</li>
+              </ul>
+              <p class="where">
+                <strong>Where to find it</strong> <span>Trip page</span>
+                <span aria-hidden="true">›</span> <span>Notes for</span>
+              </p>
+            </div>
+            <figure class="shot">
+              <a href="../screenshots/gift-notes/release-note.png"
+                ><span class="frame"
+                  ><img
+                    src="../screenshots/gift-notes/release-note.png"
+                    alt="The notes, popping up as the gift is unwrapped"
+                    loading="lazy"
+                    width="1600"
+                    height="1000" /></span
+              ></a>
+              <figcaption>The notes, popping up as the gift is unwrapped</figcaption>
+            </figure>
+          </div>
+        </article>
+        <article class="entry" id="your-trips-joined" data-area="guests" data-kind="improved">
+          <div class="when"><time datetime="2026-12-03">Dec 3</time><span>2026</span></div>
+          <div class="card">
+            <div class="text">
+              <div class="tags">
+                <span class="tag kind-improved">Improved</span><span class="tag area">Guests</span>
+              </div>
+              <h3>Trips you joined, on Your trips</h3>
+              <p class="pitch">
+                Run one trip and go on others? Your trips now shows them all in one place, with
+                where you stand on each.
+              </p>
+              <h4>How it works</h4>
+              <ul>
+                <li>
+                  Chips say where you stand: Owner, Organizer, Going, Went, Pending, Waitlist or
+                  Signed up others.
+                </li>
+                <li>Your trip opens your own trip page, with a red count when a payment is due.</li>
+                <li>Trips that are over move to Past trips.</li>
+              </ul>
+              <p class="where">
+                <strong>Where to find it</strong> <span>Account menu</span>
+                <span aria-hidden="true">›</span> <span>Your trips</span>
+              </p>
+            </div>
+            <figure class="shot">
+              <a href="../screenshots/your-trips-joined/release-note.png"
+                ><span class="frame"
+                  ><img
+                    src="../screenshots/your-trips-joined/release-note.png"
+                    alt="Trips you run and trips you&#x27;re going on, together"
+                    loading="lazy"
+                    width="1600"
+                    height="1000" /></span
+              ></a>
+              <figcaption>Trips you run and trips you're going on, together</figcaption>
+            </figure>
+          </div>
+        </article>
+      </section>
+      <section class="month" id="2026-11" aria-labelledby="2026-11-h">
+        <h2 id="2026-11-h">November 2026</h2>
+        <article
+          class="entry"
+          id="guest-requests"
+          data-area="guests"
+          data-kind="new"
+          data-paid="true"
+        >
+          <div class="when"><time datetime="2026-11-29">Nov 29</time><span>2026</span></div>
+          <div class="card">
+            <div class="text">
+              <div class="tags">
+                <span class="tag kind-new">New</span><span class="tag area">Guests</span
+                ><span class="tag paid"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    width="12"
+                    height="12"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path
+                      d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z"
+                      fill="currentColor"
+                    /></svg
+                  >Paid feature</span
+                >
+              </div>
+              <h3>Trip Guest Questionnaire</h3>
+              <p class="pitch">
+                Need everyone's pickup time, or what they eat? Ask once and see who's answered,
+                without a group chat thread.
+              </p>
+              <h4>How it works</h4>
+              <ul>
+                <li>
+                  Add questions: a short answer, a place, a date and time, or a pick-one list.
+                </li>
+                <li>
+                  Send it now or pick the day it goes out. Each guest gets an email and answers on
+                  their trip page.
+                </li>
+                <li>
+                  Answers shows who you're still waiting on, a count for each choice and a download.
+                </li>
+                <li>Answers are encrypted and deleted 30 days after the trip.</li>
+              </ul>
+              <p class="where">
+                <strong>Where to find it</strong> <span>Trip Control</span>
+                <span aria-hidden="true">›</span> <span>Trip Guest Questionnaire</span>
+                <span aria-hidden="true">›</span> <span>New questionnaire</span>
+              </p>
+            </div>
+            <figure class="shot">
+              <a href="../screenshots/guest-requests/release-note.png"
+                ><span class="frame"
+                  ><img
+                    src="../screenshots/guest-requests/release-note.png"
+                    alt="Asking every guest when their flight lands"
+                    loading="lazy"
+                    width="1600"
+                    height="1000" /></span
+              ></a>
+              <figcaption>Asking every guest when their flight lands</figcaption>
+            </figure>
+          </div>
+        </article>
+        <article class="entry" id="remove-guest" data-area="guests" data-kind="new">
+          <div class="when"><time datetime="2026-11-28">Nov 28</time><span>2026</span></div>
+          <div class="card">
+            <div class="text">
+              <div class="tags">
+                <span class="tag kind-new">New</span><span class="tag area">Guests</span>
+              </div>
+              <h3>Remove a guest</h3>
+              <p class="pitch">
+                Someone signed up by mistake, or you ran a test? Take them off the trip completely.
+              </p>
+              <h4>How it works</h4>
+              <ul>
+                <li>
+                  Only when no payment was ever recorded for them. Otherwise, turn them down so
+                  their payments stay on record.
+                </li>
+                <li>They can sign up again later, and a gift they claimed opens again.</li>
+                <li>We email them that they were removed. It can't be undone.</li>
+              </ul>
+              <p class="where">
+                <strong>Where to find it</strong> <span>Trip Control</span>
+                <span aria-hidden="true">›</span> <span>Manage Guests</span>
+                <span aria-hidden="true">›</span> <span>Details</span>
+                <span aria-hidden="true">›</span> <span>Remove from trip</span>
+              </p>
+            </div>
+            <figure class="shot">
+              <a href="../screenshots/remove-guest/release-note.png"
+                ><span class="frame"
+                  ><img
+                    src="../screenshots/remove-guest/release-note.png"
+                    alt="Remove from trip, in a guest&#x27;s Details"
+                    loading="lazy"
+                    width="1600"
+                    height="1000" /></span
+              ></a>
+              <figcaption>Remove from trip, in a guest's Details</figcaption>
+            </figure>
+          </div>
+        </article>
+        <article class="entry" id="gift-a-spot" data-area="guests" data-kind="new" data-paid="true">
+          <div class="when"><time datetime="2026-11-28">Nov 28</time><span>2026</span></div>
+          <div class="card">
+            <div class="text">
+              <div class="tags">
+                <span class="tag kind-new">New</span><span class="tag area">Guests</span
+                ><span class="tag paid"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    width="12"
+                    height="12"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path
+                      d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z"
+                      fill="currentColor"
+                    /></svg
+                  >Paid feature</span
+                >
+              </div>
+              <h3>Gift a spot</h3>
+              <p class="pitch">
+                Treat someone to the trip: wrap up a private link they open like a present, with
+                nothing to pay.
+              </p>
+              <h4>How it works</h4>
+              <ul>
+                <li>
+                  Pick the occasion, add a note and wrap it up. You get a private link to text them.
+                </li>
+                <li>They unwrap it to see the trip, sign up and are accepted at once.</li>
+                <li>Their share counts as money you put in, so nobody else's price changes.</li>
+                <li>
+                  The link holds a spot until it's claimed, works once, and you can cancel it any
+                  time.
+                </li>
+              </ul>
+              <p class="where">
+                <strong>Where to find it</strong> <span>Trip Control</span>
+                <span aria-hidden="true">›</span> <span>Manage Guests</span>
+                <span aria-hidden="true">›</span> <span>Gift a spot</span>
+              </p>
+            </div>
+            <figure class="shot">
+              <a href="../screenshots/gift-a-spot/release-note.png"
+                ><span class="frame"
+                  ><img
+                    src="../screenshots/gift-a-spot/release-note.png"
+                    alt="Pick the occasion and add a note"
+                    loading="lazy"
+                    width="1600"
+                    height="1000" /></span
+              ></a>
+              <figcaption>Pick the occasion and add a note</figcaption>
+            </figure>
+          </div>
+        </article>
+        <article class="entry" id="trip-text-formatting" data-area="trip-page" data-kind="improved">
+          <div class="when"><time datetime="2026-11-28">Nov 28</time><span>2026</span></div>
+          <div class="card">
+            <div class="text">
+              <div class="tags">
+                <span class="tag kind-improved">Improved</span
+                ><span class="tag area">Trip page</span>
+              </div>
+              <h3>Bullets and bold in trip text</h3>
+              <p class="pitch">
+                The text you write for your crew can now have bullets, numbered lists, bold and
+                links.
+              </p>
+              <h4>How it works</h4>
+              <ul>
+                <li>Start a line with a dash for a bullet, or a number for a numbered list.</li>
+                <li>
+                  Put two stars around words for **bold**, and write a link as [the words to
+                  tap](https://…).
+                </li>
+                <li>
+                  Works in About the trip, your own sections and announcements, emails included.
+                </li>
+                <li>Formatting help under each box shows the full list.</li>
+              </ul>
+              <p class="where">
+                <strong>Where to find it</strong> <span>Edit trip</span>
+                <span aria-hidden="true">›</span> <span>Trip basics</span>
+                <span aria-hidden="true">›</span> <span>About the trip</span>
+              </p>
+            </div>
+            <figure class="shot">
+              <a href="../screenshots/trip-text-formatting/release-note.png"
+                ><span class="frame"
+                  ><img
+                    src="../screenshots/trip-text-formatting/release-note.png"
+                    alt="About the trip with a list, bold and a link"
+                    loading="lazy"
+                    width="1600"
+                    height="1000" /></span
+              ></a>
+              <figcaption>About the trip with a list, bold and a link</figcaption>
+            </figure>
+          </div>
+        </article>
+        <article class="entry" id="vendor-reminders" data-area="payments" data-kind="new">
+          <div class="when"><time datetime="2026-11-28">Nov 28</time><span>2026</span></div>
+          <div class="card">
+            <div class="text">
+              <div class="tags">
+                <span class="tag kind-new">New</span><span class="tag area">Payments</span>
+              </div>
+              <h3>Vendor payment reminders</h3>
+              <p class="pitch">
+                Give a vendor cost a due date and Travel HQ reminds you to pay it, like the $1,200
+                chef deposit due Friday.
+              </p>
+              <h4>How it works</h4>
+              <ul>
+                <li>
+                  A week before it's due, and the morning it's due, everyone running the trip gets
+                  an email.
+                </li>
+                <li>
+                  From a week before, it waits in your Actions, and turns red if the date passes.
+                </li>
+                <li>Tap Mark paid once you've paid and the reminders stop.</li>
+                <li>Guests never see your vendor costs.</li>
+              </ul>
+              <p class="where">
+                <strong>Where to find it</strong> <span>Trip Control</span>
+                <span aria-hidden="true">›</span> <span>Trip Financials</span>
+                <span aria-hidden="true">›</span> <span>Vendor costs</span>
+              </p>
+            </div>
+            <figure class="shot">
+              <a href="../screenshots/vendor-reminders/release-note.png"
+                ><span class="frame"
+                  ><img
+                    src="../screenshots/vendor-reminders/release-note.png"
+                    alt="A vendor payment due soon, in Actions"
+                    loading="lazy"
+                    width="1600"
+                    height="1000" /></span
+              ></a>
+              <figcaption>A vendor payment due soon, in Actions</figcaption>
+            </figure>
+          </div>
+        </article>
+        <article
+          class="entry"
+          id="room-planner"
+          data-area="guests"
+          data-kind="new"
+          data-paid="true"
+        >
+          <div class="when"><time datetime="2026-11-21">Nov 21</time><span>2026</span></div>
+          <div class="card">
+            <div class="text">
+              <div class="tags">
+                <span class="tag kind-new">New</span><span class="tag area">Guests</span
+                ><span class="tag paid"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    width="12"
+                    height="12"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path
+                      d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z"
+                      fill="currentColor"
+                    /></svg
+                  >Paid feature</span
+                >
+              </div>
+              <h3>Room planner</h3>
+              <p class="pitch">
+                Work out who sleeps where the way you'd sketch it on paper, then apply it when
+                you're happy.
+              </p>
+              <h4>How it works</h4>
+              <ul>
+                <li>
+                  Lay out each floor with its rooms, bathrooms and landmarks, and drag people onto
+                  beds.
+                </li>
+                <li>
+                  Guests who signed up, people on the Interested list, or any name you type in.
+                </li>
+                <li>
+                  Apply rooms shows every move and what it does to each guest's balance before
+                  anything changes.
+                </li>
+                <li>
+                  For trips with two or more rooms. Planning works on a computer; a phone shows the
+                  draft.
+                </li>
+              </ul>
+              <p class="where">
+                <strong>Where to find it</strong> <span>Trip Control</span>
+                <span aria-hidden="true">›</span> <span>Room Planner</span>
+              </p>
+            </div>
+            <figure class="shot">
+              <a href="../screenshots/room-planner/release-note.png"
+                ><span class="frame"
+                  ><img
+                    src="../screenshots/room-planner/release-note.png"
+                    alt="Floors, rooms and people on beds"
+                    loading="lazy"
+                    width="1600"
+                    height="1000" /></span
+              ></a>
+              <figcaption>Floors, rooms and people on beds</figcaption>
+            </figure>
+          </div>
+        </article>
+        <article class="entry" id="trip-sections" data-area="trip-page" data-kind="new">
+          <div class="when"><time datetime="2026-11-15">Nov 15</time><span>2026</span></div>
+          <div class="card">
+            <div class="text">
+              <div class="tags">
+                <span class="tag kind-new">New</span><span class="tag area">Trip page</span>
+              </div>
+              <h3>Your own trip page sections</h3>
+              <p class="pitch">
+                Add sections like Transportation or Meeting point to the trip page, written the way
+                you'd text the group.
+              </p>
+              <h4>How it works</h4>
+              <ul>
+                <li>
+                  Tap an idea like Transportation, or write your own title, then add text and
+                  photos.
+                </li>
+                <li>Each section is for everyone with the link, or for accepted guests only.</li>
+                <li>
+                  Up to 6 sections, each with up to 6 photos. A trip can now have 50 photos in all.
+                </li>
+              </ul>
+              <p class="where">
+                <strong>Where to find it</strong> <span>Edit trip</span>
+                <span aria-hidden="true">›</span> <span>Sign-ups and the trip page</span>
+                <span aria-hidden="true">›</span> <span>Sections</span>
+              </p>
+            </div>
+            <figure class="shot">
+              <a href="../screenshots/trip-sections/release-note.png"
+                ><span class="frame"
+                  ><img
+                    src="../screenshots/trip-sections/release-note.png"
+                    alt="Your sections, in the order guests see them"
+                    loading="lazy"
+                    width="1600"
+                    height="1000" /></span
+              ></a>
+              <figcaption>Your sections, in the order guests see them</figcaption>
+            </figure>
+          </div>
+        </article>
+        <article class="entry" id="trip-change-requests" data-area="guests" data-kind="new">
+          <div class="when"><time datetime="2026-11-15">Nov 15</time><span>2026</span></div>
+          <div class="card">
+            <div class="text">
+              <div class="tags">
+                <span class="tag kind-new">New</span><span class="tag area">Guests</span>
+              </div>
+              <h3>Trip change requests</h3>
+              <p class="pitch">
+                Accepted guests can ask for a change, like a different room or new dates, and see
+                the answer right there.
+              </p>
+              <h4>How it works</h4>
+              <ul>
+                <li>
+                  Guests tap "Request a trip change" on their trip page and say what they'd like.
+                </li>
+                <li>
+                  Each request waits in your Actions. Keep notes on it, then mark it done or not
+                  possible.
+                </li>
+                <li>
+                  We email the guest either way. Requests and notes are never shown to anyone else.
+                </li>
+                <li>
+                  Closing a request changes nothing by itself: make the change in the guest's
+                  Details first.
+                </li>
+              </ul>
+              <p class="where">
+                <strong>Where to find it</strong> <span>Trip Control</span>
+                <span aria-hidden="true">›</span> <span>Actions</span>
+              </p>
+            </div>
+            <figure class="shot">
+              <a href="../screenshots/trip-change-requests/release-note.png"
+                ><span class="frame"
+                  ><img
+                    src="../screenshots/trip-change-requests/release-note.png"
+                    alt="A guest asking for a different room"
+                    loading="lazy"
+                    width="1600"
+                    height="1000" /></span
+              ></a>
+              <figcaption>A guest asking for a different room</figcaption>
+            </figure>
+          </div>
+        </article>
+        <article class="entry" id="announce-interested" data-area="comms" data-kind="improved">
+          <div class="when"><time datetime="2026-11-14">Nov 14</time><span>2026</span></div>
+          <div class="card">
+            <div class="text">
+              <div class="tags">
+                <span class="tag kind-improved">Improved</span><span class="tag area">Comms</span>
+              </div>
+              <h3>Updates for people who are interested</h3>
+              <p class="pitch">
+                Post an announcement and email it to everyone on the Interested list too, even
+                before anyone has joined.
+              </p>
+              <h4>How it works</h4>
+              <ul>
+                <li>
+                  Tick "Also email the Interested list". It starts unticked, so it's your call each
+                  time.
+                </li>
+                <li>Interested people only get the email. Their replies come to your email.</li>
+                <li>Each email has a link to stop updates for that trip.</li>
+                <li>Someone already on the trip gets one email, never two.</li>
+              </ul>
+              <p class="where">
+                <strong>Where to find it</strong> <span>Trip Control</span>
+                <span aria-hidden="true">›</span> <span>Announcements</span>
+                <span aria-hidden="true">›</span> <span>Post</span>
+              </p>
+            </div>
+            <figure class="shot">
+              <a href="../screenshots/announce-interested/release-note.png"
+                ><span class="frame"
+                  ><img
+                    src="../screenshots/announce-interested/release-note.png"
+                    alt="One tick sends it to the Interested list too"
+                    loading="lazy"
+                    width="1600"
+                    height="1000" /></span
+              ></a>
+              <figcaption>One tick sends it to the Interested list too</figcaption>
+            </figure>
+          </div>
+        </article>
+        <article class="entry" id="organizer-help" data-area="platform" data-kind="new">
+          <div class="when"><time datetime="2026-11-02">Nov 2</time><span>2026</span></div>
+          <div class="card">
+            <div class="text">
+              <div class="tags">
+                <span class="tag kind-new">New</span><span class="tag area">Platform</span>
+              </div>
+              <h3>Help on every organizer page</h3>
+              <p class="pitch">
+                Stuck on a step? Tap Help and it opens on the questions people ask about the page
+                you're on.
+              </p>
+              <h4>How it works</h4>
+              <ul>
+                <li>
+                  On the Payments step, for example, it starts with "Can a guest enter a payment
+                  themselves?"
+                </li>
+                <li>Every other topic is folded underneath, with a search.</li>
+                <li>Not there? Ask from the same place and we'll email you the answer.</li>
+              </ul>
+              <p class="where">
+                <strong>Where to find it</strong> <span>Trip editor or Trip Control</span>
+                <span aria-hidden="true">›</span> <span>Help (bottom right)</span>
+              </p>
+            </div>
+            <figure class="shot">
+              <a href="../screenshots/organizer-help/release-note.png"
+                ><span class="frame"
+                  ><img
+                    src="../screenshots/organizer-help/release-note.png"
+                    alt="Questions for the page you&#x27;re on come first"
+                    loading="lazy"
+                    width="1600"
+                    height="1000" /></span
+              ></a>
+              <figcaption>Questions for the page you're on come first</figcaption>
+            </figure>
+          </div>
+        </article>
+        <article class="entry" id="organizer-going-too" data-area="guests" data-kind="new">
+          <div class="when"><time datetime="2026-11-01">Nov 1</time><span>2026</span></div>
+          <div class="card">
+            <div class="text">
+              <div class="tags">
+                <span class="tag kind-new">New</span><span class="tag area">Guests</span>
+              </div>
+              <h3>Organizers going on their own trip</h3>
+              <p class="pitch">
+                Hosting and going? Take one of the trip's spots yourself, with nothing to sign and
+                no one to accept you.
+              </p>
+              <h4>How it works</h4>
+              <ul>
+                <li>You take a spot at once, marked Organizer, and start owing nothing.</li>
+                <li>
+                  Paying your share into the trip? Add a charge to your own balance and log what you
+                  put in.
+                </li>
+                <li>Every owner and organizer can do it for themselves. It needs a free spot.</li>
+                <li>"I'm not going" on your own row gives the spot back.</li>
+              </ul>
+              <p class="where">
+                <strong>Where to find it</strong> <span>Trip Control</span>
+                <span aria-hidden="true">›</span> <span>Manage Guests</span>
+                <span aria-hidden="true">›</span> <span>I'm going too</span>
+              </p>
+            </div>
+            <figure class="shot">
+              <a href="../screenshots/organizer-going-too/release-note.png"
+                ><span class="frame"
+                  ><img
+                    src="../screenshots/organizer-going-too/release-note.png"
+                    alt="I&#x27;m going too, in Manage Guests"
+                    loading="lazy"
+                    width="1600"
+                    height="1000" /></span
+              ></a>
+              <figcaption>I'm going too, in Manage Guests</figcaption>
+            </figure>
+          </div>
+        </article>
+      </section>
+      <section class="month" id="2026-10" aria-labelledby="2026-10-h">
+        <h2 id="2026-10-h">October 2026</h2>
+        <article class="entry" id="status-and-release-notes" data-area="platform" data-kind="new">
+          <div class="when"><time datetime="2026-10-31">Oct 31</time><span>2026</span></div>
+          <div class="card">
+            <div class="text">
+              <div class="tags">
+                <span class="tag kind-new">New</span><span class="tag area">Platform</span>
+              </div>
+              <h3>Status page and release notes</h3>
+              <p class="pitch">
+                Travel HQ checks itself every five minutes, and this page lists what changed, newest
+                first.
+              </p>
+              <h4>How it works</h4>
+              <ul>
+                <li>
+                  If anyone hit a server error in the last 15 minutes, the team gets an email and
+                  the status page turns red.
+                </li>
+                <li>
+                  The check counts that something failed and where, never whose trip or who it was.
+                </li>
+                <li>Both are linked from the bottom of every page.</li>
+              </ul>
+              <p class="where">
+                <strong>Where to find it</strong> <span>Bottom of every page</span>
+                <span aria-hidden="true">›</span> <span>Status, Release notes</span>
+              </p>
+            </div>
+            <figure class="shot">
+              <a href="../screenshots/status-and-release-notes/release-note.png"
+                ><span class="frame"
+                  ><img
+                    src="../screenshots/status-and-release-notes/release-note.png"
+                    alt="This page, linked from the bottom of every page"
+                    loading="lazy"
+                    width="1600"
+                    height="1000" /></span
+              ></a>
+              <figcaption>This page, linked from the bottom of every page</figcaption>
+            </figure>
+          </div>
+        </article>
+        <article class="entry" id="launch" data-area="platform" data-kind="new">
+          <div class="when"><time datetime="2026-10-31">Oct 31</time><span>2026</span></div>
+          <div class="card">
+            <div class="text">
+              <div class="tags">
+                <span class="tag kind-new">New</span><span class="tag area">Platform</span>
+              </div>
+              <h3>Initial release: Travel HQ is live</h3>
+              <p class="pitch">
+                Get your trip out the group chat: one trip page, one guest list and every payment on
+                record, at travel-hq.app.
+              </p>
+              <h4>How it works</h4>
+              <ul>
+                <li>
+                  Build a trip page with photos, highlights, key dates and a FAQ. Guests tap "I want
+                  to join" and sign the trip agreement.
+                </li>
+                <li>
+                  Trip Control puts what needs you at the top: guests to accept, payments to
+                  confirm, questions to answer.
+                </li>
+                <li>
+                  Guests pay you directly by Zelle, Cash App or cash. Travel HQ keeps the record and
+                  never moves the money.
+                </li>
+                <li>
+                  Payment plans, email reminders, rooms, a waitlist, announcements and
+                  co-organizers.
+                </li>
+              </ul>
+              <p class="where">
+                <strong>Where to find it</strong> <span>Your trips</span>
+                <span aria-hidden="true">›</span> <span>New trip</span>
+              </p>
+            </div>
+            <figure class="shot">
+              <a href="../screenshots/launch/release-note.png"
+                ><span class="frame"
+                  ><img
+                    src="../screenshots/launch/release-note.png"
+                    alt="The trip page guests open from the group chat"
+                    loading="lazy"
+                    width="1600"
+                    height="1000" /></span
+              ></a>
+              <figcaption>The trip page guests open from the group chat</figcaption>
+            </figure>
+          </div>
+        </article>
+      </section>
     </main>
 
     <footer class="wrap">
@@ -1636,178 +1562,42 @@
     </footer>
 
     <script>
-      // Timeline: the last RECENT_DAYS days stay open day by day; older updates roll into
-      // collapsed month groups. Filter buttons and a search box narrow both the timeline and the entries.
+      // Area chips (pick one or more; All clears them) and the search narrow the entries; a month with nothing left
+      // hides. Pressing a picture opens it full size on the page.
       ;(function () {
-        var RECENT_DAYS = 5
         var entries = Array.prototype.slice.call(document.querySelectorAll('.entry'))
-        var toc = document.getElementById('toc')
-        var MONTHS = [
-          'January',
-          'February',
-          'March',
-          'April',
-          'May',
-          'June',
-          'July',
-          'August',
-          'September',
-          'October',
-          'November',
-          'December',
-        ]
-        var DAY = 86400000
-        function when(e) {
-          var t = e.querySelector('time')
-          var d = new Date((t && t.getAttribute('datetime')) + 'T00:00:00Z')
-          return {
-            d: d,
-            label: MONTHS[d.getUTCMonth()].slice(0, 3) + ' ' + d.getUTCDate(),
-            month: MONTHS[d.getUTCMonth()] + ' ' + d.getUTCFullYear(),
-          }
-        }
-        var newest = Math.max.apply(
-          null,
-          entries.map(function (e) {
-            return when(e).d.getTime()
-          })
-        )
-        function item(e, day) {
-          var li = document.createElement('li')
-          li.className = 'tl-item'
-          li.dataset.status = e.dataset.status
-          li.dataset.day = day
-          li.dataset.id = e.id
-          var a = document.createElement('a')
-          a.href = '#' + e.id
-          a.textContent = e.dataset.short || e.querySelector('h2').textContent
-          var chip = document.createElement('span')
-          chip.className = 'chip ' + e.dataset.status
-          chip.textContent = e.dataset.status === 'review' ? 'IN REVIEW' : 'SHIPPED'
-          var sum = document.createElement('span')
-          sum.className = 'tl-sum'
-          sum.textContent = e.dataset.summary || ''
-          sum.title = e.dataset.summary || ''
-          li.appendChild(a)
-          li.appendChild(chip)
-          li.appendChild(sum)
-          return li
-        }
-        var recent = []
-        var older = {}
-        var order = []
-        entries.forEach(function (e) {
-          var w = when(e)
-          if ((newest - w.d.getTime()) / DAY < RECENT_DAYS) recent.push([e, w])
-          else {
-            if (!older[w.month]) {
-              older[w.month] = []
-              order.push(w.month)
-            }
-            older[w.month].push([e, w])
-          }
-        })
-        function days(list, into) {
-          var last = null
-          list.forEach(function (pair) {
-            if (pair[1].label !== last) {
-              var h = document.createElement('li')
-              h.className = 'tl-day'
-              h.dataset.day = pair[1].label
-              h.textContent = pair[1].label
-              into.appendChild(h)
-              last = pair[1].label
-            }
-            into.appendChild(item(pair[0], pair[1].label))
-          })
-        }
-        days(recent, toc)
-        order.forEach(function (m) {
-          var li = document.createElement('li')
-          li.className = 'tl-month'
-          var det = document.createElement('details')
-          var sm = document.createElement('summary')
-          sm.appendChild(document.createTextNode(m))
-          var small = document.createElement('small')
-          small.textContent = older[m].length + (older[m].length === 1 ? ' update' : ' updates')
-          sm.appendChild(small)
-          det.appendChild(sm)
-          var inner = document.createElement('ol')
-          days(older[m], inner)
-          det.appendChild(inner)
-          li.appendChild(det)
-          toc.appendChild(li)
-        })
-
-        var status = 'all'
-        var q = ''
+        var months = document.querySelectorAll('.month')
+        var chips = Array.prototype.slice.call(document.querySelectorAll('.chips button'))
         var qbox = document.getElementById('q')
         var none = document.getElementById('none')
-        var buttons = document.querySelectorAll('[data-filter]')
+        var picked = {}
+        var q = ''
         var text = {}
         entries.forEach(function (e) {
-          text[e.id] = (e.textContent + ' ' + (e.dataset.short || '')).toLowerCase()
+          text[e.id] = e.textContent.replace(/\s+/g, ' ').toLowerCase()
         })
-        function matches(e) {
-          return (
-            (status === 'all' || e.dataset.status === status) &&
-            (!q || text[e.id].indexOf(q) !== -1)
-          )
-        }
-        var countsEl = document.getElementById('counts')
-        function counts() {
-          var r = entries.filter(function (e) {
-            return e.dataset.status === 'review'
-          }).length
-          countsEl.textContent =
-            r +
-            ' in review · ' +
-            (entries.length - r) +
-            ' shipped · ' +
-            entries.length +
-            (entries.length === 1 ? ' update' : ' updates')
-        }
-        counts()
         function apply() {
-          var ok = {}
-          var count = 0
+          var anyPicked = Object.keys(picked).length > 0
+          var shown = 0
           entries.forEach(function (e) {
-            e.hidden = !matches(e)
-            if (!e.hidden) {
-              ok[e.id] = true
-              count++
-            }
+            var ok = (!anyPicked || picked[e.dataset.area]) && (!q || text[e.id].indexOf(q) !== -1)
+            e.hidden = !ok
+            if (ok) shown++
           })
-          none.hidden = count > 0
-          Array.prototype.forEach.call(toc.querySelectorAll('.tl-item'), function (li) {
-            li.hidden = !ok[li.dataset.id]
+          Array.prototype.forEach.call(months, function (m) {
+            m.hidden = !m.querySelector('.entry:not([hidden])')
           })
-          Array.prototype.forEach.call(toc.querySelectorAll('.tl-day'), function (h) {
-            var sib = h.nextElementSibling
-            var any = false
-            while (
-              sib &&
-              !sib.classList.contains('tl-day') &&
-              !sib.classList.contains('tl-month')
-            ) {
-              if (sib.classList.contains('tl-item') && !sib.hidden) any = true
-              sib = sib.nextElementSibling
-            }
-            h.hidden = !any
-          })
-          Array.prototype.forEach.call(toc.querySelectorAll('.tl-month'), function (m) {
-            var vis = m.querySelectorAll('.tl-item:not([hidden])').length
-            m.hidden = vis === 0
-            var det = m.querySelector('details')
-            if (q || status !== 'all') det.open = vis > 0
+          none.hidden = shown > 0
+          chips.forEach(function (b) {
+            var on = b.dataset.area === 'all' ? !anyPicked : !!picked[b.dataset.area]
+            b.setAttribute('aria-pressed', on ? 'true' : 'false')
           })
         }
-        buttons.forEach(function (b) {
+        chips.forEach(function (b) {
           b.addEventListener('click', function () {
-            status = b.dataset.filter
-            buttons.forEach(function (x) {
-              x.setAttribute('aria-pressed', x === b ? 'true' : 'false')
-            })
+            if (b.dataset.area === 'all') picked = {}
+            else if (picked[b.dataset.area]) delete picked[b.dataset.area]
+            else picked[b.dataset.area] = true
             apply()
           })
         })
@@ -1816,79 +1606,38 @@
           apply()
         })
 
-        // Screenshot viewer: stays on the page, steps through one entry's screenshots.
+        // Picture viewer: one picture, full size, closed by Escape, the close button or a click outside.
         var lb = document.createElement('div')
         lb.className = 'lb'
         lb.hidden = true
         lb.setAttribute('role', 'dialog')
         lb.setAttribute('aria-modal', 'true')
-        lb.setAttribute('aria-label', 'Screenshot viewer')
+        lb.setAttribute('aria-label', 'Picture viewer')
         lb.innerHTML =
           '<button type="button" class="lb-close" aria-label="Close viewer">×</button>' +
-          '<div class="lb-stage">' +
-          '<button type="button" class="lb-prev" aria-label="Previous screenshot">‹</button>' +
-          '<img alt="" />' +
-          '<button type="button" class="lb-next" aria-label="Next screenshot">›</button>' +
-          '</div>' +
+          '<div class="lb-stage"><img alt="" /></div>' +
           '<div class="lb-cap" aria-live="polite"></div>'
         document.body.appendChild(lb)
         var img = lb.querySelector('img')
         var cap = lb.querySelector('.lb-cap')
-        var prev = lb.querySelector('.lb-prev')
-        var next = lb.querySelector('.lb-next')
         var close = lb.querySelector('.lb-close')
-        var set = []
-        var at = 0
         var opener = null
-
-        function show(i) {
-          at = i
-          var a = set[i]
-          var im = a.querySelector('img')
-          img.src = a.href
-          img.alt = im ? im.alt : ''
-          var fc = a.parentNode.querySelector('figcaption')
-          cap.textContent = ''
-          cap.appendChild(
-            document.createTextNode(fc ? fc.textContent.replace(/\s+/g, ' ').trim() : '')
-          )
-          var small = document.createElement('small')
-          small.textContent = i + 1 + ' of ' + set.length
-          cap.appendChild(small)
-          prev.disabled = i === 0
-          next.disabled = i === set.length - 1
-          // Warm the neighbours so stepping feels instant.
-          ;[i - 1, i + 1].forEach(function (j) {
-            if (set[j]) new Image().src = set[j].href
-          })
-        }
-        function open(list, i, from) {
-          set = list
-          opener = from
-          lb.hidden = false
-          document.body.style.overflow = 'hidden'
-          show(i)
-          close.focus()
-        }
         function shut() {
           lb.hidden = true
           document.body.style.overflow = ''
           if (opener) opener.focus()
         }
-        document.querySelectorAll('.shots').forEach(function (g) {
-          var links = Array.prototype.slice.call(g.querySelectorAll('a'))
-          links.forEach(function (a, i) {
-            a.addEventListener('click', function (ev) {
-              ev.preventDefault()
-              open(links, i, a)
-            })
+        document.querySelectorAll('.shot a').forEach(function (a) {
+          a.addEventListener('click', function (ev) {
+            ev.preventDefault()
+            opener = a
+            img.src = a.href
+            img.alt = a.querySelector('img').alt
+            cap.textContent = a.parentNode.querySelector('figcaption').textContent
+            lb.hidden = false
+            document.body.style.overflow = 'hidden'
+            close.focus()
           })
-        })
-        prev.addEventListener('click', function () {
-          if (at > 0) show(at - 1)
-        })
-        next.addEventListener('click', function () {
-          if (at < set.length - 1) show(at + 1)
         })
         close.addEventListener('click', shut)
         lb.addEventListener('click', function (ev) {
@@ -1897,15 +1646,9 @@
         document.addEventListener('keydown', function (ev) {
           if (lb.hidden) return
           if (ev.key === 'Escape') shut()
-          else if (ev.key === 'ArrowLeft' && at > 0) show(at - 1)
-          else if (ev.key === 'ArrowRight' && at < set.length - 1) show(at + 1)
           else if (ev.key === 'Tab') {
-            var f = [close, prev, next].filter(function (b) {
-              return !b.disabled
-            })
-            var i = f.indexOf(document.activeElement)
             ev.preventDefault()
-            f[(i + (ev.shiftKey ? f.length - 1 : 1)) % f.length].focus()
+            close.focus()
           }
         })
       })()
