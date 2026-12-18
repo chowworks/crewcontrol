@@ -174,4 +174,16 @@ describe('organizer alert items', () => {
       '1 gift not claimed after a week (send the link again, or cancel it).'
     )
   })
+
+  it('names a guest late on a payment once per payment they missed, until the trip ends (issue #170)', () => {
+    const late = trip([guest('kendra', { status: 'approved' })], {
+      collectsPayments: true,
+      paymentDueDates: ['2020-01-15', '2099-02-15'],
+      timeZone: 'America/New_York',
+      endDate: '2099-03-01',
+    })
+    expect(alertItems(late)).toEqual([{ key: 'late-kendra-1', kind: 'late' }])
+    expect(summary(alertItems(late))).toBe('1 guest late on a payment.')
+    expect(alertItems({ ...late, endDate: '2020-02-01' })).toEqual([])
+  })
 })

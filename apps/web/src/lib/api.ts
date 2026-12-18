@@ -386,6 +386,9 @@ export const api = {
   getPublicTrip: (slug: string) => request<PublicTrip>(`/public/trips/${slug}`),
   // Trip Control's Reminders section, and the "Stop updates for this trip" link in each reminder.
   getReminders: (id: string) => request<TripReminders>(`/trips/${id}/reminders`),
+  // The Nudge button on a late payment in Trip Control's Actions (issue #170).
+  nudgeGuest: (id: string, guestId: string) =>
+    request<{ ok: true }>(`/trips/${id}/guests/${guestId}/nudge`, { method: 'POST' }),
   // Announcements (issue #12): Trip Control's, and the join page's for the signed-in guest.
   getAnnouncements: (id: string) => request<TripAnnouncements>(`/trips/${id}/announcements`),
   postAnnouncement: (id: string, input: AnnouncementInput) =>

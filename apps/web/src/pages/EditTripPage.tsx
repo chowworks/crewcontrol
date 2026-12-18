@@ -105,7 +105,8 @@ const EMPTY: TripInput = {
   joinMode: 'accept_first',
   refundPolicy: 'spot_filled',
   collectsPayments: true,
-  options: DEFAULT_TRIP_OPTIONS,
+  // Late nudges are on for new trips (issue #170); trips from before stay as they were.
+  options: { ...DEFAULT_TRIP_OPTIONS, lateNudges: true },
 }
 
 const field =
@@ -1270,6 +1271,8 @@ export function EditTripPage() {
                       depositKeptLocked={guests.some((g) => g.signedAt)}
                       reminderDays={trip.paymentReminderDays}
                       onReminderDays={(v) => set('paymentReminderDays', v)}
+                      lateNudges={trip.options.lateNudges}
+                      onLateNudges={(v) => setOption('lateNudges', v)}
                     />
                   </>
                 ) : (

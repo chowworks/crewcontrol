@@ -543,6 +543,52 @@ export function nextPaymentNumber(
   return Math.max(1, terms.schedule.length)
 }
 
+/**
+ * What a guest owes by installment `k` (from 1) of their plan: its first k amounts, less what they paid or reported.
+ * The last installment asks for everything left, credits and charges included.
+ */
+export function owedBy(terms: GuestTerms, k: number): number {
+  const total = totalDueCents(terms)
+  const byThen =
+    k >= terms.schedule.length
+      ? total
+      : Math.min(
+          total,
+          terms.schedule.slice(0, k).reduce((n, p) => n + p.amountCents, 0)
+        )
+  return Math.max(0, byThen - terms.paidCents - terms.pendingCents)
+}
+
+/**
+ * A guest's due dates: the ones their agreement quoted, or the trip's current ones when they signed before plans had
+ * dates (or their plan had none).
+ */
+export function dueDatesOf(g: Pick<Guest, 'terms'>, trip: { paymentDueDates: string[] }): string[] {
+  const signed = g.terms?.schedule.map((p) => p.dueOn) ?? []
+  return signed.length > 0 && signed.every((d): d is string => d !== null)
+    ? signed
+    : trip.paymentDueDates
+}
+
+/**
+ * Whether a guest may see how to pay and report a payment: never once turned down, never while on the waitlist without
+ * an offer, and on an accept-first trip only once accepted (a guest on the other two pays before the organizer decides).
+ */
+export const canPay = (
+  joinMode: string,
+  g: { status: string; waitlistedAt: Date | string | null; offeredAt: Date | string | null }
+) =>
+  g.status !== 'declined' &&
+  (g.status === 'approved' || !g.waitlistedAt || Boolean(g.offeredAt)) &&
+  (joinMode !== 'accept_first' || g.status === 'approved')
+
+/**
+ * Whether a guest gets payment reminders and nudges at all: signed (no signature, no nudges), not turned down, able to
+ * pay, and not an organizer going on their own trip (the money is theirs to track, issue #53).
+ */
+export const getsPaymentNudges = (joinMode: string, g: Guest): boolean =>
+  Boolean(g.terms) && !g.organizer && !g.mustSign && canPay(joinMode, g)
+
 /** A way to pay's name without its handle: "Cash App", or a custom way's own name ("Aruba Resort"). */
 export const paymentMethodName = (m: PaymentMethod): string =>
   m.kind === 'custom'
@@ -822,6 +868,7 @@ export type TripChangeField =
   | 'ownPart'
   | 'confirmReceipts'
   | 'waitlistBuffer'
+  | 'lateNudges'
 
 /** One part of the trip that changed, with what it said before and after in plain words when that is short. */
 export interface TripFieldChange {
@@ -924,6 +971,11 @@ export interface TripOptions {
    * Organizer-only.
    */
   waitlistBufferPercent: number | null
+  /**
+   * Late nudges (issue #170): a guest who still owes after a due date gets an email a day later and a week later.
+   * Off for trips made before it existed; the editor turns it on for new ones. Organizer-only.
+   */
+  lateNudges: boolean
 }
 
 export type CostSplit = 'even' | 'room' | 'set'
@@ -952,6 +1004,7 @@ export const DEFAULT_TRIP_OPTIONS: TripOptions = {
   splitGuests: null,
   confirmReceipts: false,
   waitlistBufferPercent: null,
+  lateNudges: false,
 }
 
 /** The options a guest's page sees: the organizer-only ones left out. */
@@ -963,6 +1016,7 @@ export type PublicTripOptions = Omit<
   | 'splitGuests'
   | 'confirmReceipts'
   | 'waitlistBufferPercent'
+  | 'lateNudges'
 >
 
 export interface TripInput {
@@ -1680,6 +1734,46 @@ export function organizerDatesDue(
   })
 }
 
+/** A guest's payment past its due date (issue #170): the latest one not covered yet, and what they owe by it. */
+export interface LatePayment {
+  guest: Guest
+  /** Which payment, from 1, of how many. */
+  n: number
+  count: number
+  dueOn: string
+  owedCents: number
+}
+
+/**
+ * Guests behind on their payment plan (issue #170): from the day after a due date, on the trip's own clock, while what
+ * they owe by it isn't paid or reported, until the trip ends. One per guest, for the latest date they missed. Each is one of Trip Control's
+ * Actions, with a Nudge button. Nobody is ever dropped for it: the organizer decides.
+ */
+export function latePayments(
+  trip: Pick<
+    OrganizerTrip,
+    'guests' | 'joinMode' | 'paymentDueDates' | 'collectsPayments' | 'timeZone' | 'endDate'
+  >,
+  now = new Date()
+): LatePayment[] {
+  const today = tripToday(trip.timeZone, now)
+  // Once the trip is over, what's still owed is the organizer's to sort out, not an action.
+  if (!trip.collectsPayments || today > trip.endDate) return []
+  const out: LatePayment[] = []
+  for (const guest of trip.guests) {
+    if (!getsPaymentNudges(trip.joinMode, guest)) continue
+    const dates = dueDatesOf(guest, trip)
+    for (let i = dates.length - 1; i >= 0; i--) {
+      if (dates[i] >= today) continue
+      const owedCents = owedBy(guest.terms!, i + 1)
+      if (owedCents > 0)
+        out.push({ guest, n: i + 1, count: dates.length, dueOn: dates[i], owedCents })
+      break
+    }
+  }
+  return out.sort((a, b) => a.dueOn.localeCompare(b.dueOn))
+}
+
 /** How many days a gift link waits unclaimed before it joins the Actions (issue #124, owner's decision 2026-11-28). */
 export const GIFT_REMINDER_DAYS = 7
 
@@ -1700,7 +1794,8 @@ export const tripActionCount = (trip: OrganizerTrip): number =>
   trip.changeRequestsOpen.length +
   vendorPaymentsDue(trip).length +
   organizerDatesDue(trip).length +
-  giftsWaiting(trip).length
+  giftsWaiting(trip).length +
+  latePayments(trip).length
 
 /** The red count in the account menu: each trip or trip page that needs the signed-in person, and how many things. */
 export interface MyActions {

@@ -17,7 +17,7 @@ export const HELP_DEFAULTS: readonly HelpEntry[] = [
     answer: `1. Finish the editor steps and publish the trip (six of them, or four on a trip that doesn't collect payments).
 2. Share the link from the purple row at the top of Trip Control, or share the trip flyer Travel HQ makes for you (Flyer, in the same row).
 3. Guests sign the trip agreement. Depending on how you set sign-ups, you accept them and then they pay, they pay and then you accept them, or the first to pay get in. On a trip that doesn't collect payments they just join, and you accept them or the first to join get in.
-4. Confirm payments from your Actions as they come in. Turn on payment reminders in the Payments step and we email anyone who still owes before each due date.
+4. Confirm payments from your Actions as they come in. Turn on payment reminders in the Payments step and we email anyone who still owes before each due date and on the day. Anyone who misses one shows in your Actions.
 5. Post announcements to everyone who's going.`,
     pages: ['editor:basics', 'control'],
   },
@@ -318,6 +318,19 @@ You can change the amount, but never above what they paid. Send the money yourse
 
 A guest whose spot was a gift just comes off the trip, with nothing to refund, and so does anyone on a trip that doesn't collect payments. Use Turn down instead when you're the one taking someone off the trip: that refunds everything they paid.`,
     pages: ['control'],
+  },
+  {
+    key: 'late-payments',
+    topic: 'payments',
+    question: 'What happens when a guest pays late?',
+    answer: `Nobody is dropped from the trip automatically. That's always your call.
+
+The day after a due date, anyone who still owes shows in your Actions on Trip Control, with a line like "Late: $250 for payment 1 of 2, due Dec 15". Tap Nudge to email them a friendly reminder with how to pay, at most once a day, or Details to see their payments. They leave your Actions once they pay or tap "I've paid".
+
+With "Nudge guests who are late" ticked in the editor's Payments step, we also email them on our own a day after the due date and again a week after. New trips start with it on.
+
+If you decide to take someone off the trip, open their Details, go to Trip Status & Room, and tap Dropped out or Turn down.`,
+    pages: ['control', 'editor:payments'],
   },
   {
     key: 'vendor-reminders',

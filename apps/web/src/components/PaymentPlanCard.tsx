@@ -91,6 +91,8 @@ export function PaymentPlanCard({
   depositKeptLocked,
   reminderDays,
   onReminderDays,
+  lateNudges,
+  onLateNudges,
 }: {
   rooms: TripRoom[]
   startDate: string
@@ -111,6 +113,9 @@ export function PaymentPlanCard({
   depositKeptLocked: boolean
   reminderDays: number | null
   onReminderDays: (days: number | null) => void
+  /** Late nudges (issue #170): an email a day and a week after a missed due date. */
+  lateNudges: boolean
+  onLateNudges: (on: boolean) => void
 }) {
   const planAt = (price: number) =>
     paymentPlan(price, installments, firstPaymentCents, dueDates, shares)
@@ -485,7 +490,11 @@ export function PaymentPlanCard({
         )}
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field as="div" label="Email guests who still owe" hint="A reminder before each due date">
+          <Field
+            as="div"
+            label="Email guests who still owe"
+            hint="A reminder before each due date, and again on the day"
+          >
             <Dropdown
               label="Email guests who still owe"
               value={reminderDays}
@@ -494,7 +503,22 @@ export function PaymentPlanCard({
             />
           </Field>
         </div>
-        {reminderDays !== null && dueDates.length === 0 && (
+        <label className="flex cursor-pointer items-start gap-3">
+          <input
+            type="checkbox"
+            className="mt-1 h-5 w-5 shrink-0 accent-royal"
+            checked={lateNudges}
+            onChange={(e) => onLateNudges(e.target.checked)}
+          />
+          <span className="flex flex-col gap-0.5">
+            <span className="font-semibold">Nudge guests who are late</span>
+            <span className="text-sm text-muted">
+              A friendly email a day after a missed due date, and again a week after, until they pay
+              or tap “I’ve paid”. Nobody is dropped from the trip: that’s always your call.
+            </span>
+          </span>
+        </label>
+        {(reminderDays !== null || lateNudges) && dueDates.length === 0 && (
           <p className="rounded-xl bg-royal-pale px-4 py-3 text-ink">
             Reminders go out once the payments have due dates.
           </p>

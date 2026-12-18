@@ -1,4 +1,6 @@
 import {
+  BadRequestException,
+  ConflictException,
   Injectable,
   Logger,
   NotFoundException,
@@ -14,18 +16,21 @@ import { EmailsService } from '../messaging/emails.service'
 import { day } from '../messaging/email-context'
 import { PrismaService } from '../prisma/prisma.service'
 import { toOrganizerTrip } from '../trips/trip-mapper'
-import type {
-  Guest,
-  OrganizerTrip,
-  StopUpdatesView,
-  TripKeyDate,
-  TripReminders,
+import {
+  latePayments,
+  type Guest,
+  type OrganizerTrip,
+  type StopUpdatesView,
+  type TripKeyDate,
+  type TripReminders,
 } from '../trips/trip-types'
 import { TripsService } from '../trips/trips.service'
 import {
+  howLate,
   howSoon,
   isDue,
   isoDay,
+  lastDay,
   organizerDateReminders,
   remindersFor,
   vendorReminder,
@@ -249,8 +254,8 @@ export class RemindersService implements OnApplicationBootstrap, OnModuleDestroy
           guestId: guest.id,
           key: r.key,
           date: r.date,
-          label: r.label,
-          paymentDue: r.kind === 'payment',
+          label: r.kind === 'late' ? `Late nudge: ${r.label}` : r.label,
+          paymentDue: r.kind !== 'date',
         },
       })
       return true
@@ -268,8 +273,9 @@ export class RemindersService implements OnApplicationBootstrap, OnModuleDestroy
     now: Date
   ): Promise<void> {
     const room = g.roomId ? await this.prisma.room.findFirst({ where: { id: g.roomId } }) : null
+    const paymentDue = r.kind !== 'date'
     await this.emails.sendToGuest(
-      r.kind === 'payment' ? 'payment_reminder' : 'date_reminder',
+      r.kind === 'late' ? 'payment_late' : paymentDue ? 'payment_reminder' : 'date_reminder',
       { trip: { ...trip, rooms: room ? [{ id: room.id, name: room.name }] : [] }, me: g },
       {
         email: g.email,
@@ -285,12 +291,50 @@ export class RemindersService implements OnApplicationBootstrap, OnModuleDestroy
           label: r.label,
           date: day(r.date),
           when: howSoon(r.date, isoDay(now)),
-          paymentDue: r.kind === 'payment',
-          amountDue: r.kind === 'payment' ? money(owedCents) : '',
+          paymentDue,
+          amountDue: paymentDue ? money(owedCents) : '',
+          late: r.kind === 'late' ? howLate(r.date, isoDay(now)) : '',
         },
         stopLink: `${webUrl()}/stop/${token}`,
       }
     )
+  }
+
+  /**
+   * Trip Control's Nudge button on a late payment (issue #170): emails the guest the late payment nudge now, at most once
+   * a day, and it shows under Sent in the Reminders section. Not to a guest who stopped updates for this trip.
+   */
+  async nudge(tripId: string, guestId: string, caller: Caller, now = new Date()): Promise<void> {
+    const trip = await this.trips.get(tripId, caller)
+    const late = latePayments(trip, now).find((l) => l.guest.id === guestId)
+    if (!late) throw new BadRequestException('They’re not behind on a payment any more.')
+    const first = late.guest.firstName
+    await runAsSystem(async () => {
+      const raw = await this.prisma.guest.findFirst({
+        where: { id: guestId, tripId },
+        select: { updatesToken: true, updatesStoppedAt: true },
+      })
+      if (!raw) throw new BadRequestException('They’re not on this trip any more.')
+      if (raw.updatesStoppedAt)
+        throw new ConflictException(
+          `${first} stopped reminders for this trip, so we can’t email them. Text them instead.`
+        )
+      const x: ReminderFor = {
+        reminder: {
+          key: `nudge:${late.n}:${late.dueOn}:${isoDay(now)}`,
+          kind: 'late',
+          date: late.dueOn,
+          sendOn: isoDay(now),
+          label: `Payment ${late.n} of ${late.count}`,
+        },
+        guest: late.guest,
+        owedCents: late.owedCents,
+      }
+      if (!(await this.claim(trip, x)))
+        throw new ConflictException(`${first} was already nudged today.`)
+      const replyTo = (await this.trips.organizerContact(trip.id))?.email || undefined
+      await this.send(trip, x, raw.updatesToken, replyTo, now)
+    })
   }
 
   /** Trip Control's Reminders section: what goes out when and to whom, what went, and who stopped them. */
@@ -329,11 +373,11 @@ export class RemindersService implements OnApplicationBootstrap, OnModuleDestroy
     for (const { reminder: r, guest } of remindersFor(trip, trip.guests, (g) =>
       stoppedIds.has(g.id)
     )) {
-      if (r.date < today || had.has(`${guest.id} ${r.key}`)) continue
+      if (lastDay(r) < today || had.has(`${guest.id} ${r.key}`)) continue
       const line = upcoming.get(r.key) ?? {
         date: r.date,
-        label: r.label,
-        paymentDue: r.kind === 'payment',
+        label: r.kind === 'late' ? `Late nudge: ${r.label}` : r.label,
+        paymentDue: r.kind !== 'date',
         sendOn: r.sendOn,
         to: [],
       }

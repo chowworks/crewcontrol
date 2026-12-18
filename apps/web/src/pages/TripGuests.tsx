@@ -4,6 +4,7 @@
 import {
   confirmedCents,
   guestActions,
+  latePayments,
   roomsPricedApart,
   spotsTaken,
   totalDueCents,
@@ -46,6 +47,7 @@ import { AdjustBalance } from './AdjustBalance'
 import { NotReceivedReason, SignedCopy, UndoConfirm } from './ControlPanelPage'
 import { ReceiptActionRow, ReceiptProofButton } from './ForwardedReceipts'
 import { GuestDetails } from './GuestDetails'
+import { LatePaymentRow } from './LatePayments'
 import { GiftButton, GiftRows, canGift, giftFrom } from './TripGifts'
 import {
   GoingButton,
@@ -1659,7 +1661,11 @@ export function ActionsCard(props: Props) {
   const waiting = waitlist(trip.guests).length
   const receipts = props.onMatchReceipt && props.onDismissReceipt ? trip.receipts.unmatched : []
   const questionRows = props.questionRows ?? []
-  const count = rows.length + (spotOpen ? 1 : 0) + receipts.length + questionRows.length
+  // Guests behind on their plan (issue #170), with Nudge.
+  const late = latePayments(trip)
+  const [nudgeError, setNudgeError] = useState<string | null>(null)
+  const count =
+    rows.length + (spotOpen ? 1 : 0) + receipts.length + questionRows.length + late.length
   return (
     <section className="flex flex-col gap-2 rounded-2xl bg-white p-5 shadow-card sm:p-6">
       <h2 className="flex items-center gap-3 text-xl font-extrabold">
@@ -1672,6 +1678,11 @@ export function ActionsCard(props: Props) {
           </span>
         )}
       </h2>
+      {nudgeError && (
+        <p role="alert" className="font-semibold text-[#B42318]">
+          {nudgeError}
+        </p>
+      )}
       {count === 0 ? (
         <p className="text-body">Nothing needs you right now.</p>
       ) : (
@@ -1703,6 +1714,15 @@ export function ActionsCard(props: Props) {
             />
           ))}
           {questionRows}
+          {late.map((l) => (
+            <LatePaymentRow
+              key={`late-${l.guest.id}`}
+              tripId={trip.id}
+              late={l}
+              onDetails={() => openDetails(l.guest.id)}
+              onError={setNudgeError}
+            />
+          ))}
           {rows.map(({ key, items }) =>
             items.length > 1 ? (
               <TransferRow

@@ -104,6 +104,8 @@ export interface EmailContext {
     paymentDue: boolean
     /** What the guest owes by the date, after what they paid or reported ("$400"); "" unless a payment is due. */
     amountDue: string
+    /** In a late nudge (issue #170): how long ago the date was ("1 day", "7 days"); "" otherwise. */
+    late?: string
   }
   /**
    * A reminder's "Stop updates for this trip" link. Not a variable: when it's there the footer always shows it, so no
@@ -372,6 +374,7 @@ export const VARIABLES: Record<VariableGroup, Variable[]> = {
     { path: 'reminder.when', label: 'How soon (like “in 7 days”)' },
     { path: 'reminder.paymentDue', label: 'A payment is due (yes or no)' },
     { path: 'reminder.amountDue', label: 'Owed by the date' },
+    { path: 'reminder.late', label: 'How late (like “7 days”), in a late nudge' },
   ],
   payment: [
     { path: 'payment.amount', label: 'What they said they sent' },

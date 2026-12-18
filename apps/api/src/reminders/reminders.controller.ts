@@ -14,6 +14,17 @@ export class RemindersController {
   list(@Param('id') id: string, @CurrentCaller() caller: Caller) {
     return this.reminders.forTrip(id, caller)
   }
+
+  /** The Nudge button on a late payment in Trip Control's Actions (issue #170). */
+  @Post(':id/guests/:guestId/nudge')
+  async nudge(
+    @Param('id') id: string,
+    @Param('guestId') guestId: string,
+    @CurrentCaller() caller: Caller
+  ) {
+    await this.reminders.nudge(id, guestId, caller)
+    return { ok: true }
+  }
 }
 
 /**

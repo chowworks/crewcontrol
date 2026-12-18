@@ -229,6 +229,7 @@ export function tripChanges(before: TripState, after: TripState): TripFieldChang
     onOff(a.confirmReceipts),
     onOff(b.confirmReceipts)
   )
+  add(!!a.lateNudges !== !!b.lateNudges, 'lateNudges', onOff(a.lateNudges), onOff(b.lateNudges))
   // Set from the Danger zone (issue #141): the trip's own percent, or the app's default.
   const buffer = (o: Partial<TripOptions>) =>
     typeof o.waitlistBufferPercent === 'number' ? `${o.waitlistBufferPercent}%` : 'the default'

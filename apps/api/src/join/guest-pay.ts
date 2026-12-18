@@ -1,16 +1,7 @@
 import { totalDueCents, type GuestTerms } from '../trips/trip-types'
 
-/**
- * Whether a guest may see how to pay and report a payment: never once turned down, never while on the waitlist without
- * an offer, and on an accept-first trip only once accepted (a guest on the other two pays before the organizer decides).
- */
-export const canPay = (
-  joinMode: string,
-  g: { status: string; waitlistedAt: Date | string | null; offeredAt: Date | string | null }
-) =>
-  g.status !== 'declined' &&
-  (g.status === 'approved' || !g.waitlistedAt || Boolean(g.offeredAt)) &&
-  (joinMode !== 'accept_first' || g.status === 'approved')
+// Moved to the shared types (issue #170), where Trip Control's late payments use it too.
+export { canPay } from '../trips/trip-types'
 
 /**
  * What a guest still owes: `left` is the price with the organizer's adjustments, less what was confirmed or is waiting
