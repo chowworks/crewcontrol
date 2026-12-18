@@ -1435,7 +1435,8 @@ function PaymentsExplainer() {
         <li>Guests pay you directly, the ways you list. Travel HQ never touches the money.</li>
         <li>They tell you when they’ve paid, or forward the receipt, and you confirm it.</li>
         <li>
-          We email a reminder before each due date to anyone who still owes, if you turn it on.
+          We email anyone who still owes before each due date and on the day, and nudge anyone who’s
+          late. You choose below.
         </li>
       </ol>
       <p className="text-sm">
