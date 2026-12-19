@@ -1,16 +1,16 @@
-import { useState } from 'react'
 import {
-  ArrowRight,
   Banknote,
   BellRing,
-  BookOpen,
-  Building2,
-  CreditCard,
-  Hourglass,
+  CalendarClock,
+  Check,
+  FileSignature,
+  Link2,
+  Megaphone,
+  PenLine,
   Scissors,
-  Smartphone,
   Sparkles,
-  User,
+  Users,
+  Wallet,
 } from 'lucide-react'
 
 // DESIGN EXPERIMENT, review only (CLAUDE.md "Design experiments"): options for the homepage's money section, picked
@@ -33,27 +33,27 @@ const FOOTNOTE = `Example: ${GUESTS} friends paying ${usd(PRICE)} each, in ${PAY
 
 export const VALUE_OPTIONS = [
   { key: 'a', label: 'A' },
-  { key: 'b', label: 'B' },
-  { key: 'c', label: 'C' },
   { key: 'd', label: 'D' },
-  { key: 'e', label: 'E' },
   { key: 'f', label: 'F' },
+  { key: 'g', label: 'G' },
+  { key: 'h', label: 'H' },
+  { key: 'i', label: 'I' },
 ]
 
 export function ValueOption({ option }: { option: string }) {
   switch (option) {
     case 'a':
       return <TwoReceipts />
-    case 'b':
-      return <TwoRoutes />
-    case 'c':
-      return <FeeCalculator />
     case 'd':
       return <CutBill />
-    case 'e':
-      return <TwoPhones />
     case 'f':
       return <PriceTag />
+    case 'g':
+      return <QuestionsAnswered />
+    case 'h':
+      return <OneLink />
+    case 'i':
+      return <ChoreList />
     default:
       return null
   }
@@ -158,186 +158,6 @@ function Receipt({
   )
 }
 
-/* B: the route the money takes. Other tools stand in the middle; Travel HQ stands beside it. */
-function TwoRoutes() {
-  return (
-    <Section>
-      <h2 className="max-w-[40rem] text-4xl font-extrabold leading-tight">
-        Other tools stand between your crew and your money.
-        <span className="text-marigold"> We stand beside it.</span>
-      </h2>
-      <div className="mt-10 flex flex-col gap-6">
-        <div className="rounded-2xl bg-white/5 p-5">
-          <span className="text-sm font-semibold uppercase tracking-wider text-white/60">
-            The usual way
-          </span>
-          <div className="mt-4 flex flex-col items-stretch gap-2 md:flex-row md:items-center">
-            <Stop icon={User} label="Your friend" />
-            <Toll text="card fee" />
-            <Stop icon={CreditCard} label="Checkout" />
-            <Toll text={`site fee ${SITE_RATE * 100}%`} />
-            <Stop icon={Building2} label="Trip site holds it" />
-            <Toll text="2–3 days" icon={Hourglass} />
-            <Stop icon={User} label="You, minus fees" dim />
-          </div>
-        </div>
-        <div className="rounded-2xl bg-white/10 p-5 ring-2 ring-marigold">
-          <span className="text-sm font-semibold uppercase tracking-wider text-marigold">
-            The Travel HQ way
-          </span>
-          <div className="mt-4 flex flex-col items-stretch gap-2 md:flex-row md:items-center">
-            <Stop icon={User} label="Your friend" />
-            <div className="flex flex-1 items-center justify-center gap-2 py-1 text-white/80">
-              <span className="hidden h-0.5 flex-1 bg-marigold md:block" />
-              <span className="rounded-full bg-marigold px-3 py-1 text-sm font-semibold text-ink">
-                Zelle, Cash App, Venmo or cash
-              </span>
-              <ArrowRight className="hidden h-5 w-5 text-marigold md:block" aria-hidden="true" />
-            </div>
-            <Stop icon={User} label={`You, all ${usd(PRICE)}`} />
-          </div>
-          <div className="mt-4 flex items-center gap-3 rounded-xl bg-royal px-4 py-3">
-            <BookOpen className="h-5 w-5 shrink-0 text-marigold" aria-hidden="true" />
-            <span>
-              Travel HQ keeps the record: who paid, what&apos;s left, who&apos;s late. We never
-              touch the money.
-            </span>
-          </div>
-        </div>
-      </div>
-      <Footnote />
-    </Section>
-  )
-}
-
-function Stop({ icon: Icon, label, dim }: { icon: typeof User; label: string; dim?: boolean }) {
-  return (
-    <div
-      className={`flex items-center gap-2 rounded-xl px-3 py-2 md:flex-col md:text-center ${
-        dim ? 'bg-white/5 text-white/60' : 'bg-white/10'
-      }`}
-    >
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-royal-pale text-royal">
-        <Icon className="h-5 w-5" aria-hidden="true" />
-      </span>
-      <span className="text-sm font-semibold">{label}</span>
-    </div>
-  )
-}
-
-function Toll({ text, icon: Icon }: { text: string; icon?: typeof User }) {
-  return (
-    <div className="flex flex-1 items-center justify-center gap-2 py-1">
-      <span className="hidden h-px flex-1 border-t border-dashed border-white/30 md:block" />
-      <span className="inline-flex items-center gap-1 rounded-full bg-red-500/20 px-2.5 py-0.5 text-xs font-semibold text-red-200">
-        {Icon && <Icon className="h-3.5 w-3.5" aria-hidden="true" />}
-        {text}
-      </span>
-      <span className="hidden h-px flex-1 border-t border-dashed border-white/30 md:block" />
-    </div>
-  )
-}
-
-/* C: a calculator. Move the sliders, see what a fee would take from your trip. */
-function FeeCalculator() {
-  const [guests, setGuests] = useState(GUESTS)
-  const [price, setPrice] = useState(PRICE)
-  const pot = guests * price
-  const site = pot * SITE_RATE
-  const card = pot * 0.029 + guests * PAYMENTS_EACH * 0.3
-  return (
-    <Section>
-      <div className="grid gap-10 md:grid-cols-[1fr_1.1fr] md:items-center">
-        <div className="flex flex-col gap-4">
-          <h2 className="text-4xl font-extrabold leading-tight">
-            What would fees take
-            <br />
-            <span className="text-marigold">from your trip?</span>
-          </h2>
-          <p className="text-lg text-white/80">
-            Move the sliders. Then remember the Travel HQ number never changes.
-          </p>
-        </div>
-        <div className="flex flex-col gap-5 rounded-2xl bg-white p-6 text-ink">
-          <Slider
-            label="Friends going"
-            value={guests}
-            min={4}
-            max={60}
-            step={1}
-            show={String(guests)}
-            onChange={setGuests}
-          />
-          <Slider
-            label="Price each"
-            value={price}
-            min={200}
-            max={5000}
-            step={50}
-            show={usd(price)}
-            onChange={setPrice}
-          />
-          <div className="rounded-xl bg-ground px-4 py-3 text-center">
-            <span className="text-sm text-muted">Your trip collects</span>
-            <div className="font-display text-3xl font-extrabold">{usd(pot)}</div>
-          </div>
-          <dl className="flex flex-col gap-2">
-            <FeeRow label="Trip booking site (about 4%)" value={`−${usd(site)}`} />
-            <FeeRow label="Card checkout (2.9% + 30¢)" value={`−${usd(card)}`} />
-            <FeeRow label="Travel HQ" value="$0" win />
-          </dl>
-        </div>
-      </div>
-      <Footnote />
-    </Section>
-  )
-}
-
-function Slider(props: {
-  label: string
-  value: number
-  min: number
-  max: number
-  step: number
-  show: string
-  onChange: (n: number) => void
-}) {
-  return (
-    <label className="flex flex-col gap-1">
-      <span className="flex justify-between font-semibold">
-        {props.label}
-        <span className="text-royal">{props.show}</span>
-      </span>
-      <input
-        type="range"
-        min={props.min}
-        max={props.max}
-        step={props.step}
-        value={props.value}
-        onChange={(e) => props.onChange(Number(e.target.value))}
-        className="h-11 w-full accent-royal"
-      />
-    </label>
-  )
-}
-
-function FeeRow({ label, value, win }: { label: string; value: string; win?: boolean }) {
-  return (
-    <div
-      className={`flex items-center justify-between rounded-xl px-4 py-3 ${
-        win ? 'bg-royal text-white' : 'bg-ground'
-      }`}
-    >
-      <dt className="font-semibold">{label}</dt>
-      <dd
-        className={`font-display text-2xl font-extrabold ${win ? 'text-marigold' : 'text-red-600'}`}
-      >
-        {value}
-      </dd>
-    </div>
-  )
-}
-
 /* D: one friend's payment as a bill, with the fee cut off the end. */
 function CutBill() {
   const fee = PRICE * SITE_RATE
@@ -407,92 +227,6 @@ function Bill({
   )
 }
 
-/* E: two phones the day payments come in. */
-function TwoPhones() {
-  return (
-    <Section>
-      <div className="grid gap-10 md:grid-cols-[1fr_1.3fr] md:items-center">
-        <div className="flex flex-col gap-4">
-          <h2 className="text-4xl font-extrabold leading-tight">
-            Deposit day, two ways.
-            <br />
-            <span className="text-marigold">Only one of them is fun.</span>
-          </h2>
-          <p className="text-lg text-white/80">
-            Your crew pays you the way they already do. Travel HQ checks them off and tells everyone
-            what&apos;s left. No payouts to wait on, no fees to explain.
-          </p>
-        </div>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Phone
-            title="Through a trip site"
-            dim
-            notes={[
-              {
-                app: 'Trip site',
-                text: `Kendra paid ${usd(PRICE)}. ${usd(PRICE * SITE_RATE)} fee taken.`,
-              },
-              { app: 'Trip site', text: 'Your payout is scheduled for Thursday.' },
-              { app: 'Trip site', text: 'First payout under review (7–14 days).' },
-            ]}
-          />
-          <Phone
-            title="With Travel HQ"
-            notes={[
-              { app: 'Zelle', text: `Kendra sent you ${usd(PRICE)}.` },
-              { app: 'Travel HQ', text: `Kendra's paid in full. 19 to go.` },
-              { app: 'Cash App', text: `Marcus sent you ${usd(PRICE)}.` },
-            ]}
-          />
-        </div>
-      </div>
-      <Footnote />
-    </Section>
-  )
-}
-
-function Phone({
-  title,
-  notes,
-  dim,
-}: {
-  title: string
-  notes: { app: string; text: string }[]
-  dim?: boolean
-}) {
-  return (
-    <div className="flex flex-col gap-2">
-      <span
-        className={`text-sm font-semibold uppercase tracking-wider ${dim ? 'text-white/60' : 'text-marigold'}`}
-      >
-        {title}
-      </span>
-      <div
-        className={`flex flex-col gap-2 rounded-[32px] border-[6px] p-3 pb-10 ${
-          dim ? 'border-white/20 bg-white/5' : 'border-marigold bg-royal'
-        }`}
-      >
-        <span className="text-center font-display text-3xl font-extrabold text-white/90">9:41</span>
-        {notes.map((n) => (
-          <div key={n.text} className="flex gap-2 rounded-2xl bg-white/90 p-3 text-ink">
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-royal-pale text-royal">
-              {n.app === 'Travel HQ' ? (
-                <BellRing className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <Smartphone className="h-4 w-4" aria-hidden="true" />
-              )}
-            </span>
-            <span className="flex flex-col leading-tight">
-              <span className="text-xs font-semibold text-muted">{n.app}</span>
-              <span className="text-sm">{n.text}</span>
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
-
 /* F: a price tag. The whole trip runs free; the extras are paid; fees are zero either way. */
 function PriceTag() {
   return (
@@ -526,6 +260,240 @@ function PriceTag() {
             * A trip booking site taking 4% would keep {usd(SITE_FEE)} of a {usd(POT)} trip.
           </p>
         </div>
+      </div>
+    </Section>
+  )
+}
+
+/* G: the money questions every organizer gets, each answered on the trip once. */
+const QUESTIONS = [
+  { who: 'Kendra', text: 'did you get my $500??' },
+  { who: 'Marcus', text: 'how much do I still owe' },
+  { who: 'Dana', text: "when's the next payment due" },
+  { who: 'You', text: "ok who hasn't paid yet 😩" },
+]
+
+function QuestionsAnswered() {
+  return (
+    <Section light>
+      <h2 className="max-w-[44rem] text-4xl font-extrabold leading-tight">
+        Every money question, answered before anyone asks.
+      </h2>
+      <p className="mt-2 max-w-[44rem] text-lg text-body">
+        Each guest sees their own plan, what they&apos;ve paid and what&apos;s next. You see the
+        whole crew at a glance. The group chat goes back to memes.
+      </p>
+      <div className="mt-10 grid gap-8 md:grid-cols-[1fr_1.2fr] md:items-center">
+        <div className="flex flex-col gap-3" aria-label="Questions from the group chat">
+          {QUESTIONS.map((m, i) => (
+            <div
+              key={m.text}
+              className={`flex max-w-[90%] items-start gap-2 ${m.who === 'You' ? 'self-end' : ''}`}
+            >
+              <Num n={i + 1} />
+              <div
+                className={`flex flex-col rounded-2xl px-4 py-2.5 ${
+                  m.who === 'You' ? 'rounded-br-md bg-royal text-white' : 'rounded-bl-md bg-ground'
+                }`}
+              >
+                <span
+                  className={`text-xs font-semibold ${m.who === 'You' ? 'text-white/70' : 'text-muted'}`}
+                >
+                  {m.who}
+                </span>
+                <span className="text-[17px]">{m.text}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="flex flex-col gap-4">
+          <div className="rounded-2xl bg-white p-5 shadow-[0_12px_40px_rgba(15,28,46,0.14)] ring-1 ring-rule">
+            <span className="text-xs font-semibold uppercase tracking-wider text-muted">
+              Kendra&apos;s plan, on her trip page
+            </span>
+            <ul className="mt-3 flex flex-col gap-2">
+              <PlanRow n={1} label="Deposit" amount="$500" state="Got it Oct 1" done />
+              <PlanRow n={0} label="Payment 2" amount="$500" state="Got it Nov 1" done />
+              <PlanRow n={3} label="Payment 3" amount="$500" state="Due Jan 15" />
+            </ul>
+            <div className="mt-3 flex items-center justify-between rounded-xl bg-royal-pale px-4 py-3">
+              <span className="flex items-center gap-2 font-semibold">
+                <Num n={2} />
+                Left to pay
+              </span>
+              <span className="font-display text-2xl font-extrabold text-royal">$500</span>
+            </div>
+          </div>
+          <div className="flex items-center justify-between gap-3 rounded-2xl bg-ink px-5 py-4 text-white">
+            <span className="flex items-center gap-2 font-semibold">
+              <Num n={4} />
+              Your view: paid in full
+            </span>
+            <span className="flex items-center gap-3">
+              <span className="h-2 w-28 overflow-hidden rounded-full bg-white/20 sm:w-40">
+                <span className="block h-full w-[70%] rounded-full bg-marigold" />
+              </span>
+              <span className="whitespace-nowrap font-display text-xl font-extrabold">14 of 20</span>
+            </span>
+          </div>
+        </div>
+      </div>
+    </Section>
+  )
+}
+
+function Num({ n }: { n: number }) {
+  return (
+    <span className="mt-1 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-marigold font-display text-xs font-extrabold text-ink">
+      {n}
+    </span>
+  )
+}
+
+function PlanRow(props: {
+  n: number
+  label: string
+  amount: string
+  state: string
+  done?: boolean
+}) {
+  return (
+    <li className="flex items-center justify-between gap-3 rounded-xl bg-ground px-4 py-3">
+      <span className="flex items-center gap-2">
+        {props.done ? (
+          <span className="grid h-6 w-6 place-items-center rounded-full bg-royal text-white">
+            <Check className="h-4 w-4" aria-hidden="true" />
+          </span>
+        ) : (
+          <Num n={props.n} />
+        )}
+        <span className="font-semibold">{props.label}</span>
+        <span className="text-body">{props.amount}</span>
+      </span>
+      <span
+        className={`flex items-center gap-2 text-sm font-semibold ${props.done ? 'text-muted' : 'text-royal'}`}
+      >
+        {props.state}
+        {props.done && props.n > 0 && <Num n={props.n} />}
+      </span>
+    </li>
+  )
+}
+
+/* H: one link holds what the spreadsheet, the form, the payment app and the thread used to. */
+const HUB = [
+  { icon: Sparkles, title: 'The trip page', line: 'Photos, dates, price, the plan.' },
+  { icon: FileSignature, title: 'Join and sign', line: 'One form, one signature, done.' },
+  { icon: Wallet, title: 'Payment plans', line: 'Deposit, then installments.' },
+  { icon: Users, title: "Who's paid", line: 'Every balance, always current.' },
+  { icon: CalendarClock, title: 'Reminders', line: 'Due dates nudge for you.' },
+  { icon: Megaphone, title: 'Announcements', line: 'One update reaches everyone.' },
+]
+const REPLACES = [
+  'The spreadsheet',
+  'The Google Form',
+  'Scrolling payment apps',
+  'The 300-message thread',
+]
+
+function OneLink() {
+  return (
+    <Section>
+      <div className="flex flex-col items-center text-center">
+        <h2 className="max-w-[44rem] text-4xl font-extrabold leading-tight">
+          One link runs the whole trip.
+        </h2>
+        <div className="mt-6 inline-flex items-center gap-2 rounded-full bg-marigold px-5 py-3 font-semibold text-ink">
+          <Link2 className="h-5 w-5" aria-hidden="true" />
+          travel-hq.app/t/simones-40th
+        </div>
+      </div>
+      <ul className="mt-8 grid gap-4 sm:grid-cols-2 md:grid-cols-3">
+        {HUB.map((h) => (
+          <li key={h.title} className="flex items-start gap-3 rounded-2xl bg-white/10 p-5">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-royal-pale text-royal">
+              <h.icon className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <span className="flex flex-col">
+              <span className="text-lg font-extrabold">{h.title}</span>
+              <span className="text-white/75">{h.line}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-8 flex flex-col items-center gap-3 md:flex-row md:justify-center">
+        <span className="font-semibold text-white/70">Instead of</span>
+        <ul className="flex flex-wrap justify-center gap-2">
+          {REPLACES.map((r) => (
+            <li
+              key={r}
+              className="rounded-full bg-white/5 px-3 py-1 text-white/60 line-through decoration-marigold decoration-2"
+            >
+              {r}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <p className="mt-6 text-center text-lg font-semibold text-marigold">
+        Free to run. Your crew pays you directly. Zero fees.
+      </p>
+    </Section>
+  )
+}
+
+/* I: the organizer's to-do list, with Travel HQ crossing off the chasing. */
+const CHORES = [
+  {
+    icon: Wallet,
+    was: 'Text everyone what they owe',
+    now: 'Each guest sees their own balance',
+  },
+  { icon: Check, was: 'Scroll Zelle to see who paid', now: 'Tap to check a payment off' },
+  {
+    icon: BellRing,
+    was: 'Remind people before each due date',
+    now: 'Reminders go out on their own',
+  },
+  {
+    icon: PenLine,
+    was: 'Get everyone to OK the refund rules',
+    now: 'They sign when they join',
+  },
+  { icon: Banknote, was: 'Fix the spreadsheet. Again.', now: 'Totals, ready to download' },
+  { icon: Megaphone, was: 'Answer "what time do we land?" again', now: "It's on the trip page" },
+]
+
+function ChoreList() {
+  return (
+    <Section light>
+      <div className="grid gap-10 md:grid-cols-[1fr_1.5fr] md:items-center">
+        <div className="flex flex-col gap-4">
+          <h2 className="text-4xl font-extrabold leading-tight">
+            Your trip to-do list,
+            <br />
+            <span className="text-royal">minus the chasing.</span>
+          </h2>
+          <p className="text-lg text-body">
+            You still run the trip. Travel HQ just takes the parts that make you the group&apos;s
+            bill collector. Free, and your crew still pays you directly.
+          </p>
+        </div>
+        <ul className="flex flex-col gap-2 rounded-2xl bg-ground p-4 sm:p-5">
+          {CHORES.map((c) => (
+            <li
+              key={c.was}
+              className="flex flex-col gap-1 rounded-xl bg-white px-4 py-3 shadow-card sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+            >
+              <span className="text-muted line-through decoration-marigold decoration-[3px]">
+                {c.was}
+              </span>
+              <span className="inline-flex shrink-0 items-center gap-2 font-semibold text-royal">
+                <c.icon className="h-4 w-4" aria-hidden="true" />
+                {c.now}
+              </span>
+            </li>
+          ))}
+        </ul>
       </div>
     </Section>
   )
