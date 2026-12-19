@@ -262,7 +262,7 @@ function Intro({ dark }: { dark?: boolean }) {
     <section className="mx-auto max-w-[1120px] px-5 pb-8 pt-12">
       <h1 className="text-4xl font-extrabold sm:text-5xl">
         How it works.{' '}
-        <span className={dark ? 'text-marigold' : 'text-royal'}>Every bit of it.</span>
+        <span className={dark ? 'text-marigold' : 'text-royal'}>Four steps. Zero fees.</span>
       </h1>
       <p className={`mt-3 max-w-[640px] text-lg ${dark ? 'text-white/80' : 'text-body'}`}>
         Everything you need to run a trip is free, start to finish. Want more? Add the paid extras.
