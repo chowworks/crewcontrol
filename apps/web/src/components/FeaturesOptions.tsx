@@ -3,25 +3,30 @@
 import {
   BedDouble,
   Bell,
+  BellRing,
+  Building2,
   CalendarClock,
-  CalendarX,
-  CircleDollarSign,
+  CalendarDays,
+  CircleCheck,
   ClipboardList,
   Copy,
   FileSignature,
   Gift,
+  Heart,
   Hourglass,
   Image,
-  Share2,
+  LayoutGrid,
+  LayoutList,
   Link2,
   ListChecks,
   Lock,
+  Mail,
   Megaphone,
   MessageCircleQuestion,
   PackagePlus,
   PiggyBank,
-  Receipt,
   Rocket,
+  Share2,
   Smartphone,
   Sparkles,
   Split,
@@ -30,40 +35,70 @@ import {
   Wallet,
   type LucideIcon,
 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ComponentType } from 'react'
+import { BookkeepingVisual, BuildTripVisual } from '@/components/FeatureVisuals'
 
 type Feature = { name: string; line: string; icon: LucideIcon; paid?: boolean }
-type Stage = { title: string; line: string; icon: LucideIcon; features: Feature[] }
+type Stage = { title: string; line: string; features: Feature[] }
 
+// The four steps, their features and lines (owner's review, 2026-12-19). Free first, paid extras marked.
 const STAGES: Stage[] = [
   {
-    title: 'Build the page',
-    line: 'One link with everything your crew needs to say yes.',
-    icon: Link2,
+    title: 'Build your trip page',
+    line: 'Ready in minutes. Make it yours.',
     features: [
-      { name: 'Your trip page', line: 'Photos, highlights, key dates and the price.', icon: Image },
+      {
+        name: 'Photos and highlights',
+        line: 'Your cover, your pictures, what makes it special.',
+        icon: Image,
+      },
+      {
+        name: 'Day-by-day itinerary',
+        line: 'Times, plans and photos for every day.',
+        icon: CalendarDays,
+      },
+      {
+        name: 'Rooms with their own prices',
+        line: 'Guests pick the room they want.',
+        icon: BedDouble,
+      },
+      {
+        name: 'Your own sections',
+        line: 'Getting there, where we meet, anything.',
+        icon: LayoutList,
+      },
+      {
+        name: 'Key dates and Trip Q&A',
+        line: 'Answers before anyone asks.',
+        icon: MessageCircleQuestion,
+      },
       {
         name: 'Ready-to-publish check',
         line: 'We spot what guests would notice first.',
         icon: Rocket,
       },
-      { name: 'Flyer and Instagram', line: 'Share pictures made from your trip.', icon: Share2 },
       { name: 'Copy a trip', line: "Run last year's trip again in a minute.", icon: Copy },
       {
-        name: 'Organizer-only dates',
-        line: 'Your own deadlines, out of guests’ sight.',
-        icon: Lock,
+        name: 'Room planner',
+        line: 'Drag your crew into beds and share the plan.',
+        icon: LayoutGrid,
         paid: true,
       },
     ],
   },
   {
-    title: 'Fill the spots',
-    line: 'They ask, they sign, you say yes.',
-    icon: Users,
+    title: 'Invite your crew',
+    line: 'One link. They sign up, you say who’s in.',
     features: [
+      { name: 'One link to share', line: 'Drop it in the group chat.', icon: Link2 },
       {
-        name: 'Join form and agreement',
+        name: 'Flyer, Instagram Story and Post',
+        line: 'Pictures made from your trip, ready to post.',
+        icon: Share2,
+      },
+      { name: 'Save the date', line: 'An Interested list before you open sign-ups.', icon: Heart },
+      {
+        name: 'Sign-up with the trip agreement',
         line: 'Everyone signs the terms as they join.',
         icon: FileSignature,
       },
@@ -72,15 +107,18 @@ const STAGES: Stage[] = [
         line: 'Accept first, pay first, or first come.',
         icon: ListChecks,
       },
-      { name: 'Waitlist', line: 'Spots fill in order when someone drops.', icon: Hourglass },
-      { name: 'Joining closes on time', line: 'Set the date sign-ups stop.', icon: CalendarX },
-      { name: 'Gift a spot', line: 'Cover a friend, surprise or not.', icon: Gift, paid: true },
+      {
+        name: 'Waitlist and a closing date',
+        line: 'Spots refill in order. Sign-ups stop on time.',
+        icon: Hourglass,
+      },
       {
         name: 'Your people',
         line: 'Invite past travelers to the next trip.',
         icon: UserPlus,
         paid: true,
       },
+      { name: 'Gift a spot', line: 'Cover a friend, surprise or not.', icon: Gift, paid: true },
       {
         name: 'Trip Guest Questionnaire',
         line: 'Sizes, allergies, flights: asked once.',
@@ -90,26 +128,48 @@ const STAGES: Stage[] = [
     ],
   },
   {
-    title: 'Collect the money',
-    line: 'Straight to you. Zero fees.',
-    icon: CircleDollarSign,
+    title: 'Get paid. We do the bookkeeping.',
+    line: 'Your crew pays you directly. We keep the books.',
     features: [
       { name: 'Payment plans', line: 'A deposit, then installments.', icon: CalendarClock },
-      { name: 'Ways to pay', line: 'Zelle, Cash App, cash: your call.', icon: Wallet },
-      { name: 'Tap to check off', line: 'Every balance, always current.', icon: Receipt },
       {
-        name: 'Reminders and nudges',
+        name: 'Zelle, Cash App, Venmo, cash',
+        line: 'Whatever your crew already uses.',
+        icon: Wallet,
+      },
+      {
+        name: 'They tap “I’ve paid”, you confirm',
+        line: 'Every balance stays current.',
+        icon: CircleCheck,
+      },
+      {
+        name: 'Forwarded receipts',
+        line: 'Guests forward their Zelle email. It’s recorded for them.',
+        icon: Mail,
+      },
+      {
+        name: 'Reminders and late nudges',
         line: 'Due-day and late reminders go out for you.',
         icon: Bell,
       },
       {
+        name: 'Trip Financials',
+        line: 'What came in, what’s left, spreadsheet downloads.',
+        icon: PiggyBank,
+      },
+      {
+        name: 'Vendor due dates',
+        line: 'A heads-up before the villa’s next payment.',
+        icon: Building2,
+      },
+      {
         name: 'Trip add-ons',
-        line: 'Excursions and upgrades with a price.',
+        line: 'Excursions and upgrades, on the right balance.',
         icon: PackagePlus,
         paid: true,
       },
       {
-        name: 'Some payments paid another way',
+        name: 'Payments paid a different way',
         line: 'Payment 2 goes to the resort? Covered.',
         icon: Split,
         paid: true,
@@ -117,48 +177,64 @@ const STAGES: Stage[] = [
     ],
   },
   {
-    title: 'Run the trip',
-    line: 'Everyone in the know, nobody in your DMs.',
-    icon: Megaphone,
+    title: 'Get everyone there',
+    line: 'Everyone knows the plan. Nobody’s in your DMs.',
     features: [
+      {
+        name: 'Itinerary on every phone',
+        line: 'The plan for each day, always current.',
+        icon: CalendarDays,
+      },
       {
         name: 'Announcements',
         line: 'One update to the whole crew, by email too.',
         icon: Megaphone,
       },
       {
-        name: 'Trip Q&A',
-        line: 'Answers on the page before they ask.',
-        icon: MessageCircleQuestion,
+        name: 'Key date reminders',
+        line: '“Send your flight details” goes out for you.',
+        icon: BellRing,
       },
-      { name: 'Trip Financials', line: 'What came in, what went out, downloads.', icon: PiggyBank },
+      { name: 'Who’s going', line: 'First names on the page, if you want.', icon: Users },
       { name: 'Co-organizers', line: 'Run it with a friend.', icon: Users },
-      {
-        name: 'Room planner',
-        line: 'Drag people into beds. Share the plan.',
-        icon: BedDouble,
-        paid: true,
-      },
       {
         name: 'Mobile app shortcut',
         line: 'A red count of your Actions on your phone.',
         icon: Smartphone,
         paid: true,
       },
+      {
+        name: 'Organizer-only dates',
+        line: 'Your own to-dos, out of guests’ sight.',
+        icon: Lock,
+        paid: true,
+      },
+      {
+        name: 'Gift notes',
+        line: 'The crew writes notes for the guest of honor.',
+        icon: Gift,
+        paid: true,
+      },
     ],
   },
 ]
 
-type Shot = { src: string; phone?: boolean; alt: string }
-// Screens from the fictional Tulum sample trip, one per stage.
+type Shot = { src?: string; phone?: boolean; alt: string; Visual?: ComponentType }
+// One picture per step: two animations and two screens from the fictional Tulum sample trip.
 const SHOTS: Shot[] = [
-  { src: '/features/trip-phone.webp', phone: true, alt: 'A trip page on a phone' },
+  { Visual: BuildTripVisual, phone: true, alt: 'A trip page filling in' },
   { src: '/features/guests.webp', alt: 'Manage Guests on Trip Control' },
-  { src: '/features/pay-phone.webp', phone: true, alt: "A guest's payment details and plan" },
-  { src: '/features/financials.webp', alt: 'Trip Financials on Trip Control' },
+  { Visual: BookkeepingVisual, alt: 'A payment landing in Trip Financials' },
+  { src: '/features/itinerary-phone.webp', phone: true, alt: 'The itinerary on a phone' },
 ]
 
 function Frame({ s, className = '' }: { s: Shot; className?: string }) {
+  if (s.Visual)
+    return (
+      <div className={s.phone ? '' : `w-full ${className}`}>
+        <s.Visual />
+      </div>
+    )
   if (s.phone)
     return (
       <div
@@ -189,8 +265,7 @@ function Intro({ dark }: { dark?: boolean }) {
         <span className={dark ? 'text-marigold' : 'text-royal'}>Every bit of it.</span>
       </h1>
       <p className={`mt-3 max-w-[640px] text-lg ${dark ? 'text-white/80' : 'text-body'}`}>
-        Everything in the Free lists is free, start to finish. The Paid extras are the
-        nice-to-haves.
+        Everything you need to run a trip is free, start to finish. Want more? Add the paid extras.
       </p>
     </section>
   )

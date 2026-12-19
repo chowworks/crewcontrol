@@ -1,6 +1,7 @@
 import { useSearchParams } from 'react-router-dom'
 import { Layout1, Layout2, Layout3, ReviewSwitch } from '@/components/FeaturesOptions'
 import { MarketingHeader } from '@/components/MarketingHeader'
+import { PlanCards } from '@/components/PlanCards'
 
 // The public features page at /features (owner's ask, 2026-12-19): every feature, free and paid, grouped by the
 // trip's stages. A placeholder until the design is picked; the header, the pricing page and the homepage link here.
@@ -13,6 +14,8 @@ export function FeaturesPage() {
       <div className="min-h-screen bg-ground text-ink">
         <MarketingHeader />
         <Layout />
+        <PlanCards />
+        <div className="h-16" />
         <ReviewSwitch current={layout} />
       </div>
     )
