@@ -8,12 +8,16 @@ import { useToast } from '@/components/Toast'
 import { asGuest, rowButton, TripList } from '@/components/TripList'
 import { api, type ListedTrip } from '@/lib/api'
 import { useLimitedPreview } from '@/lib/preview'
+import { CopyTripDialog } from '@/pages/CopyTrip'
 
 export function TripsPage() {
   const [trips, setTrips] = useState<ListedTrip[] | null>(null)
   // What needs you on the trips you joined: the account menu's "Pay for…" counts, by the join page they open.
   const [guestCounts, setGuestCounts] = useState<Map<string, number>>(new Map())
   const [error, setError] = useState<string | null>(null)
+  // Copy a trip as a new draft (issue #177): its owners, when they may start trips.
+  const [canCopy, setCanCopy] = useState(false)
+  const [copying, setCopying] = useState<ListedTrip | null>(null)
 
   const toast = useToast()
   const preview = useLimitedPreview()
@@ -36,6 +40,10 @@ export function TripsPage() {
           new Map(a.items.filter((i) => i.as === 'guest').map((i) => [i.href, i.count]))
         )
       )
+      .catch(() => {})
+    api
+      .canStartTrips()
+      .then((r) => setCanCopy(r.allowed))
       .catch(() => {})
     // A trip deleted and then put back with the toast's Undo.
     window.addEventListener('cc:trips-changed', load)
@@ -116,6 +124,11 @@ export function TripsPage() {
                   <Link to={`/organize/${t.id}`} className={rowButton()}>
                     Edit
                   </Link>
+                  {canCopy && t.place === 'owner' && (
+                    <button type="button" onClick={() => setCopying(t)} className={rowButton()}>
+                      Copy trip
+                    </button>
+                  )}
                   {t.published && (
                     <Link to={`/t/${t.slug}`} className={rowButton()}>
                       Guest page
@@ -139,6 +152,7 @@ export function TripsPage() {
         )}
         {/* Referrals are for people who run a trip here, while Travel HQ is a limited preview (issue #39). */}
         {preview && trips?.some((t) => !t.eraseOn) && <ReferCard />}
+        {copying && <CopyTripDialog trip={copying} onClose={() => setCopying(null)} />}
       </main>
     </div>
   )

@@ -176,6 +176,9 @@ export const api = {
   listTrips: () => request<ListedTrip[]>('/trips'),
   deleteTrip: (id: string) => request<{ eraseOn: string }>(`/trips/${id}`, { method: 'DELETE' }),
   restoreTrip: (id: string) => request<void>(`/trips/${id}/restore`, { method: 'POST' }),
+  // A new draft from one of your trips (issue #177), every date moved to the new start.
+  copyTrip: (id: string, input: { name: string; startDate: string }) =>
+    request<{ id: string }>(`/trips/${id}/copy`, json('POST', input)),
   // `badge`: asked from a Home Screen app, which sets its icon's badge to the count (lib/badge.ts).
   myActions: (badge = false) => request<MyActions>(`/me/actions${badge ? '?badge=1' : ''}`),
   badgeKey: () => request<{ publicKey: string | null }>('/me/badge'),
