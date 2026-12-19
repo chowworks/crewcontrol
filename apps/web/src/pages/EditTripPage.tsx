@@ -1,6 +1,10 @@
 import {
   DEFAULT_TRIP_OPTIONS,
   HIGHLIGHT_ICONS,
+  JOIN_CLOSE_REMINDER_DAYS,
+  closingTime,
+  closingZone,
+  joiningClosed,
   KEY_DATE_IDEAS,
   MAX_TRIP_PHOTOS,
   PAYMENT_METHOD_KINDS,
@@ -104,6 +108,8 @@ const EMPTY: TripInput = {
   published: false,
   saveTheDate: false,
   timeZone: deviceTimeZone(),
+  joinClosesAt: null,
+  joinClosesZone: null,
   photos: [],
   highlights: [],
   keyDates: [],
@@ -170,6 +176,8 @@ function previewOf(
     faq: [],
     // Drawn when the trip is saved; the page itself never shows it.
     previewImage: null,
+    joinCloses: trip.joinClosesAt ? closingTime(trip.joinClosesAt, closingZone(trip)) : null,
+    joinClosed: joiningClosed(trip),
     // Only the trip's own days, as on the trip page (issue #174); one for accepted guests only shows with its lock.
     itinerary:
       trip.startDate && trip.endDate
@@ -469,6 +477,12 @@ export function EditTripPage() {
     trip.paymentMethods.some((m) => m.payee !== undefined) ||
     splitsWaysToPay(trip.paymentMethods)
 
+  // Joining closes before the trip's first day (issue #182): on that day sign-ups close anyway.
+  const closesProblem =
+    trip.joinClosesAt && trip.startDate && trip.joinClosesAt.slice(0, 10) >= trip.startDate
+      ? 'Pick a time before the trip starts.'
+      : null
+
   const goingPhoneProblem =
     goingPending && goingPhone.replace(/\D/g, '').length < 7 ? 'Add a phone number.' : null
 
@@ -497,17 +511,19 @@ export function EditTripPage() {
           trip.options.costSplit === 'room' && roomsPricedApart(rooms, trip.costPerPersonCents)
         ) !== null)
     // A problem can sit on another step than this one: open that step, where it shows beside its field.
-    const problemStep = goingPhoneProblem
-      ? 2
-      : roomsBad
-        ? 3
-        : roomPricesBad
-          ? 4
-          : methodsBad || planBad
-            ? 5
-            : linkProblem
-              ? 6
-              : 0
+    const problemStep = closesProblem
+      ? 1
+      : goingPhoneProblem
+        ? 2
+        : roomsBad
+          ? 3
+          : roomPricesBad
+            ? 4
+            : methodsBad || planBad
+              ? 5
+              : linkProblem
+                ? 6
+                : 0
     if (problemStep) {
       show(problemStep)
       setMessage({
@@ -749,6 +765,20 @@ export function EditTripPage() {
                       Where the trip is. Sign-ups close at midnight there when the trip starts.
                     </span>
                   </div>
+                  <JoinClosesField
+                    value={trip.joinClosesAt}
+                    onChange={(v) =>
+                      setTrip((t) => ({
+                        ...t,
+                        joinClosesAt: v,
+                        // A closing time starts on the trip's own zone; clearing it clears the pick too.
+                        joinClosesZone: v ? (t.joinClosesZone ?? t.timeZone) : null,
+                      }))
+                    }
+                    zone={closingZone(trip)}
+                    onZone={(z) => set('joinClosesZone', z)}
+                    problem={closesProblem}
+                  />
                   <Text
                     label="Hosted by"
                     value={trip.organizerName}
@@ -1621,6 +1651,81 @@ function Text({
         onChange={(e) => onChange(e.target.value)}
       />
     </label>
+  )
+}
+
+/**
+ * When joining closes (issue #182): an optional date and time on the trip's clock. After it, people joining go on the
+ * waitlist; the Interested list hears JOIN_CLOSE_REMINDER_DAYS days before. A date alone closes at 11:59 PM.
+ */
+function JoinClosesField({
+  value,
+  onChange,
+  zone,
+  onZone,
+  problem,
+}: {
+  value: string | null
+  onChange: (value: string | null) => void
+  /** The zone the time is on: the organizer's pick, the trip's own to start with. */
+  zone: string
+  onZone: (zone: string) => void
+  problem: string | null
+}) {
+  const [date, time] = value ? value.split('T') : ['', '']
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
+          Joining closes (optional)
+          <input
+            className={field}
+            type="date"
+            value={date}
+            aria-invalid={problem ? true : undefined}
+            onChange={(e) =>
+              onChange(e.target.value ? `${e.target.value}T${time || '23:59'}` : null)
+            }
+          />
+        </label>
+        <label className="flex flex-col gap-1.5 text-sm font-semibold">
+          At
+          <input
+            className={field}
+            type="time"
+            value={time}
+            disabled={!date}
+            onChange={(e) => onChange(`${date}T${e.target.value || '23:59'}`)}
+          />
+        </label>
+      </div>
+      {problem && <span className="text-sm font-semibold text-[#B42318]">{problem}</span>}
+      {value && (
+        <div className="flex flex-col gap-1.5">
+          <span className="text-sm font-semibold">Closing time zone</span>
+          <Dropdown
+            label="Closing time zone"
+            value={zone}
+            options={timeZoneOptions(zone)}
+            onChange={onZone}
+          />
+        </div>
+      )}
+      <span className="text-sm text-muted">
+        {value
+          ? `After this, new people join the waitlist. Everyone already in keeps their spot. Your Interested list gets a reminder ${JOIN_CLOSE_REMINDER_DAYS} days before.`
+          : 'Leave it empty to take sign-ups until the trip starts.'}
+      </span>
+      {value && (
+        <button
+          type="button"
+          onClick={() => onChange(null)}
+          className="inline-flex min-h-[44px] items-center self-start rounded-lg border border-royal px-4 text-sm font-semibold text-royal hover:bg-royal-pale"
+        >
+          Clear closing time
+        </button>
+      )}
+    </div>
   )
 }
 

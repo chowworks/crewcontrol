@@ -30,6 +30,7 @@ const LABEL: Record<TripChangeField, string> = {
   saveTheDate: 'save the date',
   collectsPayments: 'collecting payments',
   timeZone: 'the time zone',
+  joinClosesAt: 'when joining closes',
   roomChoice: 'room picking',
   signupNote: 'the sign-up note',
   vendorCosts: 'vendor costs',

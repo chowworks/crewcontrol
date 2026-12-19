@@ -84,6 +84,11 @@ export function copiedTrip(row: Trip, input: TripCopyInput): TripInput {
     options: optionsOf(row),
     saveTheDate: row.saveTheDate,
     timeZone: row.timeZone,
+    // Joining closes as long before the new start as before the old one (issue #182).
+    joinClosesAt: row.joinClosesAt
+      ? `${shiftDate(row.joinClosesAt.slice(0, 10), days)}${row.joinClosesAt.slice(10)}`
+      : null,
+    joinClosesZone: row.joinClosesZone,
   }
 }
 

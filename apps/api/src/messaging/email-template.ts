@@ -162,6 +162,8 @@ export interface EmailContext {
     organizerName: string
     /** The trip's join page. */
     link: string
+    /** When joining closes (issue #182), "Fri, Mar 1 at 5:00 PM EST", in "Joining closes soon"; "" in the others. */
+    closes?: string
   }
   /** In a join nudge (issue #176), to someone who started joining a trip and didn't finish. */
   join?: {
@@ -447,6 +449,7 @@ export const VARIABLES: Record<VariableGroup, Variable[]> = {
       path: 'interest.link',
       label: 'Link to the trip (the join page once sign-ups are open, the trip page before)',
     },
+    { path: 'interest.closes', label: 'When joining closes (in “Joining closes soon”)' },
   ],
   join: [
     { path: 'join.firstName', label: 'Their first name' },

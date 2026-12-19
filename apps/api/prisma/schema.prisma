@@ -22,6 +22,10 @@ model Trip {
   endDate             String
   // The trip's own clock, an IANA time zone: sign-ups close at midnight there on startDate (issue #88).
   timeZone            String               @default("America/New_York")
+  // When joining closes on that clock, 'YYYY-MM-DDTHH:MM', or null (issue #182): after it, joining goes on the waitlist.
+  joinClosesAt        String?
+  // The time zone it's on, which the organizer picks; null for timeZone (issue #182).
+  joinClosesZone      String?
   organizerName       String
   description         String
   costPerPersonCents  Int
@@ -975,6 +979,8 @@ model TripInterest {
   // Their "Stop updates for this trip" link's secret, and when they used it (announcement emails, issue #77).
   updatesToken     String    @unique @default(dbgenerated("(gen_random_uuid())::text"))
   updatesStoppedAt DateTime?
+  // When they were emailed that joining closes soon (issue #182): once per person.
+  closeRemindedAt  DateTime?
   trip             Trip      @relation(fields: [tripId], references: [id], onDelete: Cascade)
 
   @@unique([tripId, userId])
