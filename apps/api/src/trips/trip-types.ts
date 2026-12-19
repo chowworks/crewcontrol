@@ -965,6 +965,7 @@ export type TripChangeField =
   | 'confirmReceipts'
   | 'waitlistBuffer'
   | 'lateNudges'
+  | 'joinNudges'
 
 /** One part of the trip that changed, with what it said before and after in plain words when that is short. */
 export interface TripFieldChange {
@@ -1072,6 +1073,12 @@ export interface TripOptions {
    * Off for trips made before it existed; the editor turns it on for new ones. Organizer-only.
    */
   lateNudges: boolean
+  /**
+   * Join nudges (issue #176): someone who signed in on the join page and never finished joining gets an email 2 days
+   * later and again a week later, never while the trip is full, unpublished or started, and never someone holding a
+   * gift they haven't claimed. Off for trips made before it existed; the editor turns it on for new ones. Organizer-only.
+   */
+  joinNudges: boolean
 }
 
 export type CostSplit = 'even' | 'room' | 'set'
@@ -1101,6 +1108,7 @@ export const DEFAULT_TRIP_OPTIONS: TripOptions = {
   confirmReceipts: false,
   waitlistBufferPercent: null,
   lateNudges: false,
+  joinNudges: false,
 }
 
 /** The options a guest's page sees: the organizer-only ones left out. */
@@ -1113,6 +1121,7 @@ export type PublicTripOptions = Omit<
   | 'confirmReceipts'
   | 'waitlistBufferPercent'
   | 'lateNudges'
+  | 'joinNudges'
 >
 
 export interface TripInput {
@@ -2208,6 +2217,8 @@ export interface StopUpdatesView {
   stopped: boolean
   /** The link is from the trip's Interested list (issue #77), not a guest's: they only get announcement emails. */
   interested: boolean
+  /** The link is from a join nudge (issue #176): someone who started joining and never finished. */
+  joining: boolean
 }
 
 // ── Announcements (issue #12) ──────────────────────────────────────────────────

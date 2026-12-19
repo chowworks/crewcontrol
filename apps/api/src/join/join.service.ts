@@ -10,7 +10,7 @@ import { randomUUID } from 'node:crypto'
 import type { Caller } from '../auth/caller'
 import { ClerkService } from '../auth/clerk.service'
 import { RateLimiter } from '../core/rate-limit'
-import { runAsPublic } from '../core/tenant-context'
+import { runAsPublic, runAsSystem } from '../core/tenant-context'
 import { EmailsService } from '../messaging/emails.service'
 import { daysWithPhotoLinks, withPhotoLinks } from '../photos/photo-bucket'
 import { PrismaService } from '../prisma/prisma.service'
@@ -97,6 +97,8 @@ function giftable(row: {
 
 @Injectable()
 export class JoinService {
+  private readonly logger = new Logger(JoinService.name)
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly trips: TripsService,
@@ -210,6 +212,9 @@ export class JoinService {
       giftToken && (!own || giftable(own))
         ? await this.claimableGift(giftToken, tripId, caller)
         : null
+    // Signed in here with no place on the trip yet: remembered for join nudges (issue #176).
+    if (rows.length === 0 && signedBy === null)
+      await this.noteStart(tripId, caller.userId, gift !== null)
     const facts = {
       ...trip,
       organizers: await this.trips.organizerContacts(tripId),
@@ -270,6 +275,26 @@ export class JoinService {
           )
         : null,
       gift: gift && { giverName: gift.giverName, name: gift.name, occasion: gift.occasion },
+    }
+  }
+
+  /**
+   * Remembers that someone started joining (issue #176), so the hourly run can nudge them to finish if the trip asks
+   * for it. Not someone who runs the trip. Opened from a gift link they can claim, they're marked and never nudged, so
+   * no email spoils the surprise. A failure is logged and never stops the page.
+   */
+  private async noteStart(tripId: string, userId: string, fromGift: boolean): Promise<void> {
+    try {
+      if (await this.trips.runsTrip(tripId, userId)) return
+      await runAsSystem(() =>
+        this.prisma.joinStart.upsert({
+          where: { tripId_userId: { tripId, userId } },
+          create: { tripId, userId, fromGift },
+          update: fromGift ? { fromGift: true } : {},
+        })
+      )
+    } catch (err) {
+      this.logger.warn(`Couldn't note a join start: ${err instanceof Error ? err.message : err}`)
     }
   }
 

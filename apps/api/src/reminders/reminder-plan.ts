@@ -56,6 +56,35 @@ export function plusDays(date: string, days: number): string {
 /** The days after a missed due date that a late nudge goes out (issue #170): a day later, and a week later. */
 export const LATE_NUDGE_DAYS = [1, 7] as const
 
+/**
+ * The days after someone started joining that a join nudge goes out (issue #176): 2 days later, and a week later. Each
+ * may still go until the day before the next one's (the last, a week after it), so a run missed while the API was down
+ * still sends it, but never both.
+ */
+export const JOIN_NUDGE_DAYS = [2, 7] as const
+
+/**
+ * Which join nudge is due at `now` (1 or 2) for someone who started joining at `startedAt` and has had `sent` of them,
+ * or null. Past the second one's window, none: a trip that turns nudges on doesn't email people who came by months ago.
+ */
+export function joinNudgeDue(startedAt: Date, sent: number, now: Date): 1 | 2 | null {
+  const start = isoDay(startedAt)
+  for (let i = JOIN_NUDGE_DAYS.length - 1; i >= 0; i--) {
+    const days = JOIN_NUDGE_DAYS[i]
+    const next = JOIN_NUDGE_DAYS[i + 1] ?? days + 7
+    const r: PlannedReminder = {
+      key: `join:${i + 1}`,
+      kind: 'date',
+      date: start,
+      sendOn: plusDays(start, days),
+      until: plusDays(start, next - 1),
+      label: '',
+    }
+    if (isDue(r, now)) return sent > i ? null : ((i + 1) as 1 | 2)
+  }
+  return null
+}
+
 /** The last day a reminder may still go out. */
 export const lastDay = (r: PlannedReminder) => r.until ?? r.date
 

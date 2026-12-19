@@ -8,7 +8,8 @@ import { RemindersService } from './reminders.service'
 it('leaves sample trips out of both reminder runs', async () => {
   const trip = { findMany: jest.fn(async () => []) }
   const expense = { findMany: jest.fn(async () => []) }
-  const prisma = { trip, expense } as unknown as PrismaService
+  const joinStart = { findMany: jest.fn(async () => []) }
+  const prisma = { trip, expense, joinStart } as unknown as PrismaService
   const service = new RemindersService(
     prisma,
     {} as TripsService,
@@ -20,6 +21,11 @@ it('leaves sample trips out of both reminder runs', async () => {
     expect.objectContaining({ where: expect.objectContaining({ isSample: false }) }),
   ])
   expect(expense.findMany.mock.calls[0]).toEqual([
+    expect.objectContaining({
+      where: expect.objectContaining({ trip: expect.objectContaining({ isSample: false }) }),
+    }),
+  ])
+  expect(joinStart.findMany.mock.calls[0]).toEqual([
     expect.objectContaining({
       where: expect.objectContaining({ trip: expect.objectContaining({ isSample: false }) }),
     }),

@@ -205,6 +205,7 @@ describe('trip options', () => {
       confirmReceipts: false,
       waitlistBufferPercent: null,
       lateNudges: false,
+      joinNudges: false,
     })
   })
 
@@ -221,6 +222,7 @@ describe('trip options', () => {
       confirmReceipts: false,
       waitlistBufferPercent: null,
       lateNudges: false,
+      joinNudges: false,
     })
     expect(
       parseTripInput({

@@ -451,6 +451,19 @@ ${plan('{{guest.firstName}}’s')}
 <p>Questions? Reply to this email to ask {{interest.organizerName}}.</p>`,
   },
   {
+    kind: 'join_nudge',
+    name: 'Finish joining nudge',
+    when: 'To someone who signed in on a trip’s join page and didn’t finish joining: 2 days later and a week later, when the organizer turned on join nudges. Not while the trip is full or has started, not to someone holding a gift they haven’t opened, and not to anyone who stopped these emails.',
+    groups: ['join'],
+    stopLink: true,
+    subject: 'Still want in? {{join.tripName}}',
+    body: `<p>Hi {{join.firstName}},</p>
+<p>You started joining <strong>{{join.tripName}}</strong>, {{join.dates}}, but didn't finish, so you don't have a spot yet.</p>
+<p>It takes a minute, and you're already signed in.</p>
+<p><a href="{{join.link}}" style="display:inline-block;background:#5A2D91;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px;">Finish joining</a></p>
+<p>Changed your mind? No problem, you can ignore this. Questions? Reply to this email to ask {{join.organizerName}}.</p>`,
+  },
+  {
     kind: 'trip_deleted',
     name: 'Trip deleted',
     when: 'To each guest who signed, when an owner deletes their trip: their signed agreement and payments, to keep.',
@@ -647,6 +660,13 @@ export function sampleContext(guest: PreviewGuest): Required<EmailContext> {
       link: 'https://travel-hq.app/t/aruba-2028',
     },
     interest: {
+      firstName: 'Dana',
+      tripName: 'Aruba Crew Getaway 2028',
+      dates: 'Mar 3 – 8, 2028',
+      organizerName: 'Nia',
+      link: 'https://travel-hq.app/t/aruba-2028/join',
+    },
+    join: {
       firstName: 'Dana',
       tripName: 'Aruba Crew Getaway 2028',
       dates: 'Mar 3 – 8, 2028',

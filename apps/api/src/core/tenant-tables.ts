@@ -25,6 +25,8 @@ export const TENANT_TABLES: ReadonlySet<string> = new Set([
   'ReminderSend',
   // Which reminders about dates only organizers see went (issue #117): trusted work only.
   'OrganizerReminderSend',
+  // Who started joining a trip and never finished, for join nudges (issue #176): trusted work only.
+  'JoinStart',
   'Announcement',
   'AnnouncementRecipient',
   'AnnouncementReply',

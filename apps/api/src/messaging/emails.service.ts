@@ -36,6 +36,7 @@ const GROUP_NAMES: Record<VariableGroup, string> = {
   question: 'Question',
   change: 'Trip change request',
   interest: 'Interested person',
+  join: 'Started joining',
   deletion: 'Trip deleted',
   alert: 'What needs them',
   vendor: 'Vendor payment',
@@ -270,6 +271,30 @@ export class EmailsService {
     } catch (err) {
       this.logger.error(
         `The "signups_open" email failed: ${err instanceof Error ? err.message : 'unknown'}`
+      )
+      return false
+    }
+  }
+
+  /**
+   * A join nudge (issue #176), to someone who started joining a trip and didn't finish, with their own stop link and
+   * Reply-To an organizer. True when it went (or was logged instead, with no Resend key); a failure is logged, never
+   * thrown, so one bad address doesn't stop the rest.
+   */
+  async sendJoinNudge(
+    join: NonNullable<EmailContext['join']>,
+    stopLink: string,
+    to: string,
+    replyTo?: string,
+    tripId?: string
+  ): Promise<boolean> {
+    try {
+      const email = render(await this.template(this.kindOf('join_nudge')), { join, stopLink })
+      const result = await this.deliver('join_nudge', { to, replyTo, ...email }, { id: tripId })
+      return result.sent || result.reason === 'mocked'
+    } catch (err) {
+      this.logger.error(
+        `The "join_nudge" email failed: ${err instanceof Error ? err.message : 'unknown'}`
       )
       return false
     }
