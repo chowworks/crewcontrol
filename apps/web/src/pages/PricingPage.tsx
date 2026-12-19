@@ -10,7 +10,7 @@ import { Beliefs, CutBill, TwoReceipts, ZeroTag } from '@/components/ValueSectio
 // Each line is [the words in bold, the rest]: people skim the bold words (owner's ask, 2026-12-19).
 const FREE: [string, string][] = [
   ['Your trip page:', ' photos, dates, price and the plan'],
-  ['Sign-ups', ', with the trip agreement signed as they join'],
+  ['Guest list', ', with the trip agreement signed as they join'],
   ['Payment plans:', ' deposit, then installments'],
   ['Every balance', ', and who has paid'],
   ['Payment reminders', ' and late nudges'],
