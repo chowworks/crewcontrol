@@ -62,7 +62,7 @@ Only owners can add people, so an organizer asks an owner.`,
 
 Every date moves by the same amount as the start date: the trip's end, key dates and payment due dates. For example, a trip from June 5 to 8 with a deposit due April 1, copied to start June 12, ends June 15 with the deposit due April 8.
 
-The copy keeps the trip page (photos, highlights, sections, Trip Q&A answers everyone sees), the rooms and their prices, the price and payment plan, ways to pay, sign-up rules and refund terms. It starts with no guests, payments, signatures, Interested list, announcements, vendor costs, gifts or trip log, and you're its only owner. Add your co-organizers again with Manage People.`,
+The copy keeps the trip page (photos, highlights, sections, Trip Q&A answers everyone sees), the itinerary, the rooms and their prices, the price and payment plan, ways to pay, sign-up rules and refund terms. It starts with no guests, payments, signatures, Interested list, announcements, vendor costs, gifts or trip log, and you're its only owner. Add your co-organizers again with Manage People.`,
     pages: ['editor:basics', 'control'],
   },
   {
@@ -190,13 +190,13 @@ Someone already on the trip? Open their Details and tap "Gift this spot". It cov
     key: 'public-vs-crew',
     topic: 'tripPage',
     question: 'What can people see before they sign up, and what’s only for my crew?',
-    answer: `Anyone with the link, once the trip is published: the trip's name, place, dates and description, your name, photos, highlights, your sections set to Everyone, key dates (except ones ticked "Only organizers"), the price and payment plan, how many spots are left and how many are going and joining, the rooms if guests pick their own, the floor plan if you share it (with no names), and the trip's Questions with the answers you shared with everyone. Accepted guests' names show only if you turn on "Show accepted guests' names", as first name and last initial.
+    answer: `Anyone with the link, once the trip is published: the trip's name, place, dates and description, your name, photos, highlights, your sections and itinerary set to Everyone, key dates (except ones ticked "Only organizers"), the price and payment plan, how many spots are left and how many are going and joining, the rooms if guests pick their own, the floor plan if you share it (with no names), and the trip's Questions with the answers you shared with everyone. Accepted guests' names show only if you turn on "Show accepted guests' names", as first name and last initial.
 
-Only people who joined: how to pay you (on an accept-first trip, only once you've accepted them), their own balance and payments, their signed agreement, and answers you gave just to them. Announcements and sections set to "Accepted guests only" show only to accepted guests. You can also email one to your Interested list, but they don't see it on the trip page.
+Only people who joined: how to pay you (on an accept-first trip, only once you've accepted them), their own balance and payments, their signed agreement, and answers you gave just to them. Announcements, sections and the itinerary set to "Accepted guests only" show only to accepted guests. You can also email one to your Interested list, but they don't see it on the trip page.
 
 Never shown to guests: anyone's email or phone, anyone's agreement but their own, and the names of people you haven't accepted.
 
-Photos, highlights, sections, key dates and rooms only show once you add them. The Questions section always shows.`,
+Photos, highlights, the itinerary, sections, key dates and rooms only show once you add them. The Questions section always shows.`,
     pages: ['editor:customization', 'editor:signups', 'control'],
   },
   {
@@ -216,8 +216,32 @@ Everyone who joined keeps their trip page, and Trip Control, payments and announ
 
 For each one, pick who sees it. Everyone means anyone with the trip link. "Accepted guests only" keeps it off the public page, which is good for meeting points or pickup details: only guests you've accepted see it on their trip page.
 
-A trip can have 50 photos in all, and that includes the photos in your sections.`,
+A trip can have 50 photos in all, and that includes the photos in your sections and itinerary.`,
     pages: ['editor:signups'],
+  },
+  {
+    key: 'trip-itinerary',
+    topic: 'tripPage',
+    question: 'How do I add a day-by-day itinerary?',
+    answer: `In the editor's Sign-ups and the trip page step, the Itinerary card lists each day of the trip from your dates: "Day 1 · Fri, Mar 12", "Day 2 · Sat, Mar 13" and so on. Tap Plan on a day to give it a title if you like ("Arrival day"), add plans (an optional time like "7 PM" and what's happening) and up to 6 photos. The itinerary shows on the trip page after the key dates.
+
+Pick who sees it, as with sections: Everyone, or "Accepted guests only".
+
+If you change the trip's dates so it's shorter, the days past the new last day stay in the editor marked "This day falls after the trip ends". Guests don't see them, and nothing is deleted until you remove them.
+
+A trip can have 50 photos in all, and that includes the photos in your itinerary.`,
+    pages: ['editor:signups'],
+  },
+  {
+    key: 'itinerary-save-share',
+    topic: 'tripPage',
+    question: 'Can I reuse an itinerary on another trip, or share it?',
+    answer: `Yes. On the Itinerary card, tap "Save to my itineraries" and give it a name, like "Tulum, 5 days". It goes to Your itineraries (in the menu under your name). On another trip, tap "Add from my itineraries" and pick it: the trip gets its own copy, so changing the saved one later doesn't change the trip. Days are saved by number, so Day 1 becomes the new trip's first day.
+
+To share one with another organizer, open Your itineraries, tap Share, pick how and type their email. "Their own copy" is theirs to change, and your later changes don't reach them. "Managed by you" is read-only for them and shows your changes: to change it, save a trip's itinerary and pick "Replace one". Tap Stop sharing to take a managed copy off their list; trips they added it to keep their copy. We email them to say you shared it, and it shows up in Your itineraries when they sign in with that email.
+
+Someone shared a managed copy with you? Add it to your trips as it is, or tap "Make my own copy" to change it.`,
+    pages: ['editor:signups', 'itineraries'],
   },
   {
     key: 'trip-text-formatting',

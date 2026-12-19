@@ -494,6 +494,23 @@ ${plan('{{guest.firstName}}’s')}
 <p><a href="{{help.link}}" style="display:inline-block;background:#5A2D91;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px;">Open your trips</a></p>`,
   },
   {
+    kind: 'itinerary_shared',
+    name: 'Itinerary shared',
+    when: 'To the email an organizer shares an itinerary with from Your itineraries, the first time they share that itinerary with that email. Replying reaches the organizer who shared it.',
+    groups: ['itinerary'],
+    subject: '{{itinerary.sharerName}} shared an itinerary with you: {{itinerary.title}}',
+    body: `<p>Hi,</p>
+<p>{{itinerary.sharerName}} shared the itinerary <strong>{{itinerary.title}}</strong> ({{itinerary.days}}) with you on Travel HQ.</p>
+<p>{{#if itinerary.managed}}It’s a managed copy: {{itinerary.sharerName}} keeps it up to date, and you see their changes. Add it to any of your trips, or make your own copy to change it.{{else}}It’s your own copy: change it as you like and add it to any of your trips.{{/if}}</p>
+{{#if itinerary.signedUp}}
+<p><a href="{{itinerary.link}}" style="display:inline-block;background:#5A2D91;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px;">Open Your itineraries</a></p>
+{{else}}
+<p>To see it, make a Travel HQ account with this email address, <strong>{{itinerary.email}}</strong>. It’s in Your itineraries as soon as you sign in.</p>
+<p><a href="{{itinerary.link}}" style="display:inline-block;background:#5A2D91;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px;">Make your account</a></p>
+{{/if}}
+<p>Questions? Reply to this email and it goes to {{itinerary.sharerName}}.</p>`,
+  },
+  {
     kind: 'contact',
     name: 'Contact form message',
     when: 'To Travel HQ support when someone sends the contact form. Replying answers them.',
@@ -703,6 +720,15 @@ export function sampleContext(guest: PreviewGuest): Required<EmailContext> {
       answer:
         'Yes. Open the roommate’s Details on Trip Control, tap Change next to “Sign-up and payments handled by” and pick who pays for them.',
       link: 'https://travel-hq.app/organize',
+    },
+    itinerary: {
+      sharerName: 'Nia Brooks',
+      title: 'Aruba, 5 days',
+      days: '5 days',
+      managed: false,
+      email: 'dana.reyes@example.com',
+      signedUp: true,
+      link: 'https://travel-hq.app/organize/itineraries',
     },
     contact: {
       name: 'Dana Reyes',

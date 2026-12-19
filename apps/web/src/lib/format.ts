@@ -66,3 +66,11 @@ export function installmentLine(plan: PlannedPayment[]): string {
   const by = due(last)
   return by ? `${line}, the last due by ${by}.` : `${line}.`
 }
+
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+
+/** '2027-03-12' → "Fri, Mar 12". */
+export function dayDate(date: string): string {
+  const { y, m, d } = parts(date)
+  return `${WEEKDAYS[new Date(Date.UTC(y, m, d)).getUTCDay()]}, ${MONTHS[m]} ${d}`
+}

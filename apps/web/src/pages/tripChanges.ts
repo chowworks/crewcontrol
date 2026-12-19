@@ -22,6 +22,7 @@ const LABEL: Record<TripChangeField, string> = {
   highlights: 'the highlights',
   keyDates: 'the key dates',
   sections: 'the sections',
+  itinerary: 'the itinerary',
   guestNames: 'showing guests’ names',
   paymentMethods: 'the payment methods',
   paymentInstructions: 'the payment instructions',

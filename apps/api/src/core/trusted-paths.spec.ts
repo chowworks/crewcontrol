@@ -8,6 +8,7 @@ import { join, relative } from 'node:path'
  */
 const TRUSTED_CALL_SITES = [
   'alerts/alerts.service.ts', // the organizer alerts run reads every trip's Actions and who works on each
+  'itineraries/itineraries.service.ts', // an itinerary shared by email waits with no owner, and becomes theirs when they sign in with it
   'join/badge.service.ts', // the Home Screen badge's phones (their push channels), read and written for each person
   'join/join.service.ts', // the join page notes that the signed-in person started joining, for join nudges (issue #176)
   'messaging/emails.service.ts', // each email sent is written in the admin's sent-email log, whoever sent it
