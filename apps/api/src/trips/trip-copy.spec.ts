@@ -17,6 +17,7 @@ const tulum = {
   startDate: '2027-03-12',
   endDate: '2027-03-16',
   timeZone: 'America/Cancun',
+  joinClosesAt: '2027-02-26T17:00',
   organizerName: 'Kendra',
   description: 'Villa week',
   costPerPersonCents: 120000,
@@ -65,6 +66,8 @@ describe('copying a trip', () => {
       { date: '2028-01-05', label: 'Deposit', remindDaysBefore: 3 },
       { date: '2028-02-20', label: 'Book chef', organizersOnly: true },
     ])
+    // Joining closes as long before the start, at the same time of day (issue #182).
+    expect(copy.joinClosesAt).toBe('2028-02-26T17:00')
   })
 
   it('keeps the setup and makes an unpublished draft with the new name', () => {

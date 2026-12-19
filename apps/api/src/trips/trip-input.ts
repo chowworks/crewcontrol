@@ -422,7 +422,32 @@ export function parseTripInput(raw: unknown): TripInput {
     options: parseOptions(body.options),
     saveTheDate: body.saveTheDate === undefined ? false : bool(body, 'saveTheDate'),
     timeZone: timeZoneOf(body.timeZone),
+    joinClosesAt: joinClosesAtOf(body.joinClosesAt, startDate),
+    // The zone the closing time is on (owner's decision, 2026-12-18); none without a closing time.
+    joinClosesZone:
+      joinClosesAtOf(body.joinClosesAt, startDate) === null ||
+      body.joinClosesZone === undefined ||
+      body.joinClosesZone === null ||
+      body.joinClosesZone === ''
+        ? null
+        : timeZoneOf(body.joinClosesZone),
   }
+}
+
+/**
+ * When joining closes (issue #182): a date and time on the trip's clock, 'YYYY-MM-DDTHH:MM', before the trip's first
+ * day (joining closes then anyway, issue #88); none when not given. It may already have passed: that closes joining now.
+ */
+function joinClosesAtOf(raw: unknown, startDate: string): string | null {
+  if (raw === undefined || raw === null || raw === '') return null
+  if (
+    typeof raw !== 'string' ||
+    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(raw) ||
+    Number.isNaN(Date.parse(`${raw}:00Z`))
+  )
+    fail('joinClosesAt must be a date and time, like 2027-03-01T17:00')
+  if (raw.slice(0, 10) >= startDate) fail('Joining must close before the trip’s first day')
+  return raw
 }
 
 /** The trip's own clock (issue #88): a time zone the server knows; New York time when none is given. */

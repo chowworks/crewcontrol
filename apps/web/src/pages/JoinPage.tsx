@@ -372,6 +372,11 @@ function JoinForm({
   )
   const full = trip.maxGuests !== null && trip.spotsTaken >= trip.maxGuests
   const theyWait = full || (view.me ? meWaiting : trip.waitlisting)
+  // Past the organizer's closing time (issue #182) joining goes on the waitlist, full or not.
+  const closedLine =
+    trip.joinClosed && trip.joinCloses
+      ? `Joining closed ${trip.joinCloses}.`
+      : 'Every spot is spoken for.'
   const mine = () => ({
     name: user?.fullName ?? '',
     phone: user?.primaryPhoneNumber?.phoneNumber ?? '',
@@ -585,9 +590,10 @@ function JoinForm({
       )}
       {trip.waitlisting && !behalf && !gifted && (
         <p className="rounded-xl bg-royal-pale px-4 py-3 text-ink">
+          {closedLine}{' '}
           {signs
-            ? `Every spot is spoken for. Sign to join the waitlist: ${trip.organizerName} texts you if a spot opens, and you pay nothing until then.`
-            : `Every spot is spoken for. Join the waitlist: ${trip.organizerName} texts you if a spot opens.`}
+            ? `Sign to join the waitlist: ${trip.organizerName} texts you if a spot opens, and you pay nothing until then.`
+            : `Join the waitlist: ${trip.organizerName} texts you if a spot opens.`}
         </p>
       )}
       {trip.options.signupNote.trim() && (
@@ -597,7 +603,9 @@ function JoinForm({
         <p className="rounded-xl bg-royal-pale px-4 py-3 text-ink">
           {meWaiting
             ? 'You’re on the waitlist, so they join it with you.'
-            : 'Every spot is spoken for, so they join the waitlist.'}{' '}
+            : trip.joinClosed && trip.joinCloses
+              ? `Joining closed ${trip.joinCloses}, so they join the waitlist.`
+              : 'Every spot is spoken for, so they join the waitlist.'}{' '}
           {trip.organizerName} texts you if a spot opens
           {signs ? ', and you pay nothing for them until then.' : '.'}
         </p>

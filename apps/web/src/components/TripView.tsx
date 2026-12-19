@@ -425,16 +425,18 @@ function WantInTile({
     <div className="relative overflow-hidden rounded-2xl bg-royal p-6 text-white shadow-card">
       <TileArt />
       <div className="relative flex flex-col gap-3">
-        <h2 className="font-display text-[28px] font-extrabold leading-tight">
+        {/* Clear of the tile's art, as on Save the date: a long heading wraps instead of running under it. */}
+        <h2 className="pr-16 font-display text-[28px] font-extrabold leading-tight">
           {full ? 'Join the waitlist' : 'Want in?'}
         </h2>
         <p className="max-w-[22ch] whitespace-pre-line text-[15px] text-white/85">
           {full
-            ? `Every spot is spoken for. Join the waitlist and ${trip.organizerName} will text you if one opens.${trip.collectsPayments ? ' You pay nothing until then.' : ''}`
+            ? `${trip.joinClosed && trip.joinCloses ? `Joining closed ${trip.joinCloses}.` : 'Every spot is spoken for.'} Join the waitlist and ${trip.organizerName} will text you if one opens.${trip.collectsPayments ? ' You pay nothing until then.' : ''}`
             : trip.options.signupNote.trim() ||
               defaultSignupNote(trip.organizerName, trip.joinMode, trip.collectsPayments)}
         </p>
-        {(faces.length > 0 || spotsLeft !== null) && (
+        {/* Once joining has closed (issue #182), spots left would read as an invitation, so they're not shown. */}
+        {!trip.joinClosed && (faces.length > 0 || spotsLeft !== null) && (
           <div className="flex items-center gap-3">
             {faces.length > 0 && (
               <span className="flex">
@@ -463,6 +465,10 @@ function WantInTile({
         >
           I want to join
         </JoinLink>
+        {/* The organizer's closing time (issue #182), while joining is still open. */}
+        {trip.joinCloses && !trip.joinClosed && (
+          <p className="text-center text-sm font-semibold">Joining closes {trip.joinCloses}</p>
+        )}
       </div>
     </div>
   )

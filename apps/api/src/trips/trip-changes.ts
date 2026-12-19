@@ -6,6 +6,8 @@ import { dateRange, day } from '../messaging/email-context'
 import { tenantContext } from '../core/tenant-context'
 import { PrismaService, rlsActive } from '../prisma/prisma.service'
 import {
+  closingTime,
+  closingZone,
   paymentPlan,
   type JoinMode,
   type CostSplit,
@@ -87,6 +89,8 @@ export interface TripState {
   saveTheDate: boolean
   collectsPayments?: boolean
   timeZone: string
+  joinClosesAt?: string | null
+  joinClosesZone?: string | null
 }
 
 const JOIN_MODES: Record<JoinMode, string> = {
@@ -140,6 +144,13 @@ export function tripChanges(before: TripState, after: TripState): TripFieldChang
     dateRange(after.startDate, after.endDate)
   )
   add(before.timeZone !== after.timeZone, 'timeZone', before.timeZone, after.timeZone)
+  add(
+    (before.joinClosesAt ?? null) !== (after.joinClosesAt ?? null) ||
+      closingZone(before) !== closingZone(after),
+    'joinClosesAt',
+    before.joinClosesAt ? closingTime(before.joinClosesAt, closingZone(before)) : 'none',
+    after.joinClosesAt ? closingTime(after.joinClosesAt, closingZone(after)) : 'none'
+  )
   add(before.organizerName !== after.organizerName, 'host')
   add(before.description !== after.description, 'description')
   add(before.slug !== after.slug, 'link', before.slug, after.slug)

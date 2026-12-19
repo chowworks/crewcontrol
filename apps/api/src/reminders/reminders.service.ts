@@ -17,7 +17,10 @@ import { dateRange, day } from '../messaging/email-context'
 import { PrismaService } from '../prisma/prisma.service'
 import { toOrganizerTrip } from '../trips/trip-mapper'
 import {
+  closingTime,
+  closingZone,
   latePayments,
+  joiningClosed,
   tripFull,
   tripStarted,
   type Guest,
@@ -32,6 +35,7 @@ import {
   howSoon,
   isDue,
   isoDay,
+  joinClosingDue,
   joinNudgeDue,
   JOIN_NUDGE_DAYS,
   lastDay,
@@ -98,7 +102,8 @@ export class RemindersService implements OnApplicationBootstrap, OnModuleDestroy
       (await this.runGuests(now)) +
       (await this.runVendors(now)) +
       (await this.runOrganizerDates(now)) +
-      (await this.runJoinNudges(now))
+      (await this.runJoinNudges(now)) +
+      (await this.runJoinClosing(now))
     )
   }
 
@@ -285,7 +290,13 @@ export class RemindersService implements OnApplicationBootstrap, OnModuleDestroy
           include: { ...withGuests, gifts: { where: { cancelledAt: null } } },
         })
         const trip = toOrganizerTrip(row, 0)
-        if (!trip.options.joinNudges || tripStarted(trip, now) || tripFull(trip)) continue
+        if (
+          !trip.options.joinNudges ||
+          tripStarted(trip, now) ||
+          joiningClosed(trip, now) ||
+          tripFull(trip)
+        )
+          continue
         const members = new Set(row.members.map((m) => m.userId))
         const onTrip = new Set(row.guests.flatMap((g) => [g.userId, g.managedByUserId]))
         const giftEmails = new Set(
@@ -324,6 +335,66 @@ export class RemindersService implements OnApplicationBootstrap, OnModuleDestroy
         }
       }
       if (sent) this.logger.log(`Sent ${sent} join nudge${sent === 1 ? '' : 's'}`)
+      return sent
+    })
+  }
+
+  /**
+   * "Joining closes soon" (issue #182): JOIN_CLOSE_REMINDER_DAYS days before a trip's closing time, everyone on its
+   * Interested list who hasn't joined, run it or stopped updates gets one email, once each (closeRemindedAt is set
+   * before it goes, so a second run never sends it again). Not while the trip is unpublished, a save the date, full or
+   * a sample. Returns how many went.
+   */
+  private async runJoinClosing(now: Date): Promise<number> {
+    return runAsSystem(async () => {
+      const rows = await this.prisma.trip.findMany({
+        where: {
+          joinClosesAt: { not: null },
+          deletedAt: null,
+          isSample: false,
+          published: true,
+          saveTheDate: false,
+          startDate: { gt: isoDay(now) },
+          interest: { some: { closeRemindedAt: null, updatesStoppedAt: null } },
+        },
+        include: { ...withGuests, gifts: { where: { cancelledAt: null } } },
+      })
+      let sent = 0
+      for (const row of rows) {
+        const trip = toOrganizerTrip(row, 0)
+        if (!joinClosingDue(trip, now) || tripStarted(trip, now) || tripFull(trip)) continue
+        const members = new Set(row.members.map((m) => m.userId))
+        const onTrip = new Set(row.guests.flatMap((g) => [g.userId, g.managedByUserId]))
+        const people = await this.prisma.tripInterest.findMany({
+          where: { tripId: row.id, closeRemindedAt: null, updatesStoppedAt: null },
+          orderBy: { createdAt: 'asc' },
+        })
+        const replyTo = (await this.trips.organizerContact(trip.id))?.email || undefined
+        for (const p of people) {
+          if (members.has(p.userId) || onTrip.has(p.userId)) continue
+          const { count } = await this.prisma.tripInterest.updateMany({
+            where: { id: p.id, closeRemindedAt: null },
+            data: { closeRemindedAt: now },
+          })
+          if (count === 0) continue
+          const ok = await this.emails.sendJoinClosing(
+            {
+              firstName: p.firstName,
+              tripName: trip.name,
+              dates: dateRange(trip.startDate, trip.endDate),
+              organizerName: trip.organizerName,
+              link: `${webUrl()}/t/${trip.slug}/join`,
+              closes: closingTime(trip.joinClosesAt!, closingZone(trip)),
+            },
+            `${webUrl()}/stop/${p.updatesToken}`,
+            p.email,
+            replyTo,
+            trip.id
+          )
+          if (ok) sent++
+        }
+      }
+      if (sent) this.logger.log(`Sent ${sent} joining-closes email${sent === 1 ? '' : 's'}`)
       return sent
     })
   }

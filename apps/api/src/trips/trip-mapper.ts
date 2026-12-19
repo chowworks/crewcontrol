@@ -24,6 +24,9 @@ import {
   tripToday,
   type PublicAddOn,
   type TripAddOn,
+  joiningClosed,
+  closingTime,
+  closingZone,
   paymentPlan,
   roomPrice,
   type BalanceAdjustment,
@@ -308,6 +311,8 @@ export function toPublicTrip(
     saveTheDate: row.saveTheDate,
     signupsClosed: tripStarted(row),
     ended: tripEnded(row),
+    joinCloses: row.joinClosesAt ? closingTime(row.joinClosesAt, closingZone(row)) : null,
+    joinClosed: joiningClosed(row),
     interestedCount: row.guests.filter((g) => g.status === 'interested').length,
     // Only when the organizer turns names on; picking rooms doesn't unlock them. Someone a gift holds a spot for is
     // going too, by the name on the gift, surprise or not (owner's decision, 2026-11-29).
@@ -588,6 +593,8 @@ export function toOrganizerTrip(
     options: optionsOf(row),
     saveTheDate: row.saveTheDate,
     timeZone: row.timeZone,
+    joinClosesAt: row.joinClosesAt,
+    joinClosesZone: row.joinClosesZone,
     guests: row.guests.map((g) =>
       toGuest(
         g,

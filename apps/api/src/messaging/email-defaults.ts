@@ -462,6 +462,19 @@ ${plan('{{guest.firstName}}’s')}
 <p>Questions? Reply to this email to ask {{interest.organizerName}}.</p>`,
   },
   {
+    kind: 'join_closing',
+    name: 'Joining closes soon',
+    when: 'To each person on a trip’s Interested list who hasn’t joined, 3 days before the time the organizer set for joining to close. Once each. Not while the trip is a save the date, unpublished or full, and not to anyone who stopped updates for the trip.',
+    groups: ['interest'],
+    stopLink: true,
+    subject: 'Joining closes {{interest.closes}}: {{interest.tripName}}',
+    body: `<p>Hi {{interest.firstName}},</p>
+<p>You said you were interested in <strong>{{interest.tripName}}</strong>, {{interest.dates}}. Joining closes <strong>{{interest.closes}}</strong>.</p>
+<p>After that, anyone new goes on the waitlist. To get a spot, join before then. It takes a minute, and you're already signed in.</p>
+<p><a href="{{interest.link}}" style="display:inline-block;background:#5A2D91;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px;">Join the trip</a></p>
+<p>Questions? Reply to this email to ask {{interest.organizerName}}.</p>`,
+  },
+  {
     kind: 'join_nudge',
     name: 'Finish joining nudge',
     when: 'To someone who signed in on a trip’s join page and didn’t finish joining: 2 days later and a week later, when the organizer turned on join nudges. Not while the trip is full or has started, not to someone holding a gift they haven’t opened, and not to anyone who stopped these emails.',
@@ -676,6 +689,7 @@ export function sampleContext(guest: PreviewGuest): Required<EmailContext> {
       dates: 'Mar 3 – 8, 2028',
       organizerName: 'Nia',
       link: 'https://travel-hq.app/t/aruba-2028/join',
+      closes: 'Fri, Feb 4 at 5:00 PM AST',
     },
     join: {
       firstName: 'Dana',
