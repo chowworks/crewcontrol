@@ -212,7 +212,7 @@ Everyone who joined keeps their trip page, and Trip Control, payments and announ
     key: 'join-closes',
     topic: 'signups',
     question: 'Can I stop people joining before the trip starts?',
-    answer: `Yes. In Trip basics, set "Joining closes" to a date and time, in the trip's time zone. Until then the trip page says "Joining closes Fri, Mar 1 at 5:00 PM EST" under the join button, so people know the deadline.
+    answer: `Yes. In Trip basics, set "Joining closes" to a date and time, and pick its time zone (it starts on the trip's, but you can use the crew's home time instead). Until then the trip page says "Joining closes Fri, Mar 1 at 5:00 PM EST" under the join button, so people know the deadline.
 
 After that time, anyone new goes on the waitlist instead, and you offer them a spot if you want them. Everyone already on the trip keeps their spot and their payment plan, and gift links you sent still work.
 

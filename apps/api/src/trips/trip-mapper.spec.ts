@@ -17,6 +17,7 @@ const trip: Trip = {
   endDate: '2027-06-21',
   timeZone: 'America/New_York',
   joinClosesAt: null,
+  joinClosesZone: null,
   organizerName: 'Chris',
   description: 'A long weekend.',
   costPerPersonCents: 120000,

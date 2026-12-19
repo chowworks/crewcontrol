@@ -24,6 +24,8 @@ model Trip {
   timeZone            String               @default("America/New_York")
   // When joining closes on that clock, 'YYYY-MM-DDTHH:MM', or null (issue #182): after it, joining goes on the waitlist.
   joinClosesAt        String?
+  // The time zone it's on, which the organizer picks; null for timeZone (issue #182).
+  joinClosesZone      String?
   organizerName       String
   description         String
   costPerPersonCents  Int

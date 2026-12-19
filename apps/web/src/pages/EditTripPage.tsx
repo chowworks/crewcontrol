@@ -3,6 +3,7 @@ import {
   HIGHLIGHT_ICONS,
   JOIN_CLOSE_REMINDER_DAYS,
   closingTime,
+  closingZone,
   joiningClosed,
   KEY_DATE_IDEAS,
   MAX_TRIP_PHOTOS,
@@ -105,6 +106,7 @@ const EMPTY: TripInput = {
   saveTheDate: false,
   timeZone: deviceTimeZone(),
   joinClosesAt: null,
+  joinClosesZone: null,
   photos: [],
   highlights: [],
   keyDates: [],
@@ -171,7 +173,7 @@ function previewOf(
     faq: [],
     // Drawn when the trip is saved; the page itself never shows it.
     previewImage: null,
-    joinCloses: trip.joinClosesAt ? closingTime(trip.joinClosesAt, trip.timeZone) : null,
+    joinCloses: trip.joinClosesAt ? closingTime(trip.joinClosesAt, closingZone(trip)) : null,
     joinClosed: joiningClosed(trip),
     // Only the trip's own days, as on the trip page (issue #174); one for accepted guests only shows with its lock.
     itinerary:
@@ -733,7 +735,16 @@ export function EditTripPage() {
                   </div>
                   <JoinClosesField
                     value={trip.joinClosesAt}
-                    onChange={(v) => set('joinClosesAt', v)}
+                    onChange={(v) =>
+                      setTrip((t) => ({
+                        ...t,
+                        joinClosesAt: v,
+                        // A closing time starts on the trip's own zone; clearing it clears the pick too.
+                        joinClosesZone: v ? (t.joinClosesZone ?? t.timeZone) : null,
+                      }))
+                    }
+                    zone={closingZone(trip)}
+                    onZone={(z) => set('joinClosesZone', z)}
                     problem={closesProblem}
                   />
                   <Text
@@ -1612,10 +1623,15 @@ function Text({
 function JoinClosesField({
   value,
   onChange,
+  zone,
+  onZone,
   problem,
 }: {
   value: string | null
   onChange: (value: string | null) => void
+  /** The zone the time is on: the organizer's pick, the trip's own to start with. */
+  zone: string
+  onZone: (zone: string) => void
   problem: string | null
 }) {
   const [date, time] = value ? value.split('T') : ['', '']
@@ -1646,6 +1662,17 @@ function JoinClosesField({
         </label>
       </div>
       {problem && <span className="text-sm font-semibold text-[#B42318]">{problem}</span>}
+      {value && (
+        <div className="flex flex-col gap-1.5">
+          <span className="text-sm font-semibold">Closing time zone</span>
+          <Dropdown
+            label="Closing time zone"
+            value={zone}
+            options={timeZoneOptions(zone)}
+            onChange={onZone}
+          />
+        </div>
+      )}
       <span className="text-sm text-muted">
         {value
           ? `After this, new people join the waitlist. Everyone already in keeps their spot. Your Interested list gets a reminder ${JOIN_CLOSE_REMINDER_DAYS} days before.`

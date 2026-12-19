@@ -1,6 +1,8 @@
 import {
   JOIN_CLOSE_REMINDER_DAYS,
+  closingZone,
   tripNow,
+  type ClosingTrip,
   dueDatesOf,
   getsPaymentNudges,
   owedBy,
@@ -69,16 +71,13 @@ export const JOIN_NUDGE_DAYS = [2, 7] as const
  * Whether "Joining closes soon" is due (issue #182): the trip has a closing time, it hasn't come yet on the trip's
  * clock, and it's JOIN_CLOSE_REMINDER_DAYS days away or less. A closing time set closer than that is due at once.
  */
-export function joinClosingDue(
-  trip: { joinClosesAt: string | null; timeZone: string },
-  now: Date
-): boolean {
+export function joinClosingDue(trip: ClosingTrip, now: Date): boolean {
   if (!trip.joinClosesAt) return false
   const at = new Date(`${trip.joinClosesAt}:00Z`)
   const from = new Date(at.getTime() - JOIN_CLOSE_REMINDER_DAYS * 24 * 60 * 60 * 1000)
     .toISOString()
     .slice(0, 16)
-  const local = tripNow(trip.timeZone, now)
+  const local = tripNow(closingZone(trip), now)
   return local >= from && local < trip.joinClosesAt
 }
 

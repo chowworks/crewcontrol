@@ -2,7 +2,7 @@ import type { PGlite } from '@electric-sql/pglite'
 import { appRoleGrantsSql } from './app-role-grants'
 import { dbTestsEnabled, insert, migratedDb } from './testing/tenant-db'
 
-// Joining closes on the organizer's time (migration 20261219030000_join_closes), on real Postgres as the restricted
+// Joining closes on the organizer's time (migration 20261219030000_join_closes, 20261219040000_join_closes_zone), on real Postgres as the restricted
 // role: after it, someone joining goes on the waitlist, full or not; before it, or with none, nothing changes.
 const suite = dbTestsEnabled ? describe : describe.skip
 
@@ -73,6 +73,18 @@ suite('joining closes', () => {
       `SELECT "waitlistedAt" IS NOT NULL AS w FROM "Guest" WHERE id = 'G-d'`
     )
     expect(g.rows[0].w).toBe(false)
+  })
+
+  it('reads the closing time on the zone the organizer picked', async () => {
+    // An hour ago in Kiritimati (UTC+14) is 23 hours from now in Honolulu (UTC-10), the trip's own zone.
+    await insert(db, 'Trip', { id: 'Z', slug: 'z', published: true, timeZone: 'Pacific/Honolulu' })
+    await db.query(
+      `UPDATE "Trip" SET "joinClosesAt" = to_char(now() AT TIME ZONE 'Pacific/Kiritimati' - interval '1 hour',
+         'YYYY-MM-DD"T"HH24:MI') WHERE id = 'Z'`
+    )
+    expect(await waitlisting('Z')).toBe(false)
+    await db.query(`UPDATE "Trip" SET "joinClosesZone" = 'Pacific/Kiritimati' WHERE id = 'Z'`)
+    expect(await waitlisting('Z')).toBe(true)
   })
 
   it('refuses a closing time that isn’t a date and time', async () => {

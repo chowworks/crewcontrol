@@ -18,6 +18,7 @@ import { PrismaService } from '../prisma/prisma.service'
 import { toOrganizerTrip } from '../trips/trip-mapper'
 import {
   closingTime,
+  closingZone,
   latePayments,
   joiningClosed,
   tripFull,
@@ -383,7 +384,7 @@ export class RemindersService implements OnApplicationBootstrap, OnModuleDestroy
               dates: dateRange(trip.startDate, trip.endDate),
               organizerName: trip.organizerName,
               link: `${webUrl()}/t/${trip.slug}/join`,
-              closes: closingTime(trip.joinClosesAt!, trip.timeZone),
+              closes: closingTime(trip.joinClosesAt!, closingZone(trip)),
             },
             `${webUrl()}/stop/${p.updatesToken}`,
             p.email,

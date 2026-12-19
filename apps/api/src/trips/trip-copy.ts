@@ -88,6 +88,7 @@ export function copiedTrip(row: Trip, input: TripCopyInput): TripInput {
     joinClosesAt: row.joinClosesAt
       ? `${shiftDate(row.joinClosesAt.slice(0, 10), days)}${row.joinClosesAt.slice(10)}`
       : null,
+    joinClosesZone: row.joinClosesZone,
   }
 }
 

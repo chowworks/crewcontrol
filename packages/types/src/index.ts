@@ -1191,6 +1191,11 @@ export interface TripInput {
    * their spot, and gift links still work. Moving or clearing it reopens joining.
    */
   joinClosesAt: string | null
+  /**
+   * The time zone joinClosesAt is on, which the organizer picks beside it (owner's decision, 2026-12-18): the crew may
+   * live somewhere other than where the trip goes. Null for the trip's own timeZone.
+   */
+  joinClosesZone: string | null
 }
 
 export interface OrganizerTrip extends TripInput {
@@ -1297,10 +1302,18 @@ export function tripNow(timeZone: string, now = new Date()): string {
 }
 
 /** The organizer's closing time has come (issue #182): someone joining now goes on the waitlist. */
-export const joiningClosed = (
-  trip: { joinClosesAt: string | null; timeZone: string },
-  now = new Date()
-): boolean => trip.joinClosesAt !== null && tripNow(trip.timeZone, now) >= trip.joinClosesAt
+export const joiningClosed = (trip: ClosingTrip, now = new Date()): boolean =>
+  !!trip.joinClosesAt && tripNow(closingZone(trip), now) >= trip.joinClosesAt
+
+/** What says when joining closes: the time, the zone the organizer picked for it, and the trip's own. */
+export type ClosingTrip = {
+  joinClosesAt?: string | null
+  joinClosesZone?: string | null
+  timeZone: string
+}
+
+/** The zone the closing time is on: the organizer's pick, or the trip's own (issue #182). */
+export const closingZone = (trip: ClosingTrip): string => trip.joinClosesZone || trip.timeZone
 
 /** How many days before joining closes the Interested list is reminded (issue #182; owner's decision, 2026-12-18). */
 export const JOIN_CLOSE_REMINDER_DAYS = 3

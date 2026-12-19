@@ -394,6 +394,14 @@ export function parseTripInput(raw: unknown): TripInput {
     saveTheDate: body.saveTheDate === undefined ? false : bool(body, 'saveTheDate'),
     timeZone: timeZoneOf(body.timeZone),
     joinClosesAt: joinClosesAtOf(body.joinClosesAt, startDate),
+    // The zone the closing time is on (owner's decision, 2026-12-18); none without a closing time.
+    joinClosesZone:
+      joinClosesAtOf(body.joinClosesAt, startDate) === null ||
+      body.joinClosesZone === undefined ||
+      body.joinClosesZone === null ||
+      body.joinClosesZone === ''
+        ? null
+        : timeZoneOf(body.joinClosesZone),
   }
 }
 
