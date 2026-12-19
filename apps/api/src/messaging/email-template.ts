@@ -247,6 +247,20 @@ export interface EmailContext {
     /** Your trips, where the Help button is. */
     link: string
   }
+  /** In the email to an organizer someone shared an itinerary with (issue #174): what, by whom, and how to open it. */
+  itinerary?: {
+    sharerName: string
+    title: string
+    /** "5 days" */
+    days: string
+    /** A managed copy: read-only for them, and it follows the sharer's changes. */
+    managed: boolean
+    /** The email it was shared to: someone without an account signs up with it to see it. */
+    email: string
+    /** They already have a Travel HQ account, so the link opens Your itineraries rather than sign-up. */
+    signedUp: boolean
+    link: string
+  }
   /** In the contact form's email to Travel HQ support: who wrote, about what, and their message. */
   contact?: {
     name: string
@@ -312,6 +326,7 @@ export type VariableGroup =
   | 'giftClaimed'
   | 'dropOut'
   | 'help'
+  | 'itinerary'
 
 export interface Variable {
   path: string
@@ -475,6 +490,15 @@ export const VARIABLES: Record<VariableGroup, Variable[]> = {
     { path: 'help.question', label: 'What they asked' },
     { path: 'help.answer', label: 'Your answer' },
     { path: 'help.link', label: 'Your trips link' },
+  ],
+  itinerary: [
+    { path: 'itinerary.sharerName', label: 'Who shared it' },
+    { path: 'itinerary.title', label: 'The itinerary’s name' },
+    { path: 'itinerary.days', label: 'How many days, written out' },
+    { path: 'itinerary.managed', label: 'A managed copy (yes or no)' },
+    { path: 'itinerary.email', label: 'The email it was shared to' },
+    { path: 'itinerary.signedUp', label: 'Already has an account (yes or no)' },
+    { path: 'itinerary.link', label: 'Link: Your itineraries, or sign-up for someone new' },
   ],
   contact: [
     { path: 'contact.name', label: 'Their name' },
@@ -798,12 +822,15 @@ export function render(
                         ? `You’re getting this because you help run ${Handlebars.escapeExpression(context.giftClaimed.tripName)} on Travel HQ and a spot on it was given as a gift.`
                         : context.help
                           ? 'You’re getting this because you asked Travel HQ a question from the Help button. Reply to this email to ask a follow-up.'
-                          : question
-                            ? question.answered
-                              ? `You’re getting this because you asked a question about ${question.trip} on Travel HQ.`
-                              : `You’re getting this because someone asked a question about ${question.trip}, which you run on Travel HQ. ` +
-                                'Reply to this email to answer them directly.'
-                            : 'Sent from the contact form on Travel HQ. Reply to answer them.'
+                          : context.itinerary
+                            ? `You’re getting this because ${Handlebars.escapeExpression(context.itinerary.sharerName)} shared an itinerary with you on Travel HQ. ` +
+                              `If you weren’t expecting it, reply to this email to tell ${Handlebars.escapeExpression(context.itinerary.sharerName)}.`
+                            : question
+                              ? question.answered
+                                ? `You’re getting this because you asked a question about ${question.trip} on Travel HQ.`
+                                : `You’re getting this because someone asked a question about ${question.trip}, which you run on Travel HQ. ` +
+                                  'Reply to this email to answer them directly.'
+                              : 'Sent from the contact form on Travel HQ. Reply to answer them.'
   return {
     subject,
     html: layout(body, footer, logoSrc),

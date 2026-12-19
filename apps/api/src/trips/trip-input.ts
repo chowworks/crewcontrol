@@ -15,6 +15,7 @@ import {
   EMPTY_ITINERARY,
   knownTimeZone,
   type ItineraryDay,
+  type ItineraryShareInput,
   type SavedItineraryInput,
   type TripItinerary,
   type HighlightIcon,
@@ -174,7 +175,12 @@ export function parseSavedItinerary(raw: unknown): SavedItineraryInput {
 }
 
 /** Who an itinerary is shared with: another organizer, by email (owner's decision, 2026-12-18). */
-export function parseItineraryShare(raw: unknown): string {
+export function parseItineraryShare(raw: unknown): ItineraryShareInput {
+  return { email: parseItineraryEmail(raw), managed: (raw as Body).managed === true }
+}
+
+/** The email an itinerary is shared with, or stops being shared with. */
+export function parseItineraryEmail(raw: unknown): string {
   if (!raw || typeof raw !== 'object') fail('Expected an email')
   const email = text(raw as Body, 'email', 254).toLowerCase()
   if (!EMAIL.test(email)) fail('Enter an email address')

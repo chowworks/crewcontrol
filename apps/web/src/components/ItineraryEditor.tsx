@@ -14,6 +14,7 @@ import { ArrowDown, ArrowUp, BookmarkPlus, Download, ImagePlus, Plus, Trash2 } f
 import { useEffect, useRef, useState } from 'react'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Dialog } from '@/components/Dialog'
+import { Dropdown } from '@/components/Dropdown'
 import { field } from '@/components/EditorParts'
 import { dayLabel } from '@/components/ItineraryView'
 import { Lightbox } from '@/components/PhotoGallery'
@@ -221,10 +222,12 @@ export function ItineraryEditor({
           days={trimmed(days)}
           suggested={tripName.trim() ? `${tripName.trim()} itinerary` : ''}
           onClose={() => setSaving(false)}
-          onSaved={(saved) => {
+          onSaved={(saved, updated) => {
             setSaving(false)
             toast({
-              text: `Saved “${saved.title}” to Your itineraries.`,
+              text: updated
+                ? `Updated “${saved.title}” in Your itineraries.`
+                : `Saved “${saved.title}” to Your itineraries.`,
               action: { label: 'Open', to: '/organize/itineraries' },
             })
           }}
@@ -490,7 +493,10 @@ function DayDialog({
   )
 }
 
-/** Saves the trip's itinerary to the organizer's own list, under a name they choose. */
+/**
+ * Saves the trip's itinerary to the organizer's own list, under a name they choose: as a new one, or in place of one
+ * they saved before (owner's decision, 2026-12-19), which is how managed copies they shared get their changes.
+ */
 function SaveDialog({
   days,
   suggested,
@@ -500,29 +506,48 @@ function SaveDialog({
   days: ItineraryDay[]
   suggested: string
   onClose: () => void
-  onSaved: (saved: SavedItinerary) => void
+  onSaved: (saved: SavedItinerary, updated: boolean) => void
 }) {
   const [title, setTitle] = useState(suggested.slice(0, 80))
+  const [mine, setMine] = useState<SavedItinerary[]>([])
+  const [replacing, setReplacing] = useState<string | null>(null)
+  const [confirming, setConfirming] = useState(false)
   const [tried, setTried] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  useEffect(() => {
+    // Only ones they saved: a managed copy belongs to whoever shared it. Without a list, it simply saves a new one.
+    api.listItineraries().then(
+      (list) => setMine(list.filter((s) => !s.managed)),
+      () => setMine([])
+    )
+  }, [])
+  const target = mine.find((s) => s.id === replacing) ?? null
   const problem = title.trim() ? null : 'Give it a name.'
+  async function save() {
+    setBusy(true)
+    setError(null)
+    try {
+      const input = { title: title.trim(), days }
+      onSaved(
+        target ? await api.updateItinerary(target.id, input) : await api.saveItinerary(input),
+        Boolean(target)
+      )
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'It could not be saved.')
+      setBusy(false)
+    }
+  }
   return (
     <Dialog title="Save to my itineraries" onClose={onClose}>
       <form
         className="flex flex-col gap-4"
-        onSubmit={async (e) => {
+        onSubmit={(e) => {
           e.preventDefault()
           setTried(true)
           if (problem) return
-          setBusy(true)
-          setError(null)
-          try {
-            onSaved(await api.saveItinerary({ title: title.trim(), days }))
-          } catch (err) {
-            setError(err instanceof Error ? err.message : 'It could not be saved.')
-            setBusy(false)
-          }
+          if (target) setConfirming(true)
+          else void save()
         }}
       >
         {error && (
@@ -535,6 +560,48 @@ function SaveDialog({
           so you can add it to another trip or share it with another organizer. Changing it later on
           this trip won&apos;t change the saved one.
         </p>
+        {mine.length > 0 && (
+          <div role="radiogroup" aria-label="Save as" className="grid grid-cols-2 gap-2">
+            {[
+              { value: false, label: 'A new one', line: 'Add it to your list' },
+              { value: true, label: 'Replace one', line: 'Update one you saved' },
+            ].map((o) => (
+              <button
+                key={o.label}
+                type="button"
+                role="radio"
+                aria-checked={Boolean(replacing) === o.value}
+                onClick={() => {
+                  const next = o.value ? mine[0] : null
+                  setReplacing(next?.id ?? null)
+                  setTitle(next ? next.title : suggested.slice(0, 80))
+                }}
+                className={`flex min-h-[44px] flex-col items-start rounded-xl border-2 px-3 py-2 text-left ${
+                  Boolean(replacing) === o.value
+                    ? 'border-royal bg-royal-pale'
+                    : 'border-rule bg-white'
+                }`}
+              >
+                <span className="font-semibold text-ink">{o.label}</span>
+                <span className="text-sm text-muted">{o.line}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        {target && (
+          <div className="flex flex-col gap-1.5 text-sm font-semibold">
+            Which one
+            <Dropdown
+              label="Which one"
+              value={target.id}
+              options={mine.map((s) => ({ value: s.id, label: s.title }))}
+              onChange={(id) => {
+                setReplacing(id)
+                setTitle(mine.find((s) => s.id === id)?.title ?? title)
+              }}
+            />
+          </div>
+        )}
         <label className="flex flex-col gap-1.5 text-sm font-semibold">
           Name
           <input
@@ -551,10 +618,27 @@ function SaveDialog({
             Cancel
           </button>
           <button type="submit" disabled={busy} className={filled}>
-            {busy ? 'Saving…' : 'Save'}
+            {busy ? 'Saving…' : target ? 'Replace' : 'Save'}
           </button>
         </div>
       </form>
+      {confirming && target && (
+        <ConfirmDialog
+          title={`Replace “${target.title}”?`}
+          confirmLabel="Replace"
+          onCancel={() => setConfirming(false)}
+          onConfirm={() => {
+            setConfirming(false)
+            void save()
+          }}
+        >
+          Its {target.days.length} day{target.days.length === 1 ? '' : 's'} are swapped for this
+          trip&apos;s {days.length}.
+          {target.sharedWith.length > 0 &&
+            ` ${target.sharedWith.join(', ')} ${target.sharedWith.length === 1 ? 'sees' : 'see'} the change in their managed copy.`}{' '}
+          Trips you already added it to keep their copy.
+        </ConfirmDialog>
+      )}
     </Dialog>
   )
 }
@@ -617,7 +701,8 @@ function AddDialog({
                   <span className="truncate font-semibold">{s.title}</span>
                   <span className="text-sm text-muted">
                     {s.days.length} day{s.days.length === 1 ? '' : 's'}
-                    {s.sharedByName && ` · Shared by ${s.sharedByName}`}
+                    {s.sharedByName &&
+                      ` · ${s.managed ? 'Managed' : 'Shared'} by ${s.sharedByName}`}
                   </span>
                 </span>
                 <button type="button" className={`ml-auto ${filled}`} onClick={() => pick(s)}>

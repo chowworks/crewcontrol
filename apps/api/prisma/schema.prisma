@@ -578,10 +578,18 @@ model SavedItinerary {
   title        String
   days         Json // ItineraryDay[]
   sharedByName String?
+  /// Who shared it (a user id), the itinerary it came from and the email it was shared to: kept after it is claimed,
+  /// so the sharer can stop sharing a managed copy and a repeat share sends no second email.
+  sharedById   String?
+  sharedFromId String?
+  sharedTo     String?
+  /// A managed copy: its days are read from sharedFromId, so it follows the sharer's changes.
+  managed      Boolean  @default(false)
   createdAt    DateTime @default(now())
 
   @@index([userId])
   @@index([email])
+  @@index([sharedFromId])
 }
 
 // app-wide values the platform admin sets in the Admin toolbox ("System Settings"), one row (id 1). Everyone

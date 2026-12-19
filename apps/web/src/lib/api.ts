@@ -497,8 +497,14 @@ export const api = {
   saveItinerary: (input: SavedItineraryInput) =>
     request<SavedItinerary>('/itineraries', json('POST', input)),
   deleteItinerary: (id: string) => request<void>(`/itineraries/${id}`, { method: 'DELETE' }),
-  shareItinerary: (id: string, email: string) =>
-    request<void>(`/itineraries/${id}/share`, json('POST', { email })),
+  updateItinerary: (id: string, input: SavedItineraryInput) =>
+    request<SavedItinerary>(`/itineraries/${id}`, json('PUT', input)),
+  shareItinerary: (id: string, email: string, managed: boolean) =>
+    request<void>(`/itineraries/${id}/share`, json('POST', { email, managed })),
+  stopSharingItinerary: (id: string, email: string) =>
+    request<void>(`/itineraries/${id}/stop-sharing`, json('POST', { email })),
+  ownItineraryCopy: (id: string) =>
+    request<SavedItinerary>(`/itineraries/${id}/own-copy`, json('POST', {})),
   uploadPhoto: (file: Blob, name: string) => {
     const form = new FormData()
     form.append('photo', file, name)

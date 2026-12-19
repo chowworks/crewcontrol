@@ -218,7 +218,9 @@ A trip can have 50 photos in all, and that includes the photos in your itinerary
     question: 'Can I reuse an itinerary on another trip, or share it?',
     answer: `Yes. On the Itinerary card, tap "Save to my itineraries" and give it a name, like "Tulum, 5 days". It goes to Your itineraries (in the menu under your name). On another trip, tap "Add from my itineraries" and pick it: the trip gets its own copy, so changing the saved one later doesn't change the trip. Days are saved by number, so Day 1 becomes the new trip's first day.
 
-To share one with another organizer, open Your itineraries, tap Share and type their email. They get their own copy the next time they sign in to Travel HQ with that email and open Your itineraries. We don't email them, so let them know it's there.`,
+To share one with another organizer, open Your itineraries, tap Share, pick how and type their email. "Their own copy" is theirs to change, and your later changes don't reach them. "Managed by you" is read-only for them and shows your changes: to change it, save a trip's itinerary and pick "Replace one". Tap Stop sharing to take a managed copy off their list; trips they added it to keep their copy. We email them to say you shared it, and it shows up in Your itineraries when they sign in with that email.
+
+Someone shared a managed copy with you? Add it to your trips as it is, or tap "Make my own copy" to change it.`,
     pages: ['editor:signups', 'itineraries'],
   },
   {

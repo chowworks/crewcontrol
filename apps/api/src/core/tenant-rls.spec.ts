@@ -1989,6 +1989,29 @@ suite('trip isolation', () => {
       expect(
         await attempt(`UPDATE "SavedItinerary" SET email = 'a@example.com' WHERE id = 'SI-u2'`)
       ).toEqual({ error: expect.stringMatching(/SavedItinerary_owner_check/) })
+      // A managed copy always names what it follows and who shared it.
+      expect(
+        await attempt(`UPDATE "SavedItinerary" SET managed = true WHERE id = 'SI-wait'`)
+      ).toEqual({ error: expect.stringMatching(/SavedItinerary_managed_check/) })
+      expect(
+        await attempt(
+          `UPDATE "SavedItinerary" SET managed = true, "sharedFromId" = 'SI-u2', "sharedById" = 'u2' WHERE id = 'SI-wait'`
+        )
+      ).toEqual({ rows: 1 })
+    })
+    await insert(db, 'SavedItinerary', {
+      id: 'SI-m',
+      userId: 'u1',
+      title: 'Aruba',
+      days: '[]',
+      managed: true,
+      sharedFromId: 'SI-u2',
+      sharedById: 'u2',
+      sharedTo: 'u1@example.com',
+    })
+    await as(await person('u1'), async () => {
+      // A managed copy is theirs to see, but what it follows stays the sharer's: the API reads it as trusted work.
+      expect(await ids('SavedItinerary')).toEqual(['SI-m'])
     })
   })
 })

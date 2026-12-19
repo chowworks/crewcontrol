@@ -20,12 +20,27 @@ const outlined =
 const filled =
   'inline-flex min-h-[44px] items-center rounded-xl bg-royal px-5 font-semibold text-white hover:bg-royal-dark disabled:opacity-60'
 
-/** "Saved Dec 18" or "Shared by Kendra Lane", and how many days. */
+/** "Saved Dec 18", "Shared by Kendra Lane" or "Managed by Kendra Lane", and how many days. */
 function itineraryLine(s: SavedItinerary): string {
   const days = `${s.days.length} day${s.days.length === 1 ? '' : 's'}`
   const when = new Date(s.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-  return s.sharedByName ? `${days} · Shared by ${s.sharedByName}` : `${days} · Saved ${when}`
+  if (!s.sharedByName) return `${days} · Saved ${when}`
+  return `${days} · ${s.managed ? 'Managed' : 'Shared'} by ${s.sharedByName}`
 }
+
+/** The two ways to share (owner's decision, 2026-12-19). */
+const SHARE_WAYS = [
+  {
+    managed: false,
+    label: 'Their own copy',
+    line: 'They can change it. Your later changes don’t reach them.',
+  },
+  {
+    managed: true,
+    label: 'Managed by you',
+    line: 'They can’t change it, and they see your changes until you stop sharing.',
+  },
+]
 
 /**
  * Your itineraries (issue #174; owner's decisions, 2026-12-18): the day-by-day plans an organizer saved from their
@@ -39,6 +54,7 @@ export function ItinerariesPage() {
   const [viewing, setViewing] = useState<SavedItinerary | null>(null)
   const [sharing, setSharing] = useState<SavedItinerary | null>(null)
   const [deleting, setDeleting] = useState<SavedItinerary | null>(null)
+  const [stopping, setStopping] = useState<SavedItinerary | null>(null)
 
   useEffect(() => {
     api
@@ -55,10 +71,29 @@ export function ItinerariesPage() {
     try {
       await api.deleteItinerary(s.id)
       setList((l) => l?.filter((x) => x.id !== s.id) ?? null)
-      toast({ text: `Deleted “${s.title}”.` })
+      toast({ text: `${s.managed ? 'Removed' : 'Deleted'} “${s.title}”.` })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'It was not deleted.')
     }
+  }
+
+  async function ownCopy(s: SavedItinerary) {
+    setError(null)
+    try {
+      const mine = await api.ownItineraryCopy(s.id)
+      setList((l) => l?.map((x) => (x.id === s.id ? mine : x)) ?? null)
+      toast({ text: `“${mine.title}” is your own copy now.` })
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'It was not copied.')
+    }
+  }
+
+  async function stopSharing(s: SavedItinerary, email: string) {
+    await api.stopSharingItinerary(s.id, email)
+    const sharedWith = s.sharedWith.filter((e) => e !== email)
+    setList((l) => l?.map((x) => (x.id === s.id ? { ...x, sharedWith } : x)) ?? null)
+    setStopping(sharedWith.length > 0 ? { ...s, sharedWith } : null)
+    toast({ text: `Stopped sharing “${s.title}” with ${email}.` })
   }
 
   return (
@@ -98,16 +133,36 @@ export function ItinerariesPage() {
                 <span className="flex min-w-0 flex-[1_1_200px] flex-col">
                   <span className="break-words font-semibold">{s.title}</span>
                   <span className="text-sm text-muted">{itineraryLine(s)}</span>
+                  {s.sharedWith.length > 0 && (
+                    <span className="break-words text-sm text-muted">
+                      Managed copies: {s.sharedWith.join(', ')}
+                    </span>
+                  )}
                 </span>
                 <span className="flex flex-wrap gap-2">
-                  <button type="button" onClick={() => setSharing(s)} className={rowButton(true)}>
-                    Share
-                  </button>
+                  {s.managed ? (
+                    <button
+                      type="button"
+                      onClick={() => void ownCopy(s)}
+                      className={rowButton(true)}
+                    >
+                      Make my own copy
+                    </button>
+                  ) : (
+                    <button type="button" onClick={() => setSharing(s)} className={rowButton(true)}>
+                      Share
+                    </button>
+                  )}
                   <button type="button" onClick={() => setViewing(s)} className={rowButton()}>
                     View
                   </button>
+                  {s.sharedWith.length > 0 && (
+                    <button type="button" onClick={() => setStopping(s)} className={rowButton()}>
+                      Stop sharing
+                    </button>
+                  )}
                   <button type="button" onClick={() => setDeleting(s)} className={rowButton()}>
-                    Delete
+                    {s.managed ? 'Remove' : 'Delete'}
                   </button>
                 </span>
               </li>
@@ -120,6 +175,8 @@ export function ItinerariesPage() {
         <Dialog title={viewing.title} onClose={() => setViewing(null)} wide>
           <p className="mb-3 text-sm text-muted">
             Days show here by number. On a trip, Day 1 is the trip&apos;s first day.
+            {viewing.managed &&
+              ` ${viewing.sharedByName ?? 'Another organizer'} manages it, so you see their changes. Make your own copy to change it.`}
           </p>
           <ItineraryView itinerary={{ acceptedOnly: false, days: viewing.days }} startDate="" />
         </Dialog>
@@ -128,21 +185,40 @@ export function ItinerariesPage() {
         <ShareDialog
           itinerary={sharing}
           onClose={() => setSharing(null)}
-          onShared={(email) => {
+          onShared={(email, managed) => {
             setSharing(null)
+            if (managed)
+              setList(
+                (l) =>
+                  l?.map((x) =>
+                    x.id === sharing.id && !x.sharedWith.includes(email)
+                      ? { ...x, sharedWith: [...x.sharedWith, email] }
+                      : x
+                  ) ?? null
+              )
             toast({ text: `Shared “${sharing.title}” with ${email}.` })
           }}
         />
       )}
+      {stopping && (
+        <StopSharingDialog
+          itinerary={stopping}
+          onClose={() => setStopping(null)}
+          onStop={(email) => stopSharing(stopping, email)}
+        />
+      )}
       {deleting && (
         <ConfirmDialog
-          title={`Delete “${deleting.title}”?`}
-          confirmLabel="Delete"
+          title={`${deleting.managed ? 'Remove' : 'Delete'} “${deleting.title}”?`}
+          confirmLabel={deleting.managed ? 'Remove' : 'Delete'}
           onCancel={() => setDeleting(null)}
           onConfirm={() => void remove(deleting)}
         >
-          It comes off your list. Trips you already added it to keep their copy, and so does anyone
-          you shared it with.
+          {deleting.managed
+            ? `It comes off your list. Trips you already added it to keep their copy, and ${deleting.sharedByName ?? 'whoever shared it'} keeps theirs.`
+            : deleting.sharedWith.length > 0
+              ? `It comes off your list, and off the lists of ${deleting.sharedWith.join(', ')}, who have a managed copy. Trips keep their copy, and so does anyone you gave their own copy.`
+              : 'It comes off your list. Trips you already added it to keep their copy, and so does anyone you shared it with.'}
         </ConfirmDialog>
       )}
     </div>
@@ -157,9 +233,10 @@ function ShareDialog({
 }: {
   itinerary: SavedItinerary
   onClose: () => void
-  onShared: (email: string) => void
+  onShared: (email: string, managed: boolean) => void
 }) {
   const [email, setEmail] = useState('')
+  const [managed, setManaged] = useState(false)
   const [tried, setTried] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -175,8 +252,8 @@ function ShareDialog({
           setBusy(true)
           setError(null)
           try {
-            await api.shareItinerary(itinerary.id, email.trim())
-            onShared(email.trim().toLowerCase())
+            await api.shareItinerary(itinerary.id, email.trim(), managed)
+            onShared(email.trim().toLowerCase(), managed)
           } catch (err) {
             setError(err instanceof Error ? err.message : 'It was not shared.')
             setBusy(false)
@@ -188,14 +265,27 @@ function ShareDialog({
             {error}
           </p>
         )}
-        <p className="text-ink">
-          They get their own copy to change as they like. Your later changes don&apos;t reach them.
-        </p>
+        <div role="radiogroup" aria-label="How to share" className="grid gap-2 sm:grid-cols-2">
+          {SHARE_WAYS.map((w) => (
+            <button
+              key={w.label}
+              type="button"
+              role="radio"
+              aria-checked={managed === w.managed}
+              onClick={() => setManaged(w.managed)}
+              className={`flex min-h-[44px] flex-col items-start rounded-xl border-2 px-3 py-2 text-left ${
+                managed === w.managed ? 'border-royal bg-royal-pale' : 'border-rule bg-white'
+              }`}
+            >
+              <span className="font-semibold text-ink">{w.label}</span>
+              <span className="text-sm text-muted">{w.line}</span>
+            </button>
+          ))}
+        </div>
         <ul className="flex list-disc flex-col gap-1 pl-6 text-body marker:text-royal">
-          <li>
-            It shows up when they sign in to Travel HQ with this email and open Your itineraries.
-          </li>
-          <li>We don&apos;t email them, so let them know it&apos;s there.</li>
+          <li>We email them to say you shared it.</li>
+          <li>It shows up in Your itineraries when they sign in to Travel HQ with this email.</li>
+          {managed && <li>To change what they see, save a trip&apos;s itinerary over this one.</li>}
         </ul>
         <label className="flex flex-col gap-1.5 text-sm font-semibold">
           Their email
@@ -220,6 +310,61 @@ function ShareDialog({
           </button>
         </div>
       </form>
+    </Dialog>
+  )
+}
+
+/** The people who have a managed copy of an itinerary, each with Stop sharing (owner's decision, 2026-12-19). */
+function StopSharingDialog({
+  itinerary,
+  onClose,
+  onStop,
+}: {
+  itinerary: SavedItinerary
+  onClose: () => void
+  onStop: (email: string) => Promise<void>
+}) {
+  const [busy, setBusy] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  return (
+    <Dialog title={`Managed copies of “${itinerary.title}”`} onClose={onClose}>
+      <div className="flex flex-col gap-3">
+        {error && (
+          <p role="alert" className="font-semibold text-[#B42318]">
+            {error}
+          </p>
+        )}
+        <p className="text-ink">
+          Stop sharing takes it off their list. Trips they already added it to keep their copy.
+        </p>
+        <ul className="flex flex-col gap-2">
+          {itinerary.sharedWith.map((email) => (
+            <li
+              key={email}
+              className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-rule p-3"
+            >
+              <span className="min-w-0 flex-[1_1_180px] break-words font-semibold">{email}</span>
+              <button
+                type="button"
+                disabled={busy !== null}
+                className={`ml-auto ${outlined}`}
+                onClick={async () => {
+                  setBusy(email)
+                  setError(null)
+                  try {
+                    await onStop(email)
+                  } catch (err) {
+                    setError(err instanceof Error ? err.message : 'It was not stopped.')
+                  }
+                  setBusy(null)
+                }}
+              >
+                {busy === email ? 'Stopping…' : 'Stop sharing'}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
     </Dialog>
   )
 }

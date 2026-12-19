@@ -128,7 +128,20 @@ export interface SavedItinerary {
   days: ItineraryDay[]
   /** Who shared it, by name, when it came from another organizer; null for one the person saved. */
   sharedByName: string | null
+  /**
+   * A managed copy (owner's decision, 2026-12-19): shared by another organizer, read-only here, and it follows their
+   * changes until they stop sharing it. "Make my own copy" turns it into an ordinary one.
+   */
+  managed: boolean
+  /** On one the person saved: the emails they shared it with as a managed copy, so they can stop sharing. */
+  sharedWith: string[]
   createdAt: string
+}
+
+/** How an itinerary is shared: their own copy to change, or a managed copy that follows the sharer's changes. */
+export interface ItineraryShareInput {
+  email: string
+  managed: boolean
 }
 
 /** What the trip editor sends to save the trip's itinerary to the organizer's list. */
