@@ -77,17 +77,28 @@ export function TwoReceipts() {
           </p>
         </div>
         <div className="grid gap-5 sm:grid-cols-2">
-          <Receipt
-            title="Through a trip booking site"
-            rows={rows(`−${usd(SITE_FEE)}`, '2–3 business days')}
-            total={usd(POT - SITE_FEE)}
-          />
-          <Receipt
-            title="Straight to you, with Travel HQ"
-            rows={rows('$0', 'When they hit send')}
-            total={usd(POT)}
-            stamp={`You keep ${usd(SITE_FEE)}`}
-          />
+          <div className="flex flex-col gap-3">
+            <h3 className="flex min-h-[40px] items-center text-xl font-extrabold text-white/80">
+              A typical trip planning site
+            </h3>
+            <Receipt
+              title="Your receipt"
+              rows={rows(`−${usd(SITE_FEE)}`, '2–3 business days')}
+              total={usd(POT - SITE_FEE)}
+            />
+          </div>
+          <div className="flex flex-col gap-3">
+            <h3 className="flex min-h-[40px] items-center gap-2 text-xl font-extrabold text-marigold">
+              <LogoMark className="h-8 w-8" />
+              Travel HQ
+            </h3>
+            <Receipt
+              title="Your receipt"
+              rows={rows('$0', 'When they hit send')}
+              total={usd(POT)}
+              stamp={`You keep ${usd(SITE_FEE)}`}
+            />
+          </div>
         </div>
       </div>
       <Footnote />
