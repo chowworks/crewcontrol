@@ -209,6 +209,7 @@ describe('trip options', () => {
       confirmReceipts: false,
       waitlistBufferPercent: null,
       lateNudges: false,
+      joinNudges: false,
     })
   })
 
@@ -225,6 +226,7 @@ describe('trip options', () => {
       confirmReceipts: false,
       waitlistBufferPercent: null,
       lateNudges: false,
+      joinNudges: false,
     })
     expect(
       parseTripInput({
@@ -523,5 +525,8 @@ describe('add-ons (issue #14)', () => {
     expect(addOnsChanged([a, b], [b, a])).toBe(false)
     expect(addOnsChanged([a], [{ ...a, priceCents: 9000 }])).toBe(true)
     expect(addOnsChanged([a], [a, b])).toBe(true)
+    // As stored: Postgres hands back the keys in its own order.
+    const stored = { id: 'boat', name: 'Boat day', limit: 8, lastDay: null, priceCents: 8500 }
+    expect(addOnsChanged([stored, b], [a])).toBe(false)
   })
 })

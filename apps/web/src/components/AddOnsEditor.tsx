@@ -138,6 +138,8 @@ function AddOnRow({
             <Money
               value={price}
               placeholder="85"
+              disabled={locked}
+              invalid={Boolean(problem?.price)}
               onChange={(v) => {
                 if (locked) return
                 setPrice(v)

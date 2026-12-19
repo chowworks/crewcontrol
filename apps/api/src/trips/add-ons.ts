@@ -14,10 +14,11 @@ export function addOnRefusal(err: unknown, name: string, who: string): HttpExcep
     return new ConflictException(`The last day to add ${name} has passed.`)
   if (/add_on_gone/.test(text))
     return new ConflictException(`${name} isn’t offered any more. Open the page again.`)
+  const you = who === 'You'
   if (/add_on_not_yours/.test(text))
-    return new ForbiddenException(`${name} can’t be added for ${who}.`)
+    return new ForbiddenException(`${name} can’t be added for ${you ? 'you' : who}.`)
   if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002')
-    return new ConflictException(`${who} already has ${name}.`)
+    return new ConflictException(`${who} already ${you ? 'have' : 'has'} ${name}.`)
   return null
 }
 
@@ -27,6 +28,8 @@ export function addOnRefusal(err: unknown, name: string, who: string): HttpExcep
  * still do that.
  */
 export function addOnsChanged(before: TripAddOn[], after: TripAddOn[]): boolean {
-  const had = new Map(before.map((a) => [a.id, JSON.stringify(a)]))
-  return after.some((a) => had.get(a.id) !== JSON.stringify(a))
+  // Field by field: the stored add-ons come back from Postgres with their keys in another order.
+  const key = (a: TripAddOn) => JSON.stringify([a.id, a.name, a.priceCents, a.limit, a.lastDay])
+  const had = new Set(before.map(key))
+  return after.some((a) => !had.has(key(a)))
 }

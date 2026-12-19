@@ -62,7 +62,12 @@ export function AddOnsList({
                     Added
                   </span>
                 ) : addOnOpen(a) ? (
-                  <button type="button" className={outlined} onClick={() => onAdd(a)}>
+                  <button
+                    type="button"
+                    className={outlined}
+                    onClick={() => onAdd(a)}
+                    aria-label={`Add ${a.name}`}
+                  >
                     <Plus className="h-4 w-4" aria-hidden="true" />
                     Add
                   </button>

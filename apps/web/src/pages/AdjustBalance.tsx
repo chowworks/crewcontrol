@@ -122,7 +122,7 @@ export function AdjustBalance({
         </div>
         <div
           role="radiogroup"
-          aria-label="Credit or charge"
+          aria-label={addOns.length ? 'Credit, charge or add-on' : 'Credit or charge'}
           className={`grid gap-2 ${addOns.length ? 'grid-cols-3' : 'grid-cols-2'}`}
         >
           {[

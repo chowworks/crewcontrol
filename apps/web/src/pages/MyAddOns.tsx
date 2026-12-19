@@ -6,10 +6,14 @@ import { useToast } from '@/components/Toast'
 import { ApiError, api } from '@/lib/api'
 import { money } from '@/lib/format'
 
-/** A traveler who can add add-ons: signed, not turned down, and not on a spot given as a gift (no prices for them). */
+/**
+ * A traveler who can add add-ons: signed, not turned down, not waiting on the waitlist, and not on a spot given as a
+ * gift (no prices for them).
+ */
 const canAdd = (g: MyGuest) =>
   Boolean(g.agreement) &&
   g.status !== 'declined' &&
+  !(g.status !== 'approved' && g.waitlistedAt && !g.offeredAt) &&
   !g.adjustments.some((a) => a.kind === 'gift' && !a.removedAt)
 
 const hasIt = (g: MyGuest, id: string) =>

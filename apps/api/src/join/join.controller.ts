@@ -45,6 +45,12 @@ export class JoinController {
     10 * 60 * 1000,
     'Too many tries. Wait a few minutes.'
   )
+  // Add-ons have their own count: someone looking after four travelers may add a few for each.
+  private readonly addOnLimit = new RateLimiter(
+    40,
+    10 * 60 * 1000,
+    'Too many tries. Wait a few minutes.'
+  )
 
   // From a gift link (issue #124), ?gift=<secret>: the agreements are worded for the gift, when the caller can claim it.
   @Get(':slug')
@@ -73,7 +79,7 @@ export class JoinController {
   @Post(':slug/add-ons')
   pickAddOn(@Param('slug') slug: string, @Body() body: unknown, @CurrentCaller() caller: Caller) {
     const input = parseAddOnPick(body)
-    this.limit.hit(`${slug}|${caller.userId}`)
+    this.addOnLimit.hit(`${slug}|${caller.userId}`)
     return this.join.pickAddOn(slug, input, caller)
   }
 

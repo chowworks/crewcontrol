@@ -54,12 +54,16 @@ export function Money({
   onChange,
   placeholder = '0',
   label,
+  disabled,
+  invalid,
 }: {
   value: string
   onChange: (value: string) => void
   placeholder?: string
   /** For a box with no label around it. */
   label?: string
+  disabled?: boolean
+  invalid?: boolean
 }) {
   return (
     <span className="flex items-stretch overflow-hidden rounded-[10px] border border-[#5B6B80] bg-white focus-within:ring-2 focus-within:ring-royal">
@@ -71,6 +75,8 @@ export function Money({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={label}
+        disabled={disabled}
+        aria-invalid={invalid || undefined}
       />
     </span>
   )

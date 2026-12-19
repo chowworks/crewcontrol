@@ -11,9 +11,9 @@ import { randomUUID } from 'node:crypto'
 import type { Caller } from '../auth/caller'
 import { ClerkService } from '../auth/clerk.service'
 import { RateLimiter } from '../core/rate-limit'
-import { runAsPublic } from '../core/tenant-context'
+import { runAsPublic, runAsSystem } from '../core/tenant-context'
 import { EmailsService } from '../messaging/emails.service'
-import { withPhotoLinks } from '../photos/photo-bucket'
+import { daysWithPhotoLinks, withPhotoLinks } from '../photos/photo-bucket'
 import { PrismaService } from '../prisma/prisma.service'
 import { forwardTo, receiptsConfig, receiptsEmail } from '../receipts/receipts-config'
 import { TermsService } from '../terms/terms.service'
@@ -24,6 +24,7 @@ import {
   paymentMethodsOf,
   paymentsOf,
   sectionsOf,
+  itineraryOf,
   toSignedAgreement,
 } from '../trips/trip-mapper'
 import { guestPlan, type SharedPlanCopy, type SharedPlanGift } from '../trips/shared-plan'
@@ -46,6 +47,8 @@ import {
   type MyGuest,
   type PaymentMethod,
   type PaymentReport,
+  type TripItinerary,
+  itineraryForGuests,
 } from '../trips/trip-types'
 import { roomFull, TripsService } from '../trips/trips.service'
 import { addOnRefusal } from '../trips/add-ons'
@@ -98,6 +101,8 @@ function giftable(row: {
 
 @Injectable()
 export class JoinService {
+  private readonly logger = new Logger(JoinService.name)
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly trips: TripsService,
@@ -125,6 +130,9 @@ export class JoinService {
           receiptsAddress: true,
           options: true,
           sections: true,
+          itinerary: true,
+          startDate: true,
+          endDate: true,
         },
       },
     } as const
@@ -208,6 +216,9 @@ export class JoinService {
       giftToken && (!own || giftable(own))
         ? await this.claimableGift(giftToken, tripId, caller)
         : null
+    // Signed in here with no place on the trip yet: remembered for join nudges (issue #176).
+    if (rows.length === 0 && signedBy === null)
+      await this.noteStart(tripId, caller.userId, gift !== null)
     const facts = {
       ...trip,
       organizers: await this.trips.organizerContacts(tripId),
@@ -259,6 +270,8 @@ export class JoinService {
       sections: accepted
         ? (await withPhotoLinks({ photos: [], sections: sectionsOf(accepted.trip) })).sections
         : null,
+      // The itinerary too (issue #174), one for accepted guests only included, the trip's own days only.
+      itinerary: accepted ? await guestItinerary(accepted.trip) : null,
       floorPlan: accepted
         ? await this.floorPlan(
             tripId,
@@ -266,6 +279,26 @@ export class JoinService {
           )
         : null,
       gift: gift && { giverName: gift.giverName, name: gift.name, occasion: gift.occasion },
+    }
+  }
+
+  /**
+   * Remembers that someone started joining (issue #176), so the hourly run can nudge them to finish if the trip asks
+   * for it. Not someone who runs the trip. Opened from a gift link they can claim, they're marked and never nudged, so
+   * no email spoils the surprise. A failure is logged and never stops the page.
+   */
+  private async noteStart(tripId: string, userId: string, fromGift: boolean): Promise<void> {
+    try {
+      if (await this.trips.runsTrip(tripId, userId)) return
+      await runAsSystem(() =>
+        this.prisma.joinStart.upsert({
+          where: { tripId_userId: { tripId, userId } },
+          create: { tripId, userId, fromGift },
+          update: fromGift ? { fromGift: true } : {},
+        })
+      )
+    } catch (err) {
+      this.logger.warn(`Couldn't note a join start: ${err instanceof Error ? err.message : err}`)
     }
   }
 
@@ -535,6 +568,8 @@ export class JoinService {
                 : {}),
             },
           })
+          // Someone who lands on the waitlist picks add-ons once a spot opens (they hold no place while they wait).
+          const kept = guest.waitlistedAt && !guest.offeredAt ? [] : addOns
           if (signs)
             await tx.agreementSignature.create({
               data: {
@@ -560,11 +595,11 @@ export class JoinService {
                 ipAddress: from.ip.slice(0, 64),
                 userAgent: from.userAgent.slice(0, 500),
                 // The add-ons they picked, as the form showed them; their charges are added just below.
-                addOns: addOns.map((a) => ({ name: a.name, priceCents: a.priceCents })),
+                addOns: kept.map((a) => ({ name: a.name, priceCents: a.priceCents })),
               },
             })
           // Each add-on is a charge on their balance, at the trip's price for it (add_on_fits).
-          for (const a of addOns)
+          for (const a of kept)
             await tx.balanceAdjustment
               .create({
                 data: {
@@ -740,6 +775,10 @@ export class JoinService {
     if (!g.agreement) throw new BadRequestException('Sign the trip agreement first')
     if (g.status === 'declined' || g.adjustments.some((x) => x.kind === 'gift'))
       throw new ForbiddenException(`${a.name} can’t be added for ${who === 'You' ? 'you' : who}.`)
+    if (g.status !== 'approved' && g.waitlistedAt && !g.offeredAt)
+      throw new ConflictException(
+        `Add-ons open once ${who === 'You' ? 'you’re' : `${who} is`} off the waitlist.`
+      )
     if (g.adjustments.some((x) => x.addOnId === a.id))
       throw new ConflictException(`${who} already ${who === 'You' ? 'have' : 'has'} ${a.name}.`)
     if (a.closed) throw new ConflictException(`The last day to add ${a.name} has passed.`)
@@ -911,4 +950,12 @@ function payable(
     trip.maxGuests !== null &&
     trip.spotsTaken >= trip.maxGuests
   )
+}
+
+/** The itinerary as guests get it (itineraryForGuests), its photos as signed links; null when there is none. */
+async function guestItinerary(
+  trip: Parameters<typeof itineraryOf>[0] & { startDate: string; endDate: string }
+): Promise<TripItinerary | null> {
+  const plan = itineraryForGuests(itineraryOf(trip), trip)
+  return plan && { ...plan, days: await daysWithPhotoLinks(plan.days) }
 }

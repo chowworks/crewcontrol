@@ -413,8 +413,9 @@ function JoinForm({
   const [tried, setTried] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  // Add-ons ticked to pick as they sign (issue #14): never on a gift, whose guest sees no prices.
-  const offered = signs && !gifted ? trip.addOns.filter(addOnOpen) : []
+  // Add-ons ticked to pick as they sign (issue #14): never on a gift, whose guest sees no prices, and not for someone
+  // joining the waitlist, who picks them once a spot opens.
+  const offered = signs && !gifted && !theyWait ? trip.addOns.filter(addOnOpen) : []
   const [picked, setPicked] = useState<string[]>([])
   const pickedNow = picked.filter((id) => offered.some((a) => a.id === id))
   const alertRef = useRef<HTMLParagraphElement>(null)

@@ -22,6 +22,7 @@ const LABEL: Record<TripChangeField, string> = {
   highlights: 'the highlights',
   keyDates: 'the key dates',
   sections: 'the sections',
+  itinerary: 'the itinerary',
   guestNames: 'showing guests’ names',
   paymentMethods: 'the payment methods',
   paymentInstructions: 'the payment instructions',
@@ -39,6 +40,7 @@ const LABEL: Record<TripChangeField, string> = {
   waitlistBuffer: 'the waitlist buffer',
   lateNudges: 'late payment nudges',
   addOns: 'the add-ons',
+  joinNudges: 'nudges to finish joining',
 }
 
 /** "a", "a and b", "a, b and c". */
@@ -66,6 +68,7 @@ const SWITCHES = new Set<TripChangeField>([
   'vendorCosts',
   'confirmReceipts',
   'lateNudges',
+  'joinNudges',
 ])
 
 /** The editor's changes (trip fields and rooms) as clauses: "changed the price ($235 → $250)", "published the trip". */

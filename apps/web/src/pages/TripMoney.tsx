@@ -120,7 +120,11 @@ export function guestRows(trip: OrganizerTrip): Cell[][] {
       'Balance',
       'Joined',
       'Spot Paid',
-      ...addOns.map((a) => `Add-on: ${a.name}`),
+      // Two add-ons may share a name: number the second so every column is told apart.
+      ...addOns.map((a, i) => {
+        const before = addOns.slice(0, i).filter((b) => b.name === a.name).length
+        return `Add-on: ${a.name}${before ? ` (${before + 1})` : ''}`
+      }),
     ],
     ...rows.map(({ g, m }) => [
       `${g.firstName} ${g.lastName}`.trim(),

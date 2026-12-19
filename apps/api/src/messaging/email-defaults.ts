@@ -462,6 +462,19 @@ ${plan('{{guest.firstName}}’s')}
 <p>Questions? Reply to this email to ask {{interest.organizerName}}.</p>`,
   },
   {
+    kind: 'join_nudge',
+    name: 'Finish joining nudge',
+    when: 'To someone who signed in on a trip’s join page and didn’t finish joining: 2 days later and a week later, when the organizer turned on join nudges. Not while the trip is full or has started, not to someone holding a gift they haven’t opened, and not to anyone who stopped these emails.',
+    groups: ['join'],
+    stopLink: true,
+    subject: 'Still want in? {{join.tripName}}',
+    body: `<p>Hi {{join.firstName}},</p>
+<p>You started joining <strong>{{join.tripName}}</strong>, {{join.dates}}, but didn't finish, so you don't have a spot yet.</p>
+<p>It takes a minute, and you're already signed in.</p>
+<p><a href="{{join.link}}" style="display:inline-block;background:#5A2D91;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px;">Finish joining</a></p>
+<p>Changed your mind? No problem, you can ignore this. Questions? Reply to this email to ask {{join.organizerName}}.</p>`,
+  },
+  {
     kind: 'trip_deleted',
     name: 'Trip deleted',
     when: 'To each guest who signed, when an owner deletes their trip: their signed agreement and payments, to keep.',
@@ -490,6 +503,23 @@ ${plan('{{guest.firstName}}’s')}
 <div style="border-left:4px solid #5A2D91;background:#F3F6F5;border-radius:8px;padding:12px 16px;white-space:pre-wrap;">{{help.answer}}</div>
 <p>Anything else? Reply to this email, or tap Help on any organizer page.</p>
 <p><a href="{{help.link}}" style="display:inline-block;background:#5A2D91;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px;">Open your trips</a></p>`,
+  },
+  {
+    kind: 'itinerary_shared',
+    name: 'Itinerary shared',
+    when: 'To the email an organizer shares an itinerary with from Your itineraries, the first time they share that itinerary with that email. Replying reaches the organizer who shared it.',
+    groups: ['itinerary'],
+    subject: '{{itinerary.sharerName}} shared an itinerary with you: {{itinerary.title}}',
+    body: `<p>Hi,</p>
+<p>{{itinerary.sharerName}} shared the itinerary <strong>{{itinerary.title}}</strong> ({{itinerary.days}}) with you on Travel HQ.</p>
+<p>{{#if itinerary.managed}}It’s a managed copy: {{itinerary.sharerName}} keeps it up to date, and you see their changes. Add it to any of your trips, or make your own copy to change it.{{else}}It’s your own copy: change it as you like and add it to any of your trips.{{/if}}</p>
+{{#if itinerary.signedUp}}
+<p><a href="{{itinerary.link}}" style="display:inline-block;background:#5A2D91;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px;">Open Your itineraries</a></p>
+{{else}}
+<p>To see it, make a Travel HQ account with this email address, <strong>{{itinerary.email}}</strong>. It’s in Your itineraries as soon as you sign in.</p>
+<p><a href="{{itinerary.link}}" style="display:inline-block;background:#5A2D91;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px;">Make your account</a></p>
+{{/if}}
+<p>Questions? Reply to this email and it goes to {{itinerary.sharerName}}.</p>`,
   },
   {
     kind: 'contact',
@@ -647,6 +677,13 @@ export function sampleContext(guest: PreviewGuest): Required<EmailContext> {
       organizerName: 'Nia',
       link: 'https://travel-hq.app/t/aruba-2028/join',
     },
+    join: {
+      firstName: 'Dana',
+      tripName: 'Aruba Crew Getaway 2028',
+      dates: 'Mar 3 – 8, 2028',
+      organizerName: 'Nia',
+      link: 'https://travel-hq.app/t/aruba-2028/join',
+    },
     alert: {
       firstName: 'Nia',
       count: 3,
@@ -702,6 +739,15 @@ export function sampleContext(guest: PreviewGuest): Required<EmailContext> {
       answer:
         'Yes. Open the roommate’s Details on Trip Control, tap Change next to “Sign-up and payments handled by” and pick who pays for them.',
       link: 'https://travel-hq.app/organize',
+    },
+    itinerary: {
+      sharerName: 'Nia Brooks',
+      title: 'Aruba, 5 days',
+      days: '5 days',
+      managed: false,
+      email: 'dana.reyes@example.com',
+      signedUp: true,
+      link: 'https://travel-hq.app/organize/itineraries',
     },
     contact: {
       name: 'Dana Reyes',

@@ -18,9 +18,10 @@ CREATE UNIQUE INDEX "BalanceAdjustment_add_on_once" ON "BalanceAdjustment"("gues
   WHERE "addOnId" IS NOT NULL AND "removedAt" IS NULL;
 
 -- A charge for an add-on is at its price and in its name, taken from the trip, never from whoever adds it, and only
--- while places are left under its limit (guests turned down don't hold one). The trip's row is locked first, so two
--- guests taking the last place at the same moment can't both have it. A guest adds one only for themselves or a
--- traveler they look after, once they've signed, while the trip collects payments, before its last day (or the trip's
+-- while places are left under its limit (guests turned down, or waiting on the waitlist without an offer, don't hold
+-- one). The guest's row and then the trip's are locked first, in the order accepting a guest takes them, so two guests
+-- taking the last place at the same moment can't both have it. A guest adds one only for themselves or a traveler they
+-- look after, once they've signed, off the waitlist, while the trip collects payments, before its last day (or the trip's
 -- last day), and never on a spot given as a gift (gifted guests see no prices). The trip's organizers may add one for
 -- any of its guests, also after its last day.
 CREATE FUNCTION "add_on_fits"() RETURNS trigger
@@ -35,6 +36,7 @@ BEGIN
   IF NEW."addOnId" IS NULL THEN
     RETURN NEW;
   END IF;
+  SELECT * INTO g FROM "Guest" WHERE "id" = NEW."guestId" FOR UPDATE;
   SELECT * INTO t FROM "Trip" WHERE "id" = NEW."tripId" FOR UPDATE;
   SELECT x INTO a FROM jsonb_array_elements(t."addOns") x WHERE x->>'id' = NEW."addOnId";
   IF a IS NULL THEN
@@ -45,8 +47,8 @@ BEGIN
   NEW."reason" := a->>'name';
   member := "app_user_id"() IS NULL OR NEW."tripId" = ANY ("app_trip_ids"());
   IF NOT member THEN
-    SELECT * INTO g FROM "Guest" WHERE "id" = NEW."guestId";
     IF g."id" IS NULL OR NOT (g."id" = ANY ("app_guest_ids"())) OR g."status" = 'declined'
+       OR (g."status" <> 'approved' AND g."waitlistedAt" IS NOT NULL AND g."offeredAt" IS NULL)
        OR NOT t."collectsPayments"
        OR NOT EXISTS (SELECT 1 FROM "AgreementSignature" s WHERE s."guestId" = g."id")
        OR EXISTS (SELECT 1 FROM "BalanceAdjustment" b
@@ -61,7 +63,8 @@ BEGIN
     SELECT COUNT(*) INTO taken
       FROM "BalanceAdjustment" b JOIN "Guest" x ON x."id" = b."guestId"
      WHERE b."tripId" = NEW."tripId" AND b."addOnId" = NEW."addOnId" AND b."removedAt" IS NULL
-       AND x."status" <> 'declined';
+       AND x."status" <> 'declined'
+       AND NOT (x."status" <> 'approved' AND x."waitlistedAt" IS NOT NULL AND x."offeredAt" IS NULL);
     IF taken >= (a->>'limit')::INTEGER THEN
       RAISE EXCEPTION 'add_on_full' USING ERRCODE = '23514';
     END IF;
@@ -86,6 +89,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
     FROM "BalanceAdjustment" b JOIN "Guest" g ON g."id" = b."guestId" JOIN "Trip" t ON t."id" = b."tripId"
    WHERE b."tripId" = trip_id AND t."published" AND b."addOnId" IS NOT NULL AND b."removedAt" IS NULL
      AND g."status" <> 'declined'
+     AND NOT (g."status" <> 'approved' AND g."waitlistedAt" IS NOT NULL AND g."offeredAt" IS NULL)
    GROUP BY b."addOnId"
 $$;
 REVOKE ALL ON FUNCTION "public_add_ons_taken"(TEXT) FROM PUBLIC;

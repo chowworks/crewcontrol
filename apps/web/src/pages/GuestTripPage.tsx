@@ -191,7 +191,7 @@ export function GuestTripPage() {
       }
       // Add-ons (issue #14): a guest on the trip adds them here; someone opening a gift sees no prices.
       addOns={
-        mine ? (
+        mine && !unclaimed ? (
           <MyAddOns
             trip={trip}
             view={view}
@@ -200,10 +200,12 @@ export function GuestTripPage() {
               api.getPublicTrip(slug).then(setTrip, () => {})
             }}
           />
-        ) : gift && token ? null : undefined
+        ) : token || unclaimed ? null : undefined
       }
       // An accepted guest sees every section, those for accepted guests only included (issue #85).
       sections={view?.sections ?? trip.sections}
+      // And the itinerary, one for accepted guests only included (issue #174).
+      itinerary={view?.itinerary ?? trip.itinerary}
       gift={
         gift && token && !mine ? (
           <GiftTile gift={gift} join={`/t/${slug}/join?gift=${encodeURIComponent(token)}`}>

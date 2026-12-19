@@ -25,6 +25,8 @@ export const TENANT_TABLES: ReadonlySet<string> = new Set([
   'ReminderSend',
   // Which reminders about dates only organizers see went (issue #117): trusted work only.
   'OrganizerReminderSend',
+  // Who started joining a trip and never finished, for join nudges (issue #176): trusted work only.
+  'JoinStart',
   'Announcement',
   'AnnouncementRecipient',
   'AnnouncementReply',
@@ -56,6 +58,9 @@ export const TENANT_TABLES: ReadonlySet<string> = new Set([
   'ActionAlert',
   // Not trip data: each phone that turned on the Home Screen badge, its push channel: trusted work only.
   'PushSubscription',
+  // Not trip data: itineraries organizers saved to their own lists (issue #174), each person's own; shared copies
+  // waiting for someone, trusted work only.
+  'SavedItinerary',
   // Not trip data: organizer help (issue #66). The admin's answers, read by all and written by the admin, and the
   // questions organizers ask, added by each for themselves and read by the admin only.
   'HelpEntry',
