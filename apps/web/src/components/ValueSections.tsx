@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { LogoMark } from '@/components/Logo'
 
 // The homepage's and the pricing page's "why Travel HQ" sections (picked by the owner, 2026-12-18). Homepage:
 // ChoreList, QuestionsAnswered, OneLink, PriceTag. Pricing page: ZeroTag in its header, Beliefs, CutBill, then
@@ -148,11 +149,14 @@ export function CutBill() {
         Don&apos;t take our word for it.
         <span className="text-marigold"> Do the math.</span>
       </h2>
+      <p className="mt-3 text-lg text-white/80">
+        Kendra pays {usd(PRICE)} for her spot. Here&apos;s how much of it reaches you.
+      </p>
       <div className="mt-10 grid gap-8 md:grid-cols-2">
         <div className="flex flex-col gap-3">
-          <span className="text-sm font-semibold uppercase tracking-wider text-white/60">
-            Kendra&apos;s payment, through a trip site
-          </span>
+          <h3 className="flex min-h-[40px] items-center text-2xl font-extrabold text-white/80">
+            A typical trip planning site
+          </h3>
           <div className="flex items-center">
             <Bill amount={usd(PRICE - fee)} className="flex-1 rounded-r-none" />
             <div className="relative flex h-32 flex-col justify-center border-l-2 border-dashed border-white/70">
@@ -171,9 +175,10 @@ export function CutBill() {
           </span>
         </div>
         <div className="flex flex-col gap-3">
-          <span className="text-sm font-semibold uppercase tracking-wider text-marigold">
-            Kendra&apos;s payment, with Travel HQ
-          </span>
+          <h3 className="flex min-h-[40px] items-center gap-2 text-2xl font-extrabold text-marigold">
+            <LogoMark className="h-9 w-9" />
+            Travel HQ
+          </h3>
           <Bill amount={usd(PRICE)} whole />
           <span className="text-white/70">
             Times {GUESTS} friends: <strong className="text-marigold">all {usd(POT)}</strong>,
