@@ -88,26 +88,6 @@ export function TwoReceipts() {
           </p>
         </div>
         <div className="flex flex-col gap-5">
-          <div
-            role="radiogroup"
-            aria-label="Trip size"
-            className="flex w-fit gap-1 self-center rounded-full bg-white/10 p-1"
-          >
-            {(Object.keys(RECEIPT_TRIPS) as ReceiptTrip[]).map((key) => (
-              <button
-                key={key}
-                type="button"
-                role="radio"
-                aria-checked={size === key}
-                onClick={() => setSize(key)}
-                className={`min-h-[44px] rounded-full px-5 text-base font-bold transition-colors ${
-                  size === key ? 'bg-marigold text-ink' : 'text-white/80 hover:text-white'
-                }`}
-              >
-                {RECEIPT_TRIPS[key].label}
-              </button>
-            ))}
-          </div>
           <div className="grid gap-5 sm:grid-cols-2">
             <div className="flex flex-col gap-3">
               <h3 className="flex min-h-[40px] items-center text-xl font-extrabold text-white/80">
@@ -131,6 +111,26 @@ export function TwoReceipts() {
                 stamp={`You saved ${usd(trip.fees)}`}
               />
             </div>
+          </div>
+          <div
+            role="radiogroup"
+            aria-label="Trip size"
+            className="mt-4 flex w-fit gap-1 self-center rounded-full bg-white/10 p-1"
+          >
+            {(Object.keys(RECEIPT_TRIPS) as ReceiptTrip[]).map((key) => (
+              <button
+                key={key}
+                type="button"
+                role="radio"
+                aria-checked={size === key}
+                onClick={() => setSize(key)}
+                className={`min-h-[44px] rounded-full px-5 text-base font-bold transition-colors ${
+                  size === key ? 'bg-marigold text-ink' : 'text-white/80 hover:text-white'
+                }`}
+              >
+                {RECEIPT_TRIPS[key].label}
+              </button>
+            ))}
           </div>
         </div>
       </div>
