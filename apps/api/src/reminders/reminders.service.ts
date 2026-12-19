@@ -13,11 +13,13 @@ import { ClerkService } from '../auth/clerk.service'
 import { runAsSystem } from '../core/tenant-context'
 import { money } from '../join/agreement'
 import { EmailsService } from '../messaging/emails.service'
-import { day } from '../messaging/email-context'
+import { dateRange, day } from '../messaging/email-context'
 import { PrismaService } from '../prisma/prisma.service'
 import { toOrganizerTrip } from '../trips/trip-mapper'
 import {
   latePayments,
+  tripFull,
+  tripStarted,
   type Guest,
   type OrganizerTrip,
   type StopUpdatesView,
@@ -30,6 +32,8 @@ import {
   howSoon,
   isDue,
   isoDay,
+  joinNudgeDue,
+  JOIN_NUDGE_DAYS,
   lastDay,
   organizerDateReminders,
   remindersFor,
@@ -40,6 +44,7 @@ import { forwardTo } from '../receipts/receipts-config'
 
 const webUrl = () => (process.env.FRONTEND_URL ?? 'http://localhost:5173').split(',')[0].trim()
 const HOUR = 60 * 60 * 1000
+const DAY = 24 * HOUR
 
 const withGuests = {
   guests: {
@@ -92,7 +97,8 @@ export class RemindersService implements OnApplicationBootstrap, OnModuleDestroy
     return (
       (await this.runGuests(now)) +
       (await this.runVendors(now)) +
-      (await this.runOrganizerDates(now))
+      (await this.runOrganizerDates(now)) +
+      (await this.runJoinNudges(now))
     )
   }
 
@@ -241,6 +247,83 @@ export class RemindersService implements OnApplicationBootstrap, OnModuleDestroy
         }
       }
       if (sent) this.logger.log(`Sent ${sent} organizer date reminder${sent === 1 ? '' : 's'}`)
+      return sent
+    })
+  }
+
+  /**
+   * Join nudges (issue #176): someone who signed in on a trip's join page and never finished joining is emailed 2 days
+   * later and a week later (joinNudgeDue), when the trip has join nudges on. Never while the trip is unpublished, a
+   * save the date, full or started; never once they're on the trip or run it; never to someone who came from a gift
+   * link or holds an open gift for their email (no spoiled surprise); never after they stopped these emails. The count
+   * on the row goes up before the email goes, so a second run never sends it again. Returns how many went.
+   */
+  private async runJoinNudges(now: Date): Promise<number> {
+    return runAsSystem(async () => {
+      const starts = await this.prisma.joinStart.findMany({
+        where: {
+          nudges: { lt: JOIN_NUDGE_DAYS.length },
+          fromGift: false,
+          updatesStoppedAt: null,
+          // Past the last nudge's window nothing is due; this only keeps the read small.
+          startedAt: { gte: new Date(now.getTime() - 15 * DAY) },
+          trip: {
+            deletedAt: null,
+            isSample: false,
+            published: true,
+            saveTheDate: false,
+            startDate: { gt: isoDay(now) },
+          },
+        },
+        orderBy: { startedAt: 'asc' },
+      })
+      const due = starts.filter((s) => joinNudgeDue(s.startedAt, s.nudges, now) !== null)
+      let sent = 0
+      for (const tripId of new Set(due.map((s) => s.tripId))) {
+        const row = await this.prisma.trip.findUniqueOrThrow({
+          where: { id: tripId },
+          include: { ...withGuests, gifts: { where: { cancelledAt: null } } },
+        })
+        const trip = toOrganizerTrip(row, 0)
+        if (!trip.options.joinNudges || tripStarted(trip, now) || tripFull(trip)) continue
+        const members = new Set(row.members.map((m) => m.userId))
+        const onTrip = new Set(row.guests.flatMap((g) => [g.userId, g.managedByUserId]))
+        const giftEmails = new Set(
+          row.gifts.filter((g) => g.gift && !g.claimedAt && g.email).map((g) => g.email!)
+        )
+        const replyTo = (await this.trips.organizerContact(trip.id))?.email || undefined
+        for (const s of due.filter((x) => x.tripId === tripId)) {
+          if (members.has(s.userId) || onTrip.has(s.userId)) continue
+          if (
+            giftEmails.size > 0 &&
+            (await this.clerk.verifiedEmails(s.userId)).some((e) => giftEmails.has(e.toLowerCase()))
+          )
+            continue
+          const n = joinNudgeDue(s.startedAt, s.nudges, now)!
+          const { count } = await this.prisma.joinStart.updateMany({
+            where: { id: s.id, nudges: s.nudges },
+            data: { nudges: n },
+          })
+          if (count === 0) continue
+          const person = (await this.clerk.people([s.userId])).get(s.userId)
+          if (!person?.email) continue
+          const ok = await this.emails.sendJoinNudge(
+            {
+              firstName: person.name.split(' ')[0] || 'there',
+              tripName: trip.name,
+              dates: dateRange(trip.startDate, trip.endDate),
+              organizerName: trip.organizerName,
+              link: `${webUrl()}/t/${trip.slug}/join`,
+            },
+            `${webUrl()}/stop/${s.updatesToken}`,
+            person.email,
+            replyTo,
+            trip.id
+          )
+          if (ok) sent++
+        }
+      }
+      if (sent) this.logger.log(`Sent ${sent} join nudge${sent === 1 ? '' : 's'}`)
       return sent
     })
   }
@@ -410,12 +493,29 @@ export class RemindersService implements OnApplicationBootstrap, OnModuleDestroy
           select: { firstName: true, updatesStoppedAt: true, trip: { select: { name: true } } },
         })
       ))
-    if (!who) throw new NotFoundException('This link doesn’t work any more')
+    if (who)
+      return {
+        tripName: who.trip.name,
+        firstName: who.firstName,
+        stopped: who.updatesStoppedAt !== null,
+        interested: !g,
+        joining: false,
+      }
+    // A join nudge's link (issue #176): someone who started joining, named as they signed in.
+    const start = await runAsSystem(() =>
+      this.prisma.joinStart.findUnique({
+        where: { updatesToken: token },
+        select: { userId: true, updatesStoppedAt: true, trip: { select: { name: true } } },
+      })
+    )
+    if (!start) throw new NotFoundException('This link doesn’t work any more')
+    const person = (await this.clerk.people([start.userId])).get(start.userId)
     return {
-      tripName: who.trip.name,
-      firstName: who.firstName,
-      stopped: who.updatesStoppedAt !== null,
-      interested: !g,
+      tripName: start.trip.name,
+      firstName: person?.name.split(' ')[0] || 'Hi',
+      stopped: start.updatesStoppedAt !== null,
+      interested: false,
+      joining: true,
     }
   }
 
@@ -425,8 +525,13 @@ export class RemindersService implements OnApplicationBootstrap, OnModuleDestroy
     const data = { updatesStoppedAt: stopped ? new Date() : null }
     await runAsSystem(async () => {
       const { count } = await this.prisma.guest.updateMany({ where: { updatesToken: token }, data })
-      if (count === 0)
-        await this.prisma.tripInterest.updateMany({ where: { updatesToken: token }, data })
+      if (count > 0) return
+      const { count: interested } = await this.prisma.tripInterest.updateMany({
+        where: { updatesToken: token },
+        data,
+      })
+      if (interested === 0)
+        await this.prisma.joinStart.updateMany({ where: { updatesToken: token }, data })
     })
     return this.stopView(token)
   }
