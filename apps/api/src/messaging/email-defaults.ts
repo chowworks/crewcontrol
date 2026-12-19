@@ -244,7 +244,7 @@ ${plan('{{guest.firstName}}’s')}
   {
     kind: 'payment_reminder',
     name: 'Payment reminder',
-    when: 'To each guest who still owes something by an installment’s due date, the days before it the organizer chose.',
+    when: 'To each guest who still owes something by an installment’s due date, the days before it the organizer chose, and again the morning it’s due.',
     groups: ['trip', 'guest', 'paymentDetails', 'reminder'],
     stopLink: true,
     subject: '{{reminder.amountDue}} due {{reminder.when}} for {{trip.name}}',
@@ -258,6 +258,27 @@ ${plan('{{guest.firstName}}’s')}
 {{#if paymentDetails.instructions}}<p>{{paymentDetails.instructions}}</p>{{/if}}
 {{#if paymentDetails.receiptsEmail}}<p>Then forward the {{paymentDetails.receiptToForward}} to <strong>{{paymentDetails.receiptsEmail}}</strong> from the email you sign in with, and it’s recorded for you. Or press "I've paid" on your trip page so {{trip.organizerName}} knows to look for it.</p>{{else}}<p>Then press "I've paid" on your trip page so {{trip.organizerName}} knows to look for it.</p>{{/if}}
 {{/if}}
+<p>So far you've paid {{paymentDetails.paid}} of {{paymentDetails.total}}.</p>
+<p><a href="{{trip.pageLink}}" style="display:inline-block;background:#5A2D91;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px;">Open your trip page</a></p>`,
+  },
+  {
+    kind: 'payment_late',
+    name: 'Late payment nudge',
+    when: 'To a guest who still owes after an installment’s due date: a day later and a week later when the organizer turned on late nudges, or when an organizer taps Nudge.',
+    groups: ['trip', 'guest', 'paymentDetails', 'reminder'],
+    stopLink: true,
+    subject: 'A friendly nudge: {{reminder.amountDue}} for {{trip.name}}',
+    body: `<p>Hi {{guest.firstName}},</p>
+<p>A payment for <strong>{{trip.name}}</strong> was due {{reminder.date}}{{#if reminder.late}}, {{reminder.late}} ago{{/if}}, and it isn't marked paid yet. Send {{#if paymentDetails.toOrganizer}}{{trip.organizerName}} {{/if}}<strong>{{reminder.amountDue}}</strong> to catch up.</p>
+{{#if guest.canPay}}
+<p>Send it {{#if paymentDetails.oneMethod}}this way{{else}}one of these ways{{/if}}:</p>
+<ul>
+{{#each paymentDetails.methods}}<li>{{name}}: {{handle}}{{#if note}}<br>{{note}}{{/if}}</li>
+{{/each}}</ul>
+{{#if paymentDetails.instructions}}<p>{{paymentDetails.instructions}}</p>{{/if}}
+{{#if paymentDetails.receiptsEmail}}<p>Then forward the {{paymentDetails.receiptToForward}} to <strong>{{paymentDetails.receiptsEmail}}</strong> from the email you sign in with, and it’s recorded for you. Or press "I've paid" on your trip page so {{trip.organizerName}} knows to look for it.</p>{{else}}<p>Then press "I've paid" on your trip page so {{trip.organizerName}} knows to look for it.</p>{{/if}}
+{{/if}}
+<p>Already sent it, or need more time? Reply to this email and it goes to {{trip.organizerName}}.</p>
 <p>So far you've paid {{paymentDetails.paid}} of {{paymentDetails.total}}.</p>
 <p><a href="{{trip.pageLink}}" style="display:inline-block;background:#5A2D91;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px;">Open your trip page</a></p>`,
   },

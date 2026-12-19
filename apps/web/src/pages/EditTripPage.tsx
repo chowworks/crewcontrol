@@ -87,7 +87,8 @@ const EMPTY: TripInput = {
   costPerPersonCents: 0,
   installmentCount: 1,
   paymentDueDates: [],
-  paymentReminderDays: null,
+  // New trips remind guests who owe 3 days before each due date, and on the day (issue #170).
+  paymentReminderDays: 3,
   firstPaymentCents: null,
   paymentShares: null,
   galleryTitle: 'Photos',
@@ -105,7 +106,8 @@ const EMPTY: TripInput = {
   joinMode: 'accept_first',
   refundPolicy: 'spot_filled',
   collectsPayments: true,
-  options: DEFAULT_TRIP_OPTIONS,
+  // Late nudges are on for new trips (issue #170); trips from before stay as they were.
+  options: { ...DEFAULT_TRIP_OPTIONS, lateNudges: true },
 }
 
 const field =
@@ -1270,6 +1272,8 @@ export function EditTripPage() {
                       depositKeptLocked={guests.some((g) => g.signedAt)}
                       reminderDays={trip.paymentReminderDays}
                       onReminderDays={(v) => set('paymentReminderDays', v)}
+                      lateNudges={trip.options.lateNudges}
+                      onLateNudges={(v) => setOption('lateNudges', v)}
                     />
                   </>
                 ) : (
@@ -1431,7 +1435,8 @@ function PaymentsExplainer() {
         <li>Guests pay you directly, the ways you list. Travel HQ never touches the money.</li>
         <li>They tell you when they’ve paid, or forward the receipt, and you confirm it.</li>
         <li>
-          We email a reminder before each due date to anyone who still owes, if you turn it on.
+          We email anyone who still owes before each due date and on the day, and nudge anyone who’s
+          late. You choose below.
         </li>
       </ol>
       <p className="text-sm">

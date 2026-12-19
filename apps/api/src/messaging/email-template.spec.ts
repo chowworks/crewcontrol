@@ -251,6 +251,7 @@ describe('render', () => {
       'spot_offered',
       'signed_up_for',
       'payment_reminder',
+      'payment_late',
       'payment_not_received',
     ]) {
       expect(render(emailKind(kind)!, withAddress).text).toContain(
@@ -263,6 +264,30 @@ describe('render', () => {
       guest: { ...context.guest, canPay: false },
     })
     expect(waiting.text).not.toContain('aruba-2028@receipts.travel-hq.app')
+  })
+
+  it('nudges a late guest with what they owe and how to pay, and no way to pay when they can’t (issue #170)', () => {
+    const late = {
+      ...context,
+      reminder: {
+        label: 'Payment 1 of 2',
+        date: 'Dec 15, 2026',
+        when: 'today',
+        paymentDue: true,
+        amountDue: '$250',
+        late: '7 days',
+      },
+    }
+    const out = render(emailKind('payment_late')!, late)
+    expect(out.subject).toContain('A friendly nudge: $250 for Aruba Crew Getaway 2028')
+    expect(out.text).toContain("was due Dec 15, 2026, 7 days ago, and it isn't marked paid yet")
+    expect(out.text).toContain('$250')
+    expect(out.text).toContain('Zelle')
+    const cant = render(emailKind('payment_late')!, {
+      ...late,
+      guest: { ...context.guest, canPay: false },
+    })
+    expect(cant.text).not.toContain('Zelle')
   })
 
   it('says sorry when an offered spot is no longer available', () => {

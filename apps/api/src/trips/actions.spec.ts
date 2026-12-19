@@ -83,6 +83,9 @@ const trip = (guests: Guest[], extra: Partial<OrganizerTrip> = {}) =>
     expensesDue: [],
     keyDates: [],
     gifts: [],
+    paymentDueDates: [],
+    timeZone: 'America/New_York',
+    endDate: '2099-12-31',
     ...extra,
   }) as OrganizerTrip
 

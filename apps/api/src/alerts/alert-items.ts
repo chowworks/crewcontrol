@@ -1,9 +1,9 @@
 import type { OrganizerTrip } from '../trips/trip-types'
-import { giftsWaiting, guestActions, waitlistSpotOpen } from '../trips/trip-types'
+import { giftsWaiting, guestActions, latePayments, waitlistSpotOpen } from '../trips/trip-types'
 
 /** The kinds of Trip Control's Actions an organizer is emailed about. */
 export type AlertKind =
-  'payment' | 'accept' | 'refund' | 'email' | 'spot' | 'receipt' | 'change' | 'gift'
+  'payment' | 'accept' | 'refund' | 'email' | 'spot' | 'receipt' | 'change' | 'gift' | 'late'
 
 export interface AlertItem {
   key: string
@@ -27,6 +27,11 @@ export function alertItems(trip: OrganizerTrip): AlertItem[] {
   // A gift link nobody claimed in a week (issue #124): emailed once, when it joins the Actions.
   for (const g of giftsWaiting(trip))
     items.set(`gift-${g.id}`, { key: `gift-${g.id}`, kind: 'gift' })
+  // A guest behind on a payment (issue #170): emailed once for each payment they miss.
+  for (const l of latePayments(trip)) {
+    const key = `late-${l.guest.id}-${l.n}`
+    items.set(key, { key, kind: 'late' })
+  }
   return [...items.values()]
 }
 
@@ -48,6 +53,7 @@ const WORDS: Record<AlertKind, [string, string]> = {
     'gift not claimed after a week (send the link again, or cancel it)',
     'gifts not claimed after a week (send the links again, or cancel them)',
   ],
+  late: ['guest late on a payment', 'guests late on a payment'],
 }
 const ORDER: AlertKind[] = [
   'payment',
@@ -56,6 +62,7 @@ const ORDER: AlertKind[] = [
   'change',
   'receipt',
   'spot',
+  'late',
   'gift',
   'email',
 ]

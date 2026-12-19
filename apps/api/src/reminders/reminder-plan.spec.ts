@@ -1,9 +1,17 @@
-import { paymentPlan, type Guest, type GuestTerms } from '../trips/trip-types'
 import {
+  DEFAULT_TRIP_OPTIONS,
+  latePayments,
+  owedBy,
+  paymentPlan,
+  type Guest,
+  type GuestTerms,
+  type OrganizerTrip,
+} from '../trips/trip-types'
+import {
+  howLate,
   howSoon,
   isDue,
   organizerDateReminders,
-  owedBy,
   remindersFor,
   vendorReminder,
 } from './reminder-plan'
@@ -40,11 +48,12 @@ const guest = (id: string, over: Partial<Guest> = {}): Guest =>
 const trip = {
   joinMode: 'accept_first' as const,
   paymentDueDates: ['2027-01-15', '2027-02-15', '2027-03-15'],
-  paymentReminderDays: 7,
+  paymentReminderDays: 7 as number | null,
   keyDates: [
     { date: '2027-02-10', label: 'Book your flight', remindDaysBefore: 14 },
     { date: '2027-02-20', label: 'Arrive' },
   ],
+  options: DEFAULT_TRIP_OPTIONS,
 }
 
 const keys = (list: ReturnType<typeof remindersFor>) =>
@@ -54,10 +63,49 @@ describe('remindersFor', () => {
   it('reminds each guest of the payments in the plan they signed, and accepted guests of key dates', () => {
     expect(keys(remindersFor(trip, [guest('dana')], () => false))).toEqual([
       'dana payment:1:2027-01-01 2026-12-25',
+      'dana payment:1:2027-01-01:due 2027-01-01',
       'dana payment:2:2027-02-01 2027-01-25',
       'dana date:2027-02-10:Book your flight 2027-01-27',
+      'dana payment:2:2027-02-01:due 2027-02-01',
       'dana payment:3:2027-03-01 2027-02-22',
+      'dana payment:3:2027-03-01:due 2027-03-01',
     ])
+  })
+
+  it('sends one reminder, not two, when the organizer picked “On the day” (issue #170)', () => {
+    expect(
+      keys(remindersFor({ ...trip, paymentReminderDays: 0 }, [guest('dana')], () => false)).filter(
+        (k) => k.includes('payment:1')
+      )
+    ).toEqual(['dana payment:1:2027-01-01 2027-01-01'])
+  })
+
+  it('nudges a guest a day and a week after a due date when late nudges are on, reminders or not (issue #170)', () => {
+    const nudging = {
+      ...trip,
+      paymentReminderDays: null,
+      options: { ...DEFAULT_TRIP_OPTIONS, lateNudges: true },
+    }
+    const list = remindersFor(nudging, [guest('kendra')], () => false).filter(
+      (x) => x.reminder.kind === 'late' && x.reminder.date === '2027-01-01'
+    )
+    expect(list.map((x) => [x.reminder.key, x.reminder.sendOn, x.reminder.until])).toEqual([
+      ['payment:1:2027-01-01:late1', '2027-01-02', '2027-01-07'],
+      ['payment:1:2027-01-01:late7', '2027-01-08', '2027-01-14'],
+    ])
+    expect(list[0].owedCents).toBe(600)
+    // Late, not a second nudge: the first one's window closes the day before the second's opens.
+    const [first, second] = list.map((x) => x.reminder)
+    expect(isDue(first, new Date('2027-01-07T15:00:00Z'))).toBe(true)
+    expect(isDue(first, new Date('2027-01-08T15:00:00Z'))).toBe(false)
+    expect(isDue(second, new Date('2027-01-14T15:00:00Z'))).toBe(true)
+    expect(isDue(second, new Date('2027-01-15T15:00:00Z'))).toBe(false)
+    const payments = (t: typeof nudging, g: Guest) =>
+      remindersFor(t, [g], () => false).filter((x) => x.reminder.kind !== 'date')
+    // Off, as on trips made before nudges existed: none.
+    expect(payments({ ...nudging, options: DEFAULT_TRIP_OPTIONS }, guest('kendra'))).toEqual([])
+    // Paid or said they paid: none.
+    expect(payments(nudging, guest('kendra', { terms: terms({ pendingCents: 1200 }) }))).toEqual([])
   })
 
   it('sends guests no reminder for a key date only organizers see (issue #117)', () => {
@@ -102,7 +150,7 @@ describe('remindersFor', () => {
   it('uses the trip’s dates for a guest who signed before plans had dates', () => {
     const old = guest('old', { terms: terms({ schedule: paymentPlan(1200, 3, null, []) }) })
     expect(
-      remindersFor(trip, [old], () => false)
+      remindersFor({ ...trip, paymentReminderDays: 0 }, [old], () => false)
         .filter((x) => x.reminder.kind === 'payment')
         .map((x) => x.reminder.date)
     ).toEqual(trip.paymentDueDates)
@@ -112,7 +160,7 @@ describe('remindersFor', () => {
     const paidTwo = guest('paid', { terms: terms({ paidCents: 600, pendingCents: 300 }) })
     expect(
       keys(remindersFor(trip, [paidTwo], () => false)).filter((k) => k.includes('payment'))
-    ).toEqual(['paid payment:3:2027-03-01 2027-02-22'])
+    ).toEqual(['paid payment:3:2027-03-01 2027-02-22', 'paid payment:3:2027-03-01:due 2027-03-01'])
     // Accept first: someone waiting can't pay yet, and gets no key date reminder either.
     expect(remindersFor(trip, [guest('wait', { status: 'interested' })], () => false)).toEqual([])
     expect(remindersFor(trip, [guest('no', { status: 'declined' })], () => false)).toEqual([])
@@ -125,7 +173,7 @@ describe('remindersFor', () => {
       [guest('wait', { status: 'interested' })],
       () => false
     )
-    expect(list.map((x) => x.reminder.kind)).toEqual(['payment', 'payment', 'payment'])
+    expect(list.map((x) => x.reminder.kind)).toEqual(Array(6).fill('payment'))
   })
 
   it('sends nothing for payments when payment reminders are off', () => {
@@ -134,6 +182,60 @@ describe('remindersFor', () => {
         (x) => x.reminder.kind
       )
     ).toEqual(['date'])
+  })
+})
+
+describe('latePayments', () => {
+  const late = (guests: Guest[], now: string) =>
+    latePayments(
+      {
+        guests,
+        joinMode: 'accept_first',
+        paymentDueDates: [],
+        collectsPayments: true,
+        timeZone: 'America/New_York',
+        endDate: '2027-03-20',
+      } as Pick<
+        OrganizerTrip,
+        'guests' | 'joinMode' | 'paymentDueDates' | 'collectsPayments' | 'timeZone' | 'endDate'
+      >,
+      new Date(now)
+    ).map((l) => `${l.guest.id} ${l.n}/${l.count} ${l.dueOn} ${l.owedCents}`)
+
+  it('lists a guest from the day after a missed due date, on the trip’s clock, with what they owe by then', () => {
+    // 11 PM Jan 1 in New York is still the due date: not late yet.
+    expect(late([guest('kendra')], '2027-01-02T04:00:00Z')).toEqual([])
+    expect(late([guest('kendra')], '2027-01-02T06:00:00Z')).toEqual(['kendra 1/3 2027-01-01 600'])
+    // Two dates missed: the latest one, with everything owed by it.
+    expect(late([guest('kendra')], '2027-02-03T12:00:00Z')).toEqual(['kendra 2/3 2027-02-01 900'])
+    // Once the trip is over: none.
+    expect(late([guest('kendra')], '2027-03-22T12:00:00Z')).toEqual([])
+  })
+
+  it('leaves out guests who paid or said they paid, organizers going, the unsigned and the turned down', () => {
+    const now = '2027-01-05T12:00:00Z'
+    expect(
+      late(
+        [
+          guest('paid', { terms: terms({ paidCents: 600 }) }),
+          guest('said', { terms: terms({ pendingCents: 600 }) }),
+          guest('org', { organizer: true }),
+          guest('must', { mustSign: true }),
+          guest('no', { status: 'declined' }),
+          guest('waiting', { status: 'interested' }),
+          guest('unsigned', { terms: null }),
+          guest('kendra'),
+        ],
+        now
+      )
+    ).toEqual(['kendra 1/3 2027-01-01 600'])
+  })
+})
+
+describe('howLate', () => {
+  it('says how long ago a due date was', () => {
+    expect(howLate('2027-01-01', '2027-01-02')).toBe('1 day')
+    expect(howLate('2027-01-01', '2027-01-08')).toBe('7 days')
   })
 })
 

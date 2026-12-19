@@ -340,8 +340,9 @@ export function parseOptions(raw: unknown): TripOptions {
   if (raw === undefined || raw === null) return { ...DEFAULT_TRIP_OPTIONS }
   if (typeof raw !== 'object' || Array.isArray(raw)) fail('options must be an object')
   const body = raw as Body
-  const flag = (key: 'roomChoice' | 'roomRequired' | 'vendorCosts' | 'confirmReceipts') =>
-    body[key] === undefined ? DEFAULT_TRIP_OPTIONS[key] : bool(body, key)
+  const flag = (
+    key: 'roomChoice' | 'roomRequired' | 'vendorCosts' | 'confirmReceipts' | 'lateNudges'
+  ) => (body[key] === undefined ? DEFAULT_TRIP_OPTIONS[key] : bool(body, key))
   const roomChoice = flag('roomChoice')
   return {
     roomChoice,
@@ -361,6 +362,7 @@ export function parseOptions(raw: unknown): TripOptions {
         : int(body, 'splitGuests', 1, 1000),
     confirmReceipts: flag('confirmReceipts'),
     waitlistBufferPercent: waitlistBufferOf(body.waitlistBufferPercent),
+    lateNudges: flag('lateNudges'),
   }
 }
 

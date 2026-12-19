@@ -1,6 +1,7 @@
-import { canPay } from '../join/guest-pay'
 import {
-  totalDueCents,
+  dueDatesOf,
+  getsPaymentNudges,
+  owedBy,
   VENDOR_REMINDER_DAYS,
   type Guest,
   type OrganizerTrip,
@@ -8,19 +9,23 @@ import {
 } from '../trips/trip-types'
 
 /**
- * Which reminders a trip sends, when, and to whom (issue #12). Two kinds: a payment reminder before each installment's
- * due date, to the guests who still owe something by then, from the plan each guest signed; and a key date reminder,
- * to every accepted guest. Each goes out once to each guest, in the morning of its day; one missed (the API was down)
- * still goes later, until its date has passed. Pure, so its spec can pin it down.
+ * Which reminders a trip sends, when, and to whom (issue #12). Payment reminders before each installment's due date and
+ * on the day (issue #170), to the guests who still owe something by then, from the plan each guest signed; late nudges
+ * a day and a week after it, when the trip has them on; and a key date reminder, to every accepted guest. Each goes out
+ * once to each guest, in the morning of its day; one missed (the API was down) still goes later, until its last day.
+ * Pure, so its spec can pin it down.
  */
 
 export interface PlannedReminder {
   /** What the sent log records it by: a guest gets each key once. */
   key: string
-  kind: 'payment' | 'date'
+  /** A late nudge is a payment reminder sent after the due date (issue #170). */
+  kind: 'payment' | 'late' | 'date'
   /** The date it's about, and the day it goes out ('YYYY-MM-DD'). */
   date: string
   sendOn: string
+  /** The last day it may still go out, when not the date itself (a late nudge goes after it). */
+  until?: string
   /** "Payment 2 of 3", or the key date's words. */
   label: string
 }
@@ -44,38 +49,21 @@ export function minusDays(date: string, days: number): string {
   return isoDay(d)
 }
 
-/** Whether a reminder goes out at `now`: its morning has come, and its date hasn't passed. */
+export function plusDays(date: string, days: number): string {
+  return minusDays(date, -days)
+}
+
+/** The days after a missed due date that a late nudge goes out (issue #170): a day later, and a week later. */
+export const LATE_NUDGE_DAYS = [1, 7] as const
+
+/** The last day a reminder may still go out. */
+export const lastDay = (r: PlannedReminder) => r.until ?? r.date
+
+/** Whether a reminder goes out at `now`: its morning has come, and its last day hasn't passed. */
 export function isDue(r: PlannedReminder, now: Date): boolean {
   const today = isoDay(now)
   const started = today > r.sendOn || (today === r.sendOn && now.getUTCHours() >= SEND_HOUR_UTC)
-  return started && today <= r.date
-}
-
-/**
- * What a guest owes by installment `k` (from 1) of their plan: its first k amounts, less what they paid or reported.
- * The last installment asks for everything left, credits and charges included.
- */
-export function owedBy(terms: NonNullable<Guest['terms']>, k: number): number {
-  const total = totalDueCents(terms)
-  const byThen =
-    k >= terms.schedule.length
-      ? total
-      : Math.min(
-          total,
-          terms.schedule.slice(0, k).reduce((n, p) => n + p.amountCents, 0)
-        )
-  return Math.max(0, byThen - terms.paidCents - terms.pendingCents)
-}
-
-/**
- * A guest's due dates: the ones their agreement quoted, or the trip's current ones when they signed before plans had
- * dates (or their plan had none).
- */
-function dueDatesOf(g: Guest, trip: Pick<OrganizerTrip, 'paymentDueDates'>): string[] {
-  const signed = g.terms?.schedule.map((p) => p.dueOn) ?? []
-  return signed.length > 0 && signed.every((d): d is string => d !== null)
-    ? signed
-    : trip.paymentDueDates
+  return started && today <= lastDay(r)
 }
 
 /**
@@ -83,37 +71,44 @@ function dueDatesOf(g: Guest, trip: Pick<OrganizerTrip, 'paymentDueDates'>): str
  * who stopped updates for this trip, and anyone turned down, get none.
  */
 export function remindersFor(
-  trip: Pick<OrganizerTrip, 'keyDates' | 'paymentDueDates' | 'paymentReminderDays' | 'joinMode'>,
+  trip: Pick<
+    OrganizerTrip,
+    'keyDates' | 'paymentDueDates' | 'paymentReminderDays' | 'joinMode' | 'options'
+  >,
   guests: Guest[],
   stopped: (g: Guest) => boolean
 ): ReminderFor[] {
   const out: ReminderFor[] = []
   for (const guest of guests) {
     if (stopped(guest) || guest.status === 'declined') continue
-    // An organizer going on their own trip gets no payment reminders: the money is theirs to track (issue #53).
-    if (
-      trip.paymentReminderDays !== null &&
-      guest.terms &&
-      !guest.organizer &&
-      // Removed as an organizer and not signed yet: no signature, no nudges (owner's decision, 2026-12-10).
-      !guest.mustSign &&
-      canPay(trip.joinMode, guest)
-    ) {
+    // An organizer going on their own trip gets no payment reminders: the money is theirs to track (issue #53). Removed
+    // as an organizer and not signed yet: no signature, no nudges (owner's decision, 2026-12-10).
+    const reminding = trip.paymentReminderDays !== null
+    const nudging = trip.options.lateNudges
+    if ((reminding || nudging) && getsPaymentNudges(trip.joinMode, guest)) {
       const dates = dueDatesOf(guest, trip)
       dates.forEach((date, i) => {
         const owedCents = owedBy(guest.terms!, i + 1)
-        if (owedCents > 0)
-          out.push({
-            reminder: {
-              key: `payment:${i + 1}:${date}`,
-              kind: 'payment',
-              date,
-              sendOn: minusDays(date, trip.paymentReminderDays as number),
-              label: `Payment ${i + 1} of ${dates.length}`,
-            },
-            guest,
-            owedCents,
-          })
+        if (owedCents === 0) return
+        const label = `Payment ${i + 1} of ${dates.length}`
+        const add = (reminder: Omit<PlannedReminder, 'date' | 'label'>) =>
+          out.push({ reminder: { date, label, ...reminder }, guest, owedCents })
+        if (reminding) {
+          const days = trip.paymentReminderDays as number
+          add({ key: `payment:${i + 1}:${date}`, kind: 'payment', sendOn: minusDays(date, days) })
+          // And the morning it's due (issue #170), unless that was the one above.
+          if (days > 0) add({ key: `payment:${i + 1}:${date}:due`, kind: 'payment', sendOn: date })
+        }
+        if (nudging)
+          LATE_NUDGE_DAYS.forEach((late, j) =>
+            add({
+              key: `payment:${i + 1}:${date}:late${late}`,
+              kind: 'late',
+              sendOn: plusDays(date, late),
+              // Until the next nudge's day, so a run missed while the API was down still sends it, but never both.
+              until: plusDays(date, (LATE_NUDGE_DAYS[j + 1] ?? late + 7) - 1),
+            })
+          )
       })
     }
     if (guest.status === 'approved')
@@ -200,4 +195,13 @@ export function vendorReminder(
   if (isoDay(now) >= e.dueOn) return null
   const early = { ...due, sendOn: minusDays(e.dueOn, VENDOR_REMINDER_DAYS) }
   return isDue(early, now) && e.remindedEarlyFor !== e.dueOn ? 'early' : null
+}
+
+/** "1 day", "7 days": how long ago a due date was, from `today` (issue #170). */
+export function howLate(date: string, today: string): string {
+  const days = Math.max(
+    1,
+    Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${date}T00:00:00Z`)) / 86_400_000)
+  )
+  return days === 1 ? '1 day' : `${days} days`
 }
