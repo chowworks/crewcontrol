@@ -1,5 +1,5 @@
-// REVIEW ONLY (design experiment, 2026-12-19): the three /features layouts behind ?layout=1|2|3, flipped with the
-// pill at the bottom left. When the owner picks one, keep it, delete the others, the pill and the parameter handling.
+// The /features page body (owner's pick, 2026-12-19): the numbered timeline, each step's visual on the right of its
+// Free and Paid extras cards.
 import {
   BedDouble,
   Bell,
@@ -35,7 +35,7 @@ import {
   Wallet,
   type LucideIcon,
 } from 'lucide-react'
-import { useEffect, useRef, useState, type ComponentType } from 'react'
+import type { ComponentType } from 'react'
 import { BookkeepingVisual, BuildTripWithPage, InviteVisual } from '@/components/FeatureVisuals'
 
 type Feature = { name: string; line: string; icon: LucideIcon; paid?: boolean }
@@ -257,74 +257,59 @@ function Frame({ s, className = '' }: { s: Shot; className?: string }) {
   )
 }
 
-function Intro({ dark }: { dark?: boolean }) {
+function Intro() {
   return (
     <section className="mx-auto max-w-[1120px] px-5 pb-8 pt-12">
       <h1 className="text-4xl font-extrabold sm:text-5xl">
-        How it works.{' '}
-        <span className={dark ? 'text-marigold' : 'text-royal'}>Four steps. Zero fees.</span>
+        How it works. <span className="text-royal">Four steps. Zero fees.</span>
       </h1>
-      <p className={`mt-3 max-w-[640px] text-lg ${dark ? 'text-white/80' : 'text-body'}`}>
+      <p className="mt-3 max-w-[640px] text-lg text-body">
         Everything you need to run a trip is free, start to finish. Want more? Add the paid extras.
       </p>
     </section>
   )
 }
 
-function Row({ f, dark, onInk }: { f: Feature; dark?: boolean; onInk?: boolean }) {
+function Row({ f, onInk }: { f: Feature; onInk?: boolean }) {
   return (
     <li className="flex items-start gap-3">
       <span
         className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${
-          f.paid
-            ? 'bg-marigold text-ink'
-            : dark
-              ? 'bg-white/10 text-white'
-              : 'bg-royal-pale text-royal'
+          f.paid ? 'bg-marigold text-ink' : 'bg-royal-pale text-royal'
         }`}
       >
         <f.icon className="h-4 w-4" aria-hidden="true" />
       </span>
       <span>
         <span className="font-semibold">{f.name}</span>
-        <span className={`block text-sm ${dark || onInk ? 'text-white/70' : 'text-body'}`}>
-          {f.line}
-        </span>
+        <span className={`block text-sm ${onInk ? 'text-white/70' : 'text-body'}`}>{f.line}</span>
       </span>
     </li>
   )
 }
 
 /* The Free card and the Paid extras card of one stage (the part of C the owner liked). */
-function StageCards({ stage, dark }: { stage: Stage; dark?: boolean }) {
+function StageCards({ stage }: { stage: Stage }) {
   const free = stage.features.filter((f) => !f.paid)
   const paid = stage.features.filter((f) => f.paid)
   return (
     <div className="flex flex-col gap-4">
-      <div
-        className={`rounded-2xl p-5 ${dark ? 'bg-white/5 ring-1 ring-white/10' : 'bg-white shadow-card'}`}
-      >
-        <span
-          className={`text-sm font-semibold uppercase tracking-wider ${dark ? 'text-white/70' : 'text-royal'}`}
-        >
-          Free
-        </span>
+      <div className="rounded-2xl bg-white p-5 shadow-card">
+        <span className="text-sm font-semibold uppercase tracking-wider text-royal">Free</span>
         <ul className="mt-3 flex flex-col gap-3">
           {free.map((f) => (
-            <Row key={f.name} f={f} dark={dark} />
+            <Row key={f.name} f={f} />
           ))}
         </ul>
       </div>
-      <div
-        className={`rounded-2xl p-5 text-white ${dark ? 'bg-marigold/10 ring-1 ring-marigold/50' : 'bg-ink'}`}
-      >
+      <div className="rounded-2xl bg-ink p-5 text-white">
         <span className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-marigold">
           <Sparkles className="h-4 w-4" aria-hidden="true" />
           Paid extras
         </span>
         <ul className="mt-3 flex flex-col gap-3">
           {paid.map((f) => (
-            <Row key={f.name} f={f} dark={dark} onInk />
+            <Row key={f.name} f={f} onInk />
           ))}
         </ul>
       </div>
@@ -332,21 +317,17 @@ function StageCards({ stage, dark }: { stage: Stage; dark?: boolean }) {
   )
 }
 
-function StepDot({ n, dark }: { n: number; dark?: boolean }) {
+function StepDot({ n }: { n: number }) {
   return (
     <span
-      className={`absolute -left-[46px] top-1 grid h-10 w-10 place-items-center rounded-full font-display font-extrabold sm:-left-[62px] ${
-        dark ? 'bg-marigold text-ink' : 'bg-royal text-white'
-      }`}
+      className={`absolute -left-[46px] top-1 grid h-10 w-10 place-items-center rounded-full font-display font-extrabold sm:-left-[62px] bg-royal text-white`}
     >
       {n}
     </span>
   )
 }
 
-/* 1: C as it was: the numbered timeline, each stage with its screen beside its Free and Paid extras cards, sides
-   alternating. 3: the same with every screen on the right. */
-function Timeline({ visualRight }: { visualRight?: boolean }) {
+export function FeaturesTimeline() {
   return (
     <>
       <Intro />
@@ -357,10 +338,8 @@ function Timeline({ visualRight }: { visualRight?: boolean }) {
               <StepDot n={i + 1} />
               <h2 className="text-3xl font-extrabold">{s.title}</h2>
               <p className="mt-1 text-lg text-body">{s.line}</p>
-              <div
-                className={`mt-6 grid items-start gap-8 ${visualRight ? 'md:grid-cols-[1fr_1.15fr]' : 'md:grid-cols-[1.15fr_1fr]'}`}
-              >
-                <div className={visualRight || i % 2 ? 'md:order-2' : ''}>
+              <div className="mt-6 grid items-start gap-8 md:grid-cols-[1fr_1.15fr]">
+                <div className="md:order-2">
                   <Frame s={SHOTS[i]} className={SHOTS[i].phone ? 'mx-auto w-[240px]' : ''} />
                 </div>
                 <StageCards stage={s} />
@@ -370,110 +349,5 @@ function Timeline({ visualRight }: { visualRight?: boolean }) {
         </ol>
       </section>
     </>
-  )
-}
-
-/* 2: the numbered timeline on the left; on the right one screen stays put and slides to each stage's screen as
-   you scroll (E's idea). */
-function Sliding({ dark }: { dark?: boolean }) {
-  const [stage, setStage] = useState(0)
-  const refs = useRef<(HTMLLIElement | null)[]>([])
-  useEffect(() => {
-    const io = new IntersectionObserver(
-      (es) =>
-        es.forEach(
-          (e) => e.isIntersecting && setStage(Number((e.target as HTMLElement).dataset.i))
-        ),
-      { rootMargin: '-45% 0px -45% 0px' }
-    )
-    refs.current.forEach((r) => r && io.observe(r))
-    return () => io.disconnect()
-  }, [])
-  return (
-    <div className={dark ? 'bg-ink text-white' : ''}>
-      <Intro dark={dark} />
-      <section className="mx-auto grid max-w-[1120px] gap-12 px-5 pb-24 md:grid-cols-[1fr_1fr]">
-        <ol
-          className={`relative flex flex-col gap-20 border-l-4 pl-6 sm:pl-10 ${
-            dark ? 'border-white/10' : 'border-royal-pale'
-          }`}
-        >
-          {STAGES.map((s, i) => (
-            <li
-              key={s.title}
-              data-i={i}
-              ref={(el) => {
-                refs.current[i] = el
-              }}
-              className={`relative transition-opacity duration-300 ${stage === i ? '' : 'md:opacity-45'}`}
-            >
-              <StepDot n={i + 1} dark={dark} />
-              <h2 className="text-3xl font-extrabold">{s.title}</h2>
-              <p className={`mt-1 text-lg ${dark ? 'text-white/75' : 'text-body'}`}>{s.line}</p>
-              <div className="mt-6 md:hidden">
-                <Frame s={SHOTS[i]} className={SHOTS[i].phone ? 'mx-auto w-[240px]' : ''} />
-              </div>
-              <div className="mt-6">
-                <StageCards stage={s} dark={dark} />
-              </div>
-            </li>
-          ))}
-        </ol>
-        <div className="hidden md:block">
-          <div className="sticky top-24 flex h-[680px] items-center justify-center overflow-hidden">
-            {SHOTS.map((sh, i) => (
-              <div
-                key={sh.src}
-                aria-hidden={stage !== i}
-                className={`absolute inset-x-0 flex justify-center transition-all duration-500 ease-out ${
-                  stage === i
-                    ? 'translate-y-0 opacity-100'
-                    : i < stage
-                      ? '-translate-y-24 opacity-0'
-                      : 'translate-y-24 opacity-0'
-                }`}
-              >
-                <Frame s={sh} className={sh.phone ? 'w-[300px]' : 'w-full'} />
-              </div>
-            ))}
-            <div className="absolute bottom-2 flex gap-2">
-              {SHOTS.map((sh, i) => (
-                <span
-                  key={sh.src}
-                  className={`h-2 rounded-full transition-all ${
-                    stage === i
-                      ? `w-6 ${dark ? 'bg-marigold' : 'bg-royal'}`
-                      : `w-2 ${dark ? 'bg-white/30' : 'bg-line'}`
-                  }`}
-                />
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-    </div>
-  )
-}
-
-export const Layout2 = () => <Sliding />
-export const Layout1 = () => <Timeline />
-export const Layout3 = () => <Timeline visualRight />
-
-/* Review only: the pill at the bottom left that flips between the three layouts. */
-export function ReviewSwitch({ current }: { current: string }) {
-  return (
-    <nav className="fixed bottom-4 left-4 z-50 flex gap-1 rounded-full bg-ink p-1 text-sm font-bold text-white shadow-xl ring-1 ring-white/30">
-      {['1', '2', '3'].map((k) => (
-        <a
-          key={k}
-          href={`?layout=${k}`}
-          className={`grid min-h-[44px] min-w-[44px] place-items-center rounded-full px-3 ${
-            current === k ? 'bg-marigold text-ink' : ''
-          }`}
-        >
-          {k}
-        </a>
-      ))}
-    </nav>
   )
 }
