@@ -27,6 +27,8 @@ import { HomePage } from './pages/HomePage'
 import { JoinPage } from './pages/JoinPage'
 import { LimitedPreviewPage } from './pages/LimitedPreviewPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { FeaturesPage } from './pages/FeaturesPage'
+import { PricingPage } from './pages/PricingPage'
 import { ItinerariesPage } from './pages/ItinerariesPage'
 import { YourPeoplePage } from './pages/YourPeoplePage'
 import { PaidFeaturesPage } from './pages/PaidFeaturesPage'
@@ -57,6 +59,8 @@ export default function App() {
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/terms" element={<TermsPage />} />
         <Route path="/faq" element={<FaqPage />} />
+        <Route path="/pricing" element={<PricingPage />} />
+        <Route path="/features" element={<FeaturesPage />} />
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/stop/:token" element={<StopUpdatesPage />} />
         <Route path="/stop-invites/:token" element={<StopInvitesPage />} />

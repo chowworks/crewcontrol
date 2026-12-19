@@ -1,21 +1,13 @@
-import {
-  ArrowRight,
-  BadgeCheck,
-  CalendarCheck,
-  CircleDollarSign,
-  Link2,
-  Plus,
-  Users,
-} from 'lucide-react'
+import { ArrowRight, CalendarCheck, CircleDollarSign, Link2, Users } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { AccountMenu } from '@/components/AccountMenu'
-import { Logo } from '@/components/Logo'
+import { MarketingHeader } from '@/components/MarketingHeader'
 import { SampleTripBadge } from '@/components/SampleTripBadge'
 import { SampleTripCards } from '@/components/SampleTripCards'
-import { useSignedIn } from '@/lib/auth'
 import { FAQ } from '@/lib/faq'
+import { ChoreList, OneLink, PriceTag, QuestionsAnswered } from '@/components/ValueSections'
 
 // The marketing page at /. The organizer's trip list lives at /organize.
+
 const DEMO_SLUG = 'tulum-40th-2027'
 
 const STEPS = [
@@ -45,44 +37,22 @@ const CHAT = [
 ]
 
 export function HomePage() {
-  const signedIn = useSignedIn()
-
   return (
     <div className="min-h-screen bg-ground text-ink">
-      <header className="mx-auto flex max-w-[1120px] items-center justify-between gap-3 px-5 py-4">
-        <Logo />
-        <nav className="flex items-center gap-1 sm:gap-2">
-          {!signedIn && (
-            <Link
-              to="/organize"
-              className="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-xl px-2 text-[15px] font-semibold text-royal hover:text-royal-dark sm:px-3"
-            >
-              Your trips
-            </Link>
-          )}
-          <Link
-            to="/organize/new"
-            className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl bg-royal px-3 text-[15px] font-semibold text-white hover:bg-royal-dark sm:px-4"
-          >
-            <Plus className="hidden h-4 w-4 sm:block" aria-hidden="true" />
-            Add trip
-          </Link>
-          <AccountMenu />
-        </nav>
-      </header>
+      <MarketingHeader />
 
       {/* Hero */}
       <section className="mx-auto grid max-w-[1120px] items-center gap-10 px-5 pb-16 pt-8 md:grid-cols-[1.1fr_1fr] md:pt-14">
         <div className="flex flex-col gap-6">
           <span className="w-fit rounded-full bg-marigold px-3 py-1 text-sm font-semibold text-ink">
-            For the friend who plans the trip
+            Free group trip organizer
           </span>
           <h1 className="text-[44px] font-extrabold leading-[1.02] tracking-tight sm:text-6xl">
-            Get your trip out the group chat.
+            Group trips, organized. <span className="text-royal">Payments, tracked.</span> Fees,
+            zero.
           </h1>
           <p className="max-w-[34rem] text-lg text-body">
-            One link for the plan. One list of who&apos;s actually coming. Your crew stops asking,
-            you stop answering.
+            One link for the plan, the sign-ups and every payment. Your crew pays you directly.
           </p>
           <div className="flex flex-wrap gap-3">
             <Link
@@ -137,65 +107,69 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* How it works */}
-      <section className="mx-auto max-w-[1120px] px-5 py-16">
-        <h2 className="text-4xl font-extrabold">How a trip runs</h2>
-        <p className="mt-2 text-lg text-body">They ask. You say yes. They pay you. Done.</p>
-        <ol className="mt-8 grid gap-4 md:grid-cols-3">
-          {STEPS.map((s, i) => (
-            <li key={s.title} className="flex flex-col gap-3 rounded-2xl bg-white p-6 shadow-card">
-              <div className="flex items-center gap-3">
-                <span className="grid h-11 w-11 place-items-center rounded-xl bg-royal-pale text-royal">
-                  <s.icon className="h-6 w-6" aria-hidden="true" />
-                </span>
-                <span className="font-display text-sm font-extrabold text-muted">STEP {i + 1}</span>
-              </div>
-              <h3 className="text-xl font-extrabold">{s.title}</h3>
-              <p className="text-body">{s.body}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
+      {/* Why Travel HQ */}
+      <ChoreList />
+      <QuestionsAnswered />
+      <OneLink />
 
-      {/* The money rule */}
-      <section className="bg-ink py-16 text-white">
-        <div className="mx-auto grid max-w-[1120px] gap-10 px-5 md:grid-cols-[1.2fr_1fr] md:items-center">
-          <div className="flex flex-col gap-4">
-            <h2 className="text-4xl font-extrabold leading-tight">
-              Your crew pays you, like they always have.
-              <br />
-              <span className="text-marigold">We just handle the bookkeeping.</span>
-            </h2>
-            <p className="text-lg text-white/80">
-              Your crew pays you directly, the way they already do. Travel HQ records it, shows each
-              guest their balance, and keeps the plan straight.
-            </p>
-          </div>
-          <ul className="flex flex-col gap-3">
-            {[
-              'No processor fees, ever',
-              'Zelle, Cash App, Venmo or cash',
-              'Nothing to connect to your bank',
-            ].map((t) => (
-              <li
-                key={t}
-                className="flex items-center gap-3 rounded-xl bg-white/10 px-4 py-3 text-lg"
-              >
-                <BadgeCheck className="h-6 w-6 shrink-0 text-marigold" aria-hidden="true" />
-                {t}
+      {/* Real trip pages */}
+      <SampleTripCards look="feature">
+        <h2 className="text-4xl font-extrabold">One page, any kind of trip</h2>
+        <p className="mt-2 text-lg text-body">
+          A beach house, a resort or a birthday villa. Tap a sample trip to open its page and see
+          exactly what your crew sees.
+        </p>
+      </SampleTripCards>
+
+      {/* How it works */}
+      <section id="how-it-works" className="scroll-mt-4 bg-ink py-16 text-white">
+        <div className="mx-auto max-w-[1120px] px-5">
+          <h2 className="text-4xl font-extrabold">How a trip runs</h2>
+          <p className="mt-2 text-lg text-white/80">They ask. You say yes. They pay you. Done.</p>
+          <ol className="mt-8 grid gap-4 md:grid-cols-3">
+            {STEPS.map((s, i) => (
+              <li key={s.title} className="flex flex-col gap-3 rounded-2xl bg-white p-6 text-ink">
+                <div className="flex items-center gap-3">
+                  <span className="grid h-11 w-11 place-items-center rounded-xl bg-royal-pale text-royal">
+                    <s.icon className="h-6 w-6" aria-hidden="true" />
+                  </span>
+                  <span className="font-display text-sm font-extrabold text-muted">
+                    STEP {i + 1}
+                  </span>
+                </div>
+                <h3 className="text-xl font-extrabold">{s.title}</h3>
+                <p className="text-body">{s.body}</p>
               </li>
             ))}
-          </ul>
+          </ol>
+          <Link
+            to="/features"
+            className="mt-8 inline-flex min-h-[52px] items-center gap-2 rounded-xl bg-marigold px-6 text-lg font-semibold text-ink hover:brightness-95"
+          >
+            See everything it does
+            <ArrowRight className="h-5 w-5" aria-hidden="true" />
+          </Link>
         </div>
       </section>
 
-      {/* Real trip pages */}
-      <SampleTripCards>
-        <h2 className="text-4xl font-extrabold">One page, any kind of trip</h2>
-        <p className="mt-2 text-lg text-body">
-          A beach house, a resort or a birthday villa. Tap one to see what your crew sees.
-        </p>
-      </SampleTripCards>
+      {/* Free, and no fees */}
+      <PriceTag />
+
+      {/* Closing call to action */}
+      <section className="mx-auto max-w-[1120px] px-5 pb-16">
+        <div className="flex flex-col items-start gap-5 rounded-[28px] bg-royal px-8 py-12 text-white sm:items-center sm:text-center">
+          <h2 className="max-w-[44rem] text-4xl font-extrabold leading-tight">
+            Plan the trip, without the spreadsheets, the text threads, or the million questions.
+          </h2>
+          <Link
+            to="/organize/new"
+            className="inline-flex min-h-[52px] items-center gap-2 rounded-xl bg-marigold px-6 text-lg font-semibold text-ink hover:brightness-95"
+          >
+            Start a trip
+            <ArrowRight className="h-5 w-5" aria-hidden="true" />
+          </Link>
+        </div>
+      </section>
 
       {/* Questions */}
       <section className="mx-auto max-w-[1120px] px-5 py-16">
@@ -217,22 +191,6 @@ export function HomePage() {
           ))}
         </dl>
       </section>
-
-      {/* Closing call to action */}
-      <section className="mx-auto max-w-[1120px] px-5 pb-16">
-        <div className="flex flex-col items-start gap-5 rounded-[28px] bg-royal px-8 py-12 text-white sm:items-center sm:text-center">
-          <h2 className="max-w-[44rem] text-4xl font-extrabold leading-tight">
-            Plan the trip, without the spreadsheets, the text threads, or the million questions.
-          </h2>
-          <Link
-            to="/organize/new"
-            className="inline-flex min-h-[52px] items-center gap-2 rounded-xl bg-marigold px-6 text-lg font-semibold text-ink hover:brightness-95"
-          >
-            Start a trip
-            <ArrowRight className="h-5 w-5" aria-hidden="true" />
-          </Link>
-        </div>
-      </section>
     </div>
   )
 }
@@ -244,7 +202,7 @@ function HeroVisual() {
       <div className="relative overflow-hidden rounded-[24px] bg-white shadow-[0_20px_50px_rgba(15,28,46,0.18)]">
         <SampleTripBadge className="absolute right-3 top-3 z-10" />
         <img
-          src="https://images.unsplash.com/photo-1713878620264-727e6fc497d8?auto=format&fit=crop&w=1000&q=80"
+          src="https://images.unsplash.com/photo-1654482278660-14a8cfd5589d?auto=format&fit=crop&w=1000&q=80"
           alt="A villa pool in Tulum"
           className="h-56 w-full object-cover sm:h-64"
         />
