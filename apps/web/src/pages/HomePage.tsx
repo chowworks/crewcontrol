@@ -45,14 +45,14 @@ export function HomePage() {
       <section className="mx-auto grid max-w-[1120px] items-center gap-10 px-5 pb-16 pt-8 md:grid-cols-[1.1fr_1fr] md:pt-14">
         <div className="flex flex-col gap-6">
           <span className="w-fit rounded-full bg-marigold px-3 py-1 text-sm font-semibold text-ink">
-            For the friend who plans the trip
+            Free group trip organizer
           </span>
           <h1 className="text-[44px] font-extrabold leading-[1.02] tracking-tight sm:text-6xl">
-            Get your trip out the group chat.
+            Group trips, organized. <span className="text-royal">Payments, tracked.</span> Fees,
+            zero.
           </h1>
           <p className="max-w-[34rem] text-lg text-body">
-            One link for the plan. One list of who&apos;s actually coming. Your crew stops asking,
-            you stop answering.
+            One link for the plan, the sign-ups and every payment. Your crew pays you directly.
           </p>
           <div className="flex flex-wrap gap-3">
             <Link
