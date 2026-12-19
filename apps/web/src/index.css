@@ -47,7 +47,7 @@
     transform-origin: left center;
   }
   .strike-draw-on {
-    animation: strike-draw 0.45s ease-out both;
+    animation: strike-draw 6s ease-out infinite;
   }
   @media (prefers-reduced-motion: reduce) {
     .strike-draw {
@@ -65,9 +65,21 @@
   }
 }
 
+/* One 6-second loop: draw (0.5 s), hold, fade, start again. Every item shares the loop, so the stagger stays. */
 @keyframes strike-draw {
-  to {
+  0% {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+  8%,
+  80% {
     transform: scaleX(1);
+    opacity: 1;
+  }
+  92%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
   }
 }
 @keyframes gift-lid-off {

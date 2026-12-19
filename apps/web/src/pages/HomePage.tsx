@@ -1,16 +1,13 @@
-import { ArrowRight, CalendarCheck, CircleDollarSign, Link2, Plus, Users } from 'lucide-react'
-import { Link, useSearchParams } from 'react-router-dom'
-import { AccountMenu } from '@/components/AccountMenu'
-import { Logo } from '@/components/Logo'
+import { ArrowRight, CalendarCheck, CircleDollarSign, Link2, Users } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { MarketingHeader } from '@/components/MarketingHeader'
 import { SampleTripBadge } from '@/components/SampleTripBadge'
-import { SAMPLE_LOOKS, SAMPLE_OPTIONS, SampleTripCards } from '@/components/SampleTripCards'
-import { useSignedIn } from '@/lib/auth'
+import { SampleTripCards } from '@/components/SampleTripCards'
 import { FAQ } from '@/lib/faq'
-import { ReviewSwitch } from '@/ReviewSwitch'
-import { HomeNavLinks, NAV_OPTIONS } from '@/components/HomeNavOptions'
 import { ChoreList, OneLink, PriceTag, QuestionsAnswered } from '@/components/ValueSections'
 
 // The marketing page at /. The organizer's trip list lives at /organize.
+
 const DEMO_SLUG = 'tulum-40th-2027'
 
 const STEPS = [
@@ -40,42 +37,9 @@ const CHAT = [
 ]
 
 export function HomePage() {
-  const signedIn = useSignedIn()
-  // Design experiment (HomeNavOptions.tsx): ?nav=a|b|c swaps the header links. Remove once one is picked.
-  const [params] = useSearchParams()
-  const navOption = params.get('nav') ?? ''
-  // Design experiment (SampleTripCards.tsx): ?samples=a|b|c swaps the sample trips' look.
-  const samplesLook = SAMPLE_LOOKS[params.get('samples') ?? ''] ?? 'flyer'
-
   return (
     <div className="min-h-screen bg-ground text-ink">
-      <header className="mx-auto flex max-w-[1120px] items-center justify-between gap-3 px-5 py-4">
-        <Logo />
-        <nav className="flex items-center gap-1 sm:gap-2">
-          {navOption ? (
-            <HomeNavLinks option={navOption} signedIn={signedIn} />
-          ) : (
-            <>
-              {!signedIn && (
-                <Link
-                  to="/organize"
-                  className="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-xl px-2 text-[15px] font-semibold text-royal hover:text-royal-dark sm:px-3"
-                >
-                  Your trips
-                </Link>
-              )}
-              <Link
-                to="/organize/new"
-                className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl bg-royal px-3 text-[15px] font-semibold text-white hover:bg-royal-dark sm:px-4"
-              >
-                <Plus className="hidden h-4 w-4 sm:block" aria-hidden="true" />
-                Add trip
-              </Link>
-            </>
-          )}
-          <AccountMenu />
-        </nav>
-      </header>
+      <MarketingHeader />
 
       {/* Hero */}
       <section className="mx-auto grid max-w-[1120px] items-center gap-10 px-5 pb-16 pt-8 md:grid-cols-[1.1fr_1fr] md:pt-14">
@@ -144,12 +108,12 @@ export function HomePage() {
       </section>
 
       {/* Why Travel HQ */}
-      <QuestionsAnswered />
       <ChoreList />
+      <QuestionsAnswered />
       <OneLink />
 
       {/* Real trip pages */}
-      <SampleTripCards look={samplesLook}>
+      <SampleTripCards look="feature">
         <h2 className="text-4xl font-extrabold">One page, any kind of trip</h2>
         <p className="mt-2 text-lg text-body">
           A beach house, a resort or a birthday villa. Tap a sample trip to open its page and see
@@ -220,8 +184,6 @@ export function HomePage() {
           ))}
         </dl>
       </section>
-      <ReviewSwitch param="nav" label="Header" options={NAV_OPTIONS} />
-      <ReviewSwitch param="samples" label="Trips" options={SAMPLE_OPTIONS} row={1} />
     </div>
   )
 }

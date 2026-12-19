@@ -1,8 +1,7 @@
-import { ArrowRight, Check, Plus, Sparkles } from 'lucide-react'
+import { ArrowRight, Check, Sparkles } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { AccountMenu } from '@/components/AccountMenu'
-import { Logo } from '@/components/Logo'
-import { Beliefs, FeeProof } from '@/components/ValueSections'
+import { MarketingHeader } from '@/components/MarketingHeader'
+import { Beliefs, CutBill, TwoReceipts, ZeroTag } from '@/components/ValueSections'
 
 // The public pricing page at /pricing (owner's ask, 2026-12-18). Prices for the paid extras aren't set yet, so the
 // page names them without a price and offers early access.
@@ -46,34 +45,25 @@ const QUESTIONS = [
 export function PricingPage() {
   return (
     <div className="min-h-screen bg-ground text-ink">
-      <header className="mx-auto flex max-w-[1120px] items-center justify-between gap-3 px-5 py-4">
-        <Logo />
-        <nav className="flex items-center gap-1 sm:gap-2">
-          <Link
-            to="/organize/new"
-            className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl bg-royal px-3 text-[15px] font-semibold text-white hover:bg-royal-dark sm:px-4"
-          >
-            <Plus className="hidden h-4 w-4 sm:block" aria-hidden="true" />
-            Add trip
-          </Link>
-          <AccountMenu />
-        </nav>
-      </header>
+      <MarketingHeader />
 
-      <section className="mx-auto max-w-[1120px] px-5 pb-16 pt-8 md:pt-14">
-        <h1 className="max-w-[44rem] text-[44px] font-extrabold leading-[1.02] tracking-tight sm:text-6xl">
-          Free to run your trip.
-          <br />
-          <span className="text-royal">Fees? Never.</span>
-        </h1>
-        <p className="mt-4 max-w-[40rem] text-lg text-body">
-          Everything you need to run a group trip is free. Paid extras add the fun stuff. And your
-          crew&apos;s money never passes through us, so there&apos;s nothing to take a cut of.
-        </p>
+      <section className="mx-auto grid max-w-[1120px] items-center gap-10 px-5 pb-16 pt-8 md:grid-cols-[1.3fr_1fr] md:pt-14">
+        <div>
+          <h1 className="max-w-[44rem] text-[44px] font-extrabold leading-[1.02] tracking-tight sm:text-6xl">
+            Free to run your trip.
+            <br />
+            <span className="text-royal">Fees? Never.</span>
+          </h1>
+          <p className="mt-4 max-w-[40rem] text-lg text-body">
+            Everything you need to run a group trip is free. Paid extras add the fun stuff. And your
+            crew&apos;s money never passes through us, so there&apos;s nothing to take a cut of.
+          </p>
+        </div>
+        <ZeroTag />
       </section>
 
       <Beliefs />
-      <FeeProof />
+      <CutBill />
 
       <section className="mx-auto max-w-[1120px] px-5 pt-16">
         <h2 className="text-4xl font-extrabold">What you get</h2>
@@ -137,6 +127,9 @@ export function PricingPage() {
           </div>
         </div>
       </section>
+
+      <div className="h-16" />
+      <TwoReceipts />
 
       <section className="mx-auto max-w-[1120px] px-5 py-16">
         <h2 className="text-4xl font-extrabold">Pricing questions</h2>
