@@ -1,10 +1,4 @@
 User-agent: *
-Disallow: /organize
-Disallow: /admin
-Disallow: /sign-in
-Disallow: /sign-up
-Disallow: /gift/
-Disallow: /stop/
-Disallow: /t/*/join
+Allow: /
 
 Sitemap: https://travel-hq.app/sitemap.xml
