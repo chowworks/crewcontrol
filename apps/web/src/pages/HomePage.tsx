@@ -7,13 +7,15 @@ import {
   Plus,
   Users,
 } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { AccountMenu } from '@/components/AccountMenu'
 import { Logo } from '@/components/Logo'
 import { SampleTripBadge } from '@/components/SampleTripBadge'
 import { SampleTripCards } from '@/components/SampleTripCards'
 import { useSignedIn } from '@/lib/auth'
 import { FAQ } from '@/lib/faq'
+import { ReviewSwitch } from '@/ReviewSwitch'
+import { VALUE_OPTIONS, ValueOption } from './HomeValueOptions'
 
 // The marketing page at /. The organizer's trip list lives at /organize.
 const DEMO_SLUG = 'tulum-40th-2027'
@@ -46,6 +48,8 @@ const CHAT = [
 
 export function HomePage() {
   const signedIn = useSignedIn()
+  // Design experiment (HomeValueOptions.tsx): ?value=a..f swaps the money section. Remove once one is picked.
+  const valueOption = useSearchParams()[0].get('value') ?? ''
 
   return (
     <div className="min-h-screen bg-ground text-ink">
@@ -158,36 +162,40 @@ export function HomePage() {
       </section>
 
       {/* The money rule */}
-      <section className="bg-ink py-16 text-white">
-        <div className="mx-auto grid max-w-[1120px] gap-10 px-5 md:grid-cols-[1.2fr_1fr] md:items-center">
-          <div className="flex flex-col gap-4">
-            <h2 className="text-4xl font-extrabold leading-tight">
-              Your crew pays you, like they always have.
-              <br />
-              <span className="text-marigold">We just handle the bookkeeping.</span>
-            </h2>
-            <p className="text-lg text-white/80">
-              Your crew pays you directly, the way they already do. Travel HQ records it, shows each
-              guest their balance, and keeps the plan straight.
-            </p>
+      {valueOption ? (
+        <ValueOption option={valueOption} />
+      ) : (
+        <section className="bg-ink py-16 text-white">
+          <div className="mx-auto grid max-w-[1120px] gap-10 px-5 md:grid-cols-[1.2fr_1fr] md:items-center">
+            <div className="flex flex-col gap-4">
+              <h2 className="text-4xl font-extrabold leading-tight">
+                Your crew pays you, like they always have.
+                <br />
+                <span className="text-marigold">We just handle the bookkeeping.</span>
+              </h2>
+              <p className="text-lg text-white/80">
+                Your crew pays you directly, the way they already do. Travel HQ records it, shows
+                each guest their balance, and keeps the plan straight.
+              </p>
+            </div>
+            <ul className="flex flex-col gap-3">
+              {[
+                'No processor fees, ever',
+                'Zelle, Cash App, Venmo or cash',
+                'Nothing to connect to your bank',
+              ].map((t) => (
+                <li
+                  key={t}
+                  className="flex items-center gap-3 rounded-xl bg-white/10 px-4 py-3 text-lg"
+                >
+                  <BadgeCheck className="h-6 w-6 shrink-0 text-marigold" aria-hidden="true" />
+                  {t}
+                </li>
+              ))}
+            </ul>
           </div>
-          <ul className="flex flex-col gap-3">
-            {[
-              'No processor fees, ever',
-              'Zelle, Cash App, Venmo or cash',
-              'Nothing to connect to your bank',
-            ].map((t) => (
-              <li
-                key={t}
-                className="flex items-center gap-3 rounded-xl bg-white/10 px-4 py-3 text-lg"
-              >
-                <BadgeCheck className="h-6 w-6 shrink-0 text-marigold" aria-hidden="true" />
-                {t}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Real trip pages */}
       <SampleTripCards>
@@ -233,6 +241,7 @@ export function HomePage() {
           </Link>
         </div>
       </section>
+      <ReviewSwitch param="value" options={VALUE_OPTIONS} />
     </div>
   )
 }
