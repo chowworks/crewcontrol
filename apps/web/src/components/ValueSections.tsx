@@ -593,7 +593,7 @@ export function ZeroTag() {
       <span className="mt-3 border-t border-white/20 pt-3 font-display text-4xl font-extrabold text-marigold">
         0%
       </span>
-      <span className="text-xl font-semibold">of your crew&apos;s money</span>
+      <span className="text-xl font-semibold">in fees on every payment</span>
     </div>
   )
 }
