@@ -1,0 +1,11 @@
+import { Module } from '@nestjs/common'
+import { TermsModule } from '../terms/terms.module'
+import { ItinerariesController } from './itineraries.controller'
+import { ItinerariesService } from './itineraries.service'
+
+@Module({
+  imports: [TermsModule],
+  controllers: [ItinerariesController],
+  providers: [ItinerariesService],
+})
+export class ItinerariesModule {}

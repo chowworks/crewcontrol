@@ -3,7 +3,8 @@ import type { ReactNode } from 'react'
 /** What each step holds, in one line, under its name in the menu. */
 const HINTS: Record<string, string> = {
   'Trip basics': 'Name, dates and how the trip works',
-  'Sign-ups and the trip page': 'Registration, who’s going, photos, highlights, sections',
+  'Sign-ups and the trip page':
+    'Registration, who’s going, photos, highlights, itinerary, sections',
   Rooms: 'The rooms guests choose from',
   Pricing: 'What it costs and the price per person',
   Payments: 'The payment plan and how to pay',

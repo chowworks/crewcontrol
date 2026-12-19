@@ -56,6 +56,9 @@ export const TENANT_TABLES: ReadonlySet<string> = new Set([
   'ActionAlert',
   // Not trip data: each phone that turned on the Home Screen badge, its push channel: trusted work only.
   'PushSubscription',
+  // Not trip data: itineraries organizers saved to their own lists (issue #174), each person's own; shared copies
+  // waiting for someone, trusted work only.
+  'SavedItinerary',
   // Not trip data: organizer help (issue #66). The admin's answers, read by all and written by the admin, and the
   // questions organizers ask, added by each for themselves and read by the admin only.
   'HelpEntry',

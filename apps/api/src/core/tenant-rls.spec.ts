@@ -1935,4 +1935,60 @@ suite('trip isolation', () => {
       )
     ).rejects.toThrow(/TripMember_role_check/)
   })
+  it('keeps each saved itinerary to its owner, and a shared copy to trusted work until it is claimed (issue #174)', async () => {
+    const save = (id: string, user: string) =>
+      attempt(
+        `INSERT INTO "SavedItinerary" (id, "userId", title, days) VALUES ('${id}', '${user}', 'Tulum', '[]')`
+      )
+    await as(await person('u1'), async () => {
+      expect(await save('SI-1', 'u1')).toEqual({ rows: 1 })
+      // Nobody saves one into someone else's list, or leaves one waiting for an email.
+      expect(await save('SI-x', 'u2')).toEqual({ error: refused })
+      expect(
+        await attempt(
+          `INSERT INTO "SavedItinerary" (id, email, title, days) VALUES ('SI-e', 'u2@example.com', 'T', '[]')`
+        )
+      ).toEqual({ error: refused })
+      expect(await ids('SavedItinerary')).toEqual(['SI-1'])
+    })
+    await insert(db, 'SavedItinerary', { id: 'SI-u2', userId: 'u2', title: 'Aruba', days: '[]' })
+    await insert(db, 'SavedItinerary', {
+      id: 'SI-wait',
+      email: 'u1@example.com',
+      title: 'Shared',
+      days: '[]',
+      sharedByName: 'Kendra Lane',
+    })
+    await as(await person('u1'), async () => {
+      // Not another person's, and not a copy still waiting for an email, not even their own.
+      expect(await ids('SavedItinerary')).toEqual([])
+      expect(await attempt(`UPDATE "SavedItinerary" SET title = 'x'`)).toEqual({ rows: 0 })
+      expect(await attempt(`DELETE FROM "SavedItinerary"`)).toEqual({ rows: 0 })
+      expect(
+        await attempt(
+          `UPDATE "SavedItinerary" SET "userId" = 'u1', email = NULL WHERE id = 'SI-wait'`
+        )
+      ).toEqual({ rows: 0 })
+    })
+    await as(await person('u2'), async () => {
+      // Their own one can't be handed to someone else.
+      expect(
+        await attempt(`UPDATE "SavedItinerary" SET "userId" = 'u1' WHERE id = 'SI-u2'`)
+      ).toEqual({
+        error: refused,
+      })
+      expect(await ids('SavedItinerary')).toEqual(['SI-u2'])
+    })
+    await as({ system: true }, async () => {
+      // Trusted work hands the waiting copy over; a row is someone's or waiting, never both or neither.
+      expect(
+        await attempt(
+          `UPDATE "SavedItinerary" SET "userId" = 'u1', email = NULL WHERE id = 'SI-wait'`
+        )
+      ).toEqual({ rows: 1 })
+      expect(
+        await attempt(`UPDATE "SavedItinerary" SET email = 'a@example.com' WHERE id = 'SI-u2'`)
+      ).toEqual({ error: expect.stringMatching(/SavedItinerary_owner_check/) })
+    })
+  })
 })

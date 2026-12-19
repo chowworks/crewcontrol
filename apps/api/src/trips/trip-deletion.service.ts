@@ -132,7 +132,7 @@ export class TripDeletionService implements OnApplicationBootstrap, OnModuleDest
     const due = await runAsSystem(() =>
       this.prisma.trip.findMany({
         where: { deletedAt: { lte: new Date(now.getTime() - DELETED_KEPT_DAYS * DAY) } },
-        select: { id: true, photos: true, sections: true, previewImage: true },
+        select: { id: true, photos: true, sections: true, itinerary: true, previewImage: true },
       })
     )
     for (const trip of due) {
@@ -144,11 +144,13 @@ export class TripDeletionService implements OnApplicationBootstrap, OnModuleDest
       )
       for (const ref of bucket ? refs : []) {
         // A photo another trip still shows stays: a signed link pasted from one trip's page saves as the same reference.
+        // So does one in an itinerary someone saved to their list (issue #174), which keeps the trip's photos.
         const [{ used }] = await runAsSystem(
           () =>
             this.prisma.$queryRaw<{ used: boolean }[]>`
             SELECT EXISTS (SELECT 1 FROM "Trip"
-              WHERE strpos("photos"::text || "sections"::text, ${ref}) > 0) AS used`
+              WHERE strpos("photos"::text || "sections"::text || "itinerary"::text, ${ref}) > 0)
+              OR EXISTS (SELECT 1 FROM "SavedItinerary" WHERE strpos("days"::text, ${ref}) > 0) AS used`
         )
         if (used) continue
         await bucket!

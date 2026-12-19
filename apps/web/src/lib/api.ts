@@ -64,6 +64,8 @@ import {
   type TripRole,
   type TripRoom,
   type TripSummary,
+  type SavedItinerary,
+  type SavedItineraryInput,
   type AnnouncementInput,
   type GuestAnnouncements,
   type MyQuestion,
@@ -490,6 +492,13 @@ export const api = {
   getTerms: () => request<PublicTerms>('/public/terms'),
   getMyTerms: () => request<MyTerms>('/me/terms'),
   acceptTerms: (input: AcceptTermsInput) => request<MyTerms>('/me/terms', json('POST', input)),
+  // The signed-in organizer's saved itineraries (issue #174).
+  listItineraries: () => request<SavedItinerary[]>('/itineraries'),
+  saveItinerary: (input: SavedItineraryInput) =>
+    request<SavedItinerary>('/itineraries', json('POST', input)),
+  deleteItinerary: (id: string) => request<void>(`/itineraries/${id}`, { method: 'DELETE' }),
+  shareItinerary: (id: string, email: string) =>
+    request<void>(`/itineraries/${id}/share`, json('POST', { email })),
   uploadPhoto: (file: Blob, name: string) => {
     const form = new FormData()
     form.append('photo', file, name)

@@ -27,6 +27,7 @@ import { HomePage } from './pages/HomePage'
 import { JoinPage } from './pages/JoinPage'
 import { LimitedPreviewPage } from './pages/LimitedPreviewPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { ItinerariesPage } from './pages/ItinerariesPage'
 import { PaidFeaturesPage } from './pages/PaidFeaturesPage'
 import { PeoplePage } from './pages/PeoplePage'
 import { PrivacyPage } from './pages/PrivacyPage'
@@ -222,6 +223,16 @@ export default function App() {
           element={
             <RequireSignIn>
               <AdminMembershipsPage />
+            </RequireSignIn>
+          }
+        />
+        <Route
+          path="/organize/itineraries"
+          element={
+            <RequireSignIn>
+              <OrganizerTerms>
+                <ItinerariesPage />
+              </OrganizerTerms>
             </RequireSignIn>
           }
         />

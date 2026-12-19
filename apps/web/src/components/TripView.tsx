@@ -1,4 +1,4 @@
-import { roomsPricedApart, type PublicTrip, type TripSection } from '@cc/types'
+import { roomsPricedApart, type PublicTrip, type TripItinerary, type TripSection } from '@cc/types'
 import { RoomCard } from '@/components/RoomCard'
 import { CalendarDays, MapPin } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
@@ -14,6 +14,7 @@ import { Dialog } from './Dialog'
 import { PhotoGallery } from './PhotoGallery'
 import { SampleTripBadge } from './SampleTripBadge'
 import { TripSectionView } from './TripSectionView'
+import { ItineraryView } from './ItineraryView'
 import { RichText } from './RichText'
 
 const h2 = 'text-[26px] font-extrabold'
@@ -31,6 +32,7 @@ export function TripView({
   questions,
   interest,
   sections = trip.sections,
+  itinerary = trip.itinerary,
   floorPlan,
   youreIn,
   myRoom,
@@ -49,6 +51,8 @@ export function TripView({
    * every section, those for accepted guests only included (JoinView.sections).
    */
   sections?: TripSection[]
+  /** The itinerary to show (issue #174): the trip's public one unless given (JoinView.itinerary for accepted guests). */
+  itinerary?: TripItinerary | null
   /**
    * The shared floor plan's button, under Rooms, for everyone: with names for accepted guests when the organizer
    * shared them, with none for anyone else (owner's decision, 2026-11-28: the same place and button for both).
@@ -272,6 +276,7 @@ export function TripView({
               </ol>
             </section>
           )}
+          {itinerary && <ItineraryView itinerary={itinerary} startDate={trip.startDate} />}
           {notes}
 
           {sections.map((s, i) => (

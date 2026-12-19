@@ -47,6 +47,12 @@ Which of that the page shows stays the job of `toPublicTrip` and its spec.
   `20261026040000_terms_acceptance`). A person reads and adds only their own rows (`userId = app_user_id()`); nobody,
   trusted work included, reads another's, and no row is ever changed or deleted. It has no `tripId`, but it is in
   `TENANT_TABLES` because its policy needs the caller's id on the query.
+- **Saved itineraries are the person's, not a trip's** (`SavedItinerary`, migration `20261219010000_itineraries`, issue
+  #174). A person reads, adds, changes and deletes only their own rows (`userId = app_user_id()`). Sharing one gives
+  another organizer their own copy: until they open Your itineraries signed in with the email it was shared to, the
+  copy waits under that email with no owner, which only trusted work writes or reads (after the API checked the sharer
+  owns what they share), and trusted work hands it to them. A row is someone's or waiting, never both
+  (`SavedItinerary_owner_check`). A trip's own itinerary is a column on `Trip`, under the Trip policies.
 - **The tenant is the trip.** A guest belongs to exactly one trip, and so will everything later hung off a trip
   (rooms, payments, messages). Each such row names its trip itself (`tripId`, a real foreign key), so unlike Audit
   Differently there is no copied tenant column and no `_1_set_tenant` trigger.

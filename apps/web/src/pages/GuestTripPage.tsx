@@ -190,6 +190,8 @@ export function GuestTripPage() {
       }
       // An accepted guest sees every section, those for accepted guests only included (issue #85).
       sections={view?.sections ?? trip.sections}
+      // And the itinerary, one for accepted guests only included (issue #174).
+      itinerary={view?.itinerary ?? trip.itinerary}
       gift={
         gift && token && !mine ? (
           <GiftTile gift={gift} join={`/t/${slug}/join?gift=${encodeURIComponent(token)}`}>

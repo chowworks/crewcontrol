@@ -24,6 +24,8 @@ import {
   type TripReceipts,
   type TripRoom,
   type HelpPage,
+  EMPTY_ITINERARY,
+  itineraryForGuests,
 } from '@cc/types'
 import {
   ArrowDown,
@@ -62,6 +64,7 @@ import { useToast } from '@/components/Toast'
 import { PaymentPlanCard, sharesProblem } from '@/components/PaymentPlanCard'
 import { RoomsEditor, roomProblem } from '@/components/RoomsEditor'
 import { SectionsEditor } from '@/components/SectionsEditor'
+import { ItineraryEditor } from '@/components/ItineraryEditor'
 import { FormattingHint } from '@/components/RichText'
 import { COST_SPLIT_LABELS, PricingStep } from '@/components/TripPricing'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
@@ -102,6 +105,7 @@ const EMPTY: TripInput = {
   highlights: [],
   keyDates: [],
   sections: [],
+  itinerary: EMPTY_ITINERARY,
   maxGuests: null,
   joinMode: 'accept_first',
   refundPolicy: 'spot_filled',
@@ -163,6 +167,8 @@ function previewOf(
     faq: [],
     // Drawn when the trip is saved; the page itself never shows it.
     previewImage: null,
+    // Only the trip's own days, as on the trip page (issue #174); one for accepted guests only shows with its lock.
+    itinerary: itineraryForGuests(trip.itinerary, trip),
     // Dates only organizers see stay off the preview, as off the trip page (issue #117).
     keyDates: trip.keyDates
       .filter((k) => !k.organizersOnly)
@@ -242,9 +248,14 @@ function toInput(trip: OrganizerTrip): TripInput {
   }
 }
 
-/** Every photo on the trip, its sections' included: they share one limit (owner's decision, 2026-11-15). */
+/** The photos on the trip's sections and its itinerary's days. */
+const sectionPhotos = (trip: TripInput) => trip.sections.reduce((n, s) => n + s.photos.length, 0)
+const itineraryPhotos = (trip: TripInput) =>
+  trip.itinerary.days.reduce((n, d) => n + d.photos.length, 0)
+
+/** Every photo on the trip, its sections' and itinerary's included: they share one limit (owner's decision, 2026-11-15). */
 const photoCount = (trip: TripInput) =>
-  trip.photos.length + trip.sections.reduce((n, s) => n + s.photos.length, 0)
+  trip.photos.length + sectionPhotos(trip) + itineraryPhotos(trip)
 
 function move<T>(list: T[], from: number, to: number): T[] {
   const next = [...list]
@@ -1121,10 +1132,20 @@ export function EditTripPage() {
                     </AddButton>
                   )}
                 </Card>
+                <Card title="Itinerary">
+                  <ItineraryEditor
+                    itinerary={trip.itinerary}
+                    startDate={trip.startDate}
+                    endDate={trip.endDate}
+                    tripName={trip.name}
+                    otherPhotos={trip.photos.length + sectionPhotos(trip)}
+                    onChange={(itinerary) => set('itinerary', itinerary)}
+                  />
+                </Card>
                 <Card title="Sections">
                   <SectionsEditor
                     sections={trip.sections}
-                    otherPhotos={trip.photos.length}
+                    otherPhotos={trip.photos.length + itineraryPhotos(trip)}
                     onChange={(sections) => set('sections', sections)}
                   />
                 </Card>
