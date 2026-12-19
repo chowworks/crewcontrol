@@ -1,5 +1,5 @@
 import type { OrganizerTrip } from '@cc/types'
-import { Copy, ExternalLink, FileImage, Megaphone } from 'lucide-react'
+import { Copy, ExternalLink, FileImage, Megaphone, Share } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useToast } from '@/components/Toast'
 
@@ -10,9 +10,17 @@ const outline = `${small} bg-white text-royal hover:bg-royal-pale`
 
 /**
  * Above Actions on Trip Control: the trip's cover photo, the trip page's link to copy into the crew's text thread, and
- * the flyer, on royal-pale as "Missing something" is (owner's decision, 2026-11-01).
+ * the flyer and Share to Instagram (issue #190), on royal-pale as "Missing something" is (owner's decision, 2026-11-01).
  */
-export function TripLinkCard({ trip, onFlyer }: { trip: OrganizerTrip; onFlyer: () => void }) {
+export function TripLinkCard({
+  trip,
+  onFlyer,
+  onInstagram,
+}: {
+  trip: OrganizerTrip
+  onFlyer: () => void
+  onInstagram: () => void
+}) {
   const toast = useToast()
   const url = `${window.location.origin}/t/${trip.slug}`
   const cover = trip.photos[0]?.url
@@ -54,7 +62,7 @@ export function TripLinkCard({ trip, onFlyer }: { trip: OrganizerTrip; onFlyer: 
           </p>
         )}
       </div>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <button
           type="button"
           onClick={copy}
@@ -66,6 +74,10 @@ export function TripLinkCard({ trip, onFlyer }: { trip: OrganizerTrip; onFlyer: 
         <button type="button" onClick={onFlyer} className={outline}>
           <FileImage className="h-4 w-4" aria-hidden="true" />
           Flyer
+        </button>
+        <button type="button" onClick={onInstagram} className={outline}>
+          <Share className="h-4 w-4" aria-hidden="true" />
+          Share to Instagram
         </button>
         <a href={url} target="_blank" rel="noreferrer" className={outline}>
           <ExternalLink className="h-4 w-4" aria-hidden="true" />
