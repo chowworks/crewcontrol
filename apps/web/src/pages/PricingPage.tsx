@@ -1,6 +1,7 @@
 import { ArrowRight, Check, Sparkles } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { MarketingHeader } from '@/components/MarketingHeader'
+import { useSignedIn } from '@/lib/auth'
 import { Beliefs, CutBill, TwoReceipts, ZeroTag } from '@/components/ValueSections'
 
 // The public pricing page at /pricing (owner's ask, 2026-12-18). Prices for the paid extras aren't set yet, so the
@@ -44,6 +45,7 @@ const QUESTIONS = [
 ]
 
 export function PricingPage() {
+  const signedIn = useSignedIn()
   return (
     <div className="min-h-screen bg-ground text-ink">
       <MarketingHeader />
@@ -99,7 +101,7 @@ export function PricingPage() {
               to="/organize/new"
               className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-royal px-6 text-lg font-semibold text-white hover:bg-royal-dark"
             >
-              Start a trip
+              {signedIn ? 'Start a trip' : 'Sign up and start a trip'}
               <ArrowRight className="h-5 w-5" aria-hidden="true" />
             </Link>
           </div>
