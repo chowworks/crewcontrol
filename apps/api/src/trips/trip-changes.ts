@@ -78,6 +78,7 @@ export interface TripState {
   highlights: unknown
   keyDates: unknown
   sections?: unknown
+  itinerary?: unknown
   maxGuests: number | null
   joinMode: string
   refundPolicy: string
@@ -240,6 +241,7 @@ export function tripChanges(before: TripState, after: TripState): TripFieldChang
   add(!same(before.highlights, after.highlights), 'highlights')
   add(!same(before.keyDates, after.keyDates), 'keyDates')
   add(!same(before.sections ?? [], after.sections ?? []), 'sections')
+  add(!same(before.itinerary ?? null, after.itinerary ?? null), 'itinerary')
   return out
 }
 

@@ -110,17 +110,27 @@ export async function photoUrl(url: string): Promise<string> {
 const linked = (photos: TripPhoto[]) =>
   Promise.all(photos.map(async (p) => ({ ...p, url: await photoUrl(p.url) })))
 
-/** The trip with each photo's reference swapped for a signed link, its sections' photos too (issue #85). */
+/** The trip with each photo's reference swapped for a signed link, its sections' (issue #85) and itinerary's too. */
 export async function withPhotoLinks<
-  T extends { photos: TripPhoto[]; sections?: { photos: TripPhoto[] }[] | null },
+  T extends {
+    photos: TripPhoto[]
+    sections?: { photos: TripPhoto[] }[] | null
+    itinerary?: { days: { photos: TripPhoto[] }[] } | null
+  },
 >(trip: T): Promise<T> {
   const photos = await linked(trip.photos)
-  if (!trip.sections) return { ...trip, photos }
-  const sections = await Promise.all(
-    trip.sections.map(async (s) => ({ ...s, photos: await linked(s.photos) }))
-  )
-  return { ...trip, photos, sections }
+  const sections = trip.sections
+    ? await Promise.all(trip.sections.map(async (s) => ({ ...s, photos: await linked(s.photos) })))
+    : trip.sections
+  const itinerary = trip.itinerary
+    ? { ...trip.itinerary, days: await daysWithPhotoLinks(trip.itinerary.days) }
+    : trip.itinerary
+  return { ...trip, photos, sections, itinerary }
 }
+
+/** Itinerary days with each photo's reference swapped for a signed link (issue #174). */
+export const daysWithPhotoLinks = <D extends { photos: TripPhoto[] }>(days: D[]): Promise<D[]> =>
+  Promise.all(days.map(async (d) => ({ ...d, photos: await linked(d.photos) })))
 
 /** The summary with its cover's reference swapped for a signed link. */
 export async function withCoverLink<T extends { coverUrl: string | null }>(trip: T): Promise<T> {

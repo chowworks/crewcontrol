@@ -50,10 +50,10 @@ export class TripExportService {
     // Only photos in the bucket: any other address (the seed's) is a link the trip already lists, never fetched here.
     const row = await this.prisma.trip.findUniqueOrThrow({
       where: { id },
-      select: { photos: true, sections: true },
+      select: { photos: true, sections: true, itinerary: true },
     })
     const bucket = photoBucket()
-    // The sections' photos too (issue #85), numbered on after the trip's own.
+    // The sections' and itinerary's photos too (issues #85, #174), numbered on after the trip's own.
     const refs = allPhotosOf(row).map((p) => p.url)
     // Six at a time (up to 50 photos since issue #85): one by one took about 20 seconds for 50 in a test, six at a
     // time about 4. Each keeps its place in the numbering.

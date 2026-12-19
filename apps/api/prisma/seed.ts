@@ -274,6 +274,57 @@ const trips: Seed[] = [
         acceptedOnly: true,
       },
     ],
+    // A day-by-day plan for everyone, with photos on one day (issue #174).
+    itinerary: {
+      acceptedOnly: false,
+      days: [
+        {
+          title: 'Arrival day',
+          plans: [
+            { time: '2 PM', text: 'Shuttle from Tulum airport' },
+            { time: '4 PM', text: 'Check in, pick your room, pool time' },
+            { time: '8 PM', text: '**Welcome dinner** at the villa' },
+          ],
+          photos: [],
+        },
+        {
+          title: 'Cenote and ruins',
+          plans: [
+            { time: '8 AM', text: 'Guided cenote swim. Bring water shoes' },
+            { time: '11 AM', text: 'The ruins on the cliff' },
+            { time: 'Evening', text: 'Free night in town' },
+          ],
+          photos: [
+            { url: unsplash('1763722682615-60ebd0ee2268'), caption: 'Cenote swim' },
+            { url: unsplash('1645557180229-98bfc29dbdbf'), caption: 'Ruins on the cliff' },
+          ],
+        },
+        {
+          title: 'The birthday',
+          plans: [
+            { time: '10 AM', text: 'Beach club. Shuttle leaves the villa at 10' },
+            { time: '7 PM', text: '**Private chef dinner.** Dress code: all white' },
+          ],
+          photos: [],
+        },
+        {
+          title: 'Slow day',
+          plans: [
+            { time: 'All day', text: 'Pool, spa or the beach, your call' },
+            { time: '6 PM', text: 'Sunset drinks on the roof' },
+          ],
+          photos: [],
+        },
+        {
+          title: 'Fly home',
+          plans: [
+            { time: '11 AM', text: 'Checkout' },
+            { time: '11:30 AM', text: 'Shuttle to the airport' },
+          ],
+          photos: [],
+        },
+      ],
+    },
     approved: [
       ['Simone', 'Tate'],
       ['Brianna', 'Moss'],
@@ -350,6 +401,7 @@ async function main() {
     highlights,
     keyDates,
     sections = [],
+    itinerary = { acceptedOnly: false, days: [] },
     paymentMethods,
     ...trip
   } of trips) {
@@ -410,6 +462,7 @@ async function main() {
         highlights: highlights as unknown as Prisma.InputJsonValue,
         keyDates: keyDates as unknown as Prisma.InputJsonValue,
         sections: sections as unknown as Prisma.InputJsonValue,
+        itinerary: itinerary as unknown as Prisma.InputJsonValue,
         paymentMethods: paymentMethods as unknown as Prisma.InputJsonValue,
         guests: {
           create: guests.map((g) => ({
