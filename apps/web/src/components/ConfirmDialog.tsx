@@ -74,7 +74,7 @@ export function ConfirmDialog({
         role="alertdialog"
         aria-modal="true"
         aria-label={title}
-        className="flex max-h-[calc(100vh-2rem)] w-full max-w-[420px] flex-col gap-4 overflow-y-auto rounded-2xl bg-white p-6 text-[15px] text-body shadow-[0_24px_60px_rgba(15,28,46,0.3)]"
+        className="flex w-full max-w-[420px] flex-col gap-4 rounded-2xl bg-white p-6 text-[15px] text-body shadow-[0_24px_60px_rgba(15,28,46,0.3)]"
       >
         <h2 className="text-xl font-extrabold text-ink">{title}</h2>
         {children}
