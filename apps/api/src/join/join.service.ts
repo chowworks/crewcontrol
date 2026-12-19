@@ -12,7 +12,7 @@ import { ClerkService } from '../auth/clerk.service'
 import { RateLimiter } from '../core/rate-limit'
 import { runAsPublic, runAsSystem } from '../core/tenant-context'
 import { EmailsService } from '../messaging/emails.service'
-import { withPhotoLinks } from '../photos/photo-bucket'
+import { daysWithPhotoLinks, withPhotoLinks } from '../photos/photo-bucket'
 import { PrismaService } from '../prisma/prisma.service'
 import { forwardTo, receiptsConfig, receiptsEmail } from '../receipts/receipts-config'
 import { TermsService } from '../terms/terms.service'
@@ -23,6 +23,7 @@ import {
   paymentMethodsOf,
   paymentsOf,
   sectionsOf,
+  itineraryOf,
   toSignedAgreement,
 } from '../trips/trip-mapper'
 import { guestPlan, type SharedPlanCopy, type SharedPlanGift } from '../trips/shared-plan'
@@ -44,6 +45,8 @@ import {
   type MyGuest,
   type PaymentMethod,
   type PaymentReport,
+  type TripItinerary,
+  itineraryForGuests,
 } from '../trips/trip-types'
 import { roomFull, TripsService } from '../trips/trips.service'
 import {
@@ -123,6 +126,9 @@ export class JoinService {
           receiptsAddress: true,
           options: true,
           sections: true,
+          itinerary: true,
+          startDate: true,
+          endDate: true,
         },
       },
     } as const
@@ -260,6 +266,8 @@ export class JoinService {
       sections: accepted
         ? (await withPhotoLinks({ photos: [], sections: sectionsOf(accepted.trip) })).sections
         : null,
+      // The itinerary too (issue #174), one for accepted guests only included, the trip's own days only.
+      itinerary: accepted ? await guestItinerary(accepted.trip) : null,
       floorPlan: accepted
         ? await this.floorPlan(
             tripId,
@@ -856,4 +864,12 @@ function payable(
     trip.maxGuests !== null &&
     trip.spotsTaken >= trip.maxGuests
   )
+}
+
+/** The itinerary as guests get it (itineraryForGuests), its photos as signed links; null when there is none. */
+async function guestItinerary(
+  trip: Parameters<typeof itineraryOf>[0] & { startDate: string; endDate: string }
+): Promise<TripItinerary | null> {
+  const plan = itineraryForGuests(itineraryOf(trip), trip)
+  return plan && { ...plan, days: await daysWithPhotoLinks(plan.days) }
 }

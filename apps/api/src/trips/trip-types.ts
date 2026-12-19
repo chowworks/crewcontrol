@@ -59,6 +59,99 @@ export interface TripSection {
   acceptedOnly: boolean
 }
 
+/**
+ * One plan on an itinerary day (issue #174): an optional time as the organizer writes it ("7 PM", "Morning") and a
+ * line of text, which takes the same bold as the organizer's other text.
+ */
+export interface ItineraryPlan {
+  time: string
+  text: string
+}
+
+/** One day of an itinerary: its place (Day 1, Day 2) is its place in the list, never a date. */
+export interface ItineraryDay {
+  title: string
+  plans: ItineraryPlan[]
+  photos: TripPhoto[]
+}
+
+/**
+ * A trip's day-by-day plan (issue #174; owner's decisions, 2026-12-18). Days are numbered, not dated, so a saved
+ * itinerary lines up with any trip's dates: Day 1 is the trip's first day. Days past the trip's last day stay with the
+ * organizer and never reach guests (itineraryForGuests). `acceptedOnly` works as on sections.
+ */
+export interface TripItinerary {
+  acceptedOnly: boolean
+  days: ItineraryDay[]
+}
+
+export const EMPTY_ITINERARY: TripItinerary = { acceptedOnly: false, days: [] }
+export const MAX_ITINERARY_DAYS = 31
+export const MAX_DAY_PLANS = 12
+export const MAX_DAY_PHOTOS = 6
+
+/** A day with nothing on it: no title, no plans, no photos. */
+export const emptyDay = (d: ItineraryDay): boolean =>
+  !d.title.trim() && d.plans.length === 0 && d.photos.length === 0
+
+/** How many days a trip runs, its first and last included ('YYYY-MM-DD' dates). */
+export function tripDayCount(startDate: string, endDate: string): number {
+  const ms = Date.parse(`${endDate}T00:00:00Z`) - Date.parse(`${startDate}T00:00:00Z`)
+  return Number.isFinite(ms) ? Math.max(1, Math.round(ms / 86_400_000) + 1) : 1
+}
+
+/** Day `n` (counted from 1) of a trip starting on `startDate`, as 'YYYY-MM-DD'. */
+export function itineraryDate(startDate: string, n: number): string {
+  const d = new Date(`${startDate}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + n - 1)
+  return d.toISOString().slice(0, 10)
+}
+
+/**
+ * What guests get of an itinerary: only the trip's own days (a day past the trip's end stays with the organizer, owner's
+ * decision 2026-12-18), without empty days at the end; null when nothing is left.
+ */
+export function itineraryForGuests(
+  itinerary: TripItinerary,
+  trip: { startDate: string; endDate: string }
+): TripItinerary | null {
+  const days = itinerary.days.slice(0, tripDayCount(trip.startDate, trip.endDate))
+  while (days.length > 0 && emptyDay(days[days.length - 1])) days.pop()
+  return days.length > 0 ? { acceptedOnly: itinerary.acceptedOnly, days } : null
+}
+
+/**
+ * An itinerary an organizer saved to their own list (issue #174): it belongs to the person, never to a trip. Adding it
+ * to a trip copies it, and sharing it gives the other organizer their own copy.
+ */
+export interface SavedItinerary {
+  id: string
+  title: string
+  days: ItineraryDay[]
+  /** Who shared it, by name, when it came from another organizer; null for one the person saved. */
+  sharedByName: string | null
+  /**
+   * A managed copy (owner's decision, 2026-12-19): shared by another organizer, read-only here, and it follows their
+   * changes until they stop sharing it. "Make my own copy" turns it into an ordinary one.
+   */
+  managed: boolean
+  /** On one the person saved: the emails they shared it with as a managed copy, so they can stop sharing. */
+  sharedWith: string[]
+  createdAt: string
+}
+
+/** How an itinerary is shared: their own copy to change, or a managed copy that follows the sharer's changes. */
+export interface ItineraryShareInput {
+  email: string
+  managed: boolean
+}
+
+/** What the trip editor sends to save the trip's itinerary to the organizer's list. */
+export interface SavedItineraryInput {
+  title: string
+  days: ItineraryDay[]
+}
+
 export const MAX_TRIP_SECTIONS = 6
 export const MAX_SECTION_PHOTOS = 6
 /** Titles the editor offers to tap when adding a section; tapping one fills in only the title. */
@@ -118,6 +211,8 @@ export interface PublicTrip {
   keyDates: TripKeyDate[]
   /** The organizer's sections for everyone; ones for accepted guests only are never here. */
   sections: TripSection[]
+  /** The itinerary's days within the trip's dates, or null when there is none or it is for accepted guests only. */
+  itinerary: TripItinerary | null
   goingCount: number
   interestedCount: number
   /** Approved guests as "First L.", or null when the organizer hides names. */
@@ -856,6 +951,7 @@ export type TripChangeField =
   | 'highlights'
   | 'keyDates'
   | 'sections'
+  | 'itinerary'
   | 'guestNames'
   | 'paymentMethods'
   | 'paymentInstructions'
@@ -1068,6 +1164,8 @@ export interface TripInput {
   keyDates: TripKeyDate[]
   /** The organizer's own sections, in order (issue #85). Their photos count toward MAX_TRIP_PHOTOS with the trip's. */
   sections: TripSection[]
+  /** The day-by-day plan (issue #174), every day the organizer wrote, even ones past the trip's end. */
+  itinerary: TripItinerary
   /** The most guests the trip takes; null for no limit. */
   maxGuests: number | null
   joinMode: JoinMode
@@ -1507,6 +1605,11 @@ export interface JoinView {
    * after) is accepted; null otherwise, and the page shows the trip's public sections (issue #85).
    */
   sections: TripSection[] | null
+  /**
+   * The itinerary for guests (itineraryForGuests), one for accepted guests only included, when the caller (or a
+   * traveler they look after) is accepted; null otherwise, and the page shows the trip's public one (issue #174).
+   */
+  itinerary: TripItinerary | null
   /** The floor plan the organizer shared, when the caller (or a traveler they look after) is accepted; else null. */
   floorPlan: SharedRoomPlan | null
   /**
@@ -1932,6 +2035,7 @@ export type HelpPage =
   | 'control'
   | 'features'
   | 'planner'
+  | 'itineraries'
 
 export const HELP_PAGES: { value: HelpPage; label: string }[] = [
   { value: 'editor:basics', label: 'Editor: Trip basics' },
@@ -1943,6 +2047,7 @@ export const HELP_PAGES: { value: HelpPage; label: string }[] = [
   { value: 'control', label: 'Trip Control' },
   { value: 'features', label: 'Your Membership' },
   { value: 'planner', label: 'Room planner' },
+  { value: 'itineraries', label: 'Your itineraries' },
 ]
 
 /** The sections of "All topics", in order. */

@@ -69,12 +69,14 @@ import type {
   TripLogEntry,
   TripPhoto,
   QuestionStatus,
+  RoomPlanLayout,
   MyTripPlace,
   TripRole,
   TripRoom,
   TripSummary,
 } from './trip-types'
 import { makeSlug } from './slug'
+import { copiedPlanLayout, copiedTrip, type TripCopyInput } from './trip-copy'
 import { splitName } from './trip-input'
 import { recordChange, roomChanges, tripChanges, type RoomState } from './trip-changes'
 import {
@@ -146,6 +148,7 @@ function data(input: TripInput) {
     highlights: input.highlights as unknown as Prisma.InputJsonValue,
     keyDates: input.keyDates as unknown as Prisma.InputJsonValue,
     sections: input.sections as unknown as Prisma.InputJsonValue,
+    itinerary: input.itinerary as unknown as Prisma.InputJsonValue,
     paymentDueDates: input.paymentDueDates as unknown as Prisma.InputJsonValue,
     paymentShares: input.paymentShares ?? Prisma.DbNull,
     paymentMethods: input.paymentMethods as unknown as Prisma.InputJsonValue,
@@ -498,6 +501,92 @@ export class TripsService {
       )
     )
     return withPhotoLinks(toOrganizerTrip(row, await this.waitlistBufferPercent()))
+  }
+
+  /**
+   * Copy a trip as a new draft (issue #177): one of the trip's owners, who may start trips, gets an unpublished copy of
+   * its setup with every date moved to the new start, and is the copy's only owner. What is copied is in trip-copy.ts.
+   * Photos are shared by reference: erasing either trip keeps a photo the other still shows (TripDeletionService).
+   */
+  async copy(id: string, input: TripCopyInput, caller: Caller): Promise<{ id: string }> {
+    if (!(await this.canStartTrips(caller)))
+      throw new ForbiddenException(
+        'Travel HQ is in a limited preview: only our team starts trips for now.'
+      )
+    const source = await this.prisma.trip.findFirst({
+      where: {
+        id,
+        deletedAt: null,
+        members: { some: { userId: caller.userId, role: 'owner' } },
+      },
+      include: {
+        rooms: { orderBy: { position: 'asc' } },
+        questions: { where: { status: 'public' }, orderBy: { position: 'asc' } },
+        roomPlan: true,
+      },
+    })
+    if (!source) throw new NotFoundException('Trip not found')
+    const trip = copiedTrip(source, input)
+    const previewImage = await this.preview(trip, null)
+    const { made, roomIds } = await uniqueSlug(() =>
+      runAsSystem(() =>
+        this.prisma.$transaction(async (tx) => {
+          const made = await tx.trip.create({
+            data: { ...data(trip), previewImage, slug: makeSlug(trip.name) },
+          })
+          await tx.tripMember.create({
+            data: { tripId: made.id, userId: caller.userId, role: 'owner' },
+          })
+          const roomIds = new Map<string, string>()
+          for (const room of source.rooms) {
+            const copy = await tx.room.create({
+              data: {
+                tripId: made.id,
+                position: room.position,
+                name: room.name,
+                beds: room.beds,
+                capacity: room.capacity,
+                weight: room.weight,
+                bedTypes: room.bedTypes,
+                minPeople: room.minPeople,
+                priceCents: room.priceCents,
+                wholeRoomExtraCents: room.wholeRoomExtraCents,
+              },
+            })
+            roomIds.set(room.id, copy.id)
+          }
+          return { made, roomIds }
+        })
+      )
+    )
+    // As the copy's owner now: the floor plan and the answers are a member's to write, not trusted work's.
+    await this.prisma.$transaction(async (tx) => {
+      if (source.roomPlan)
+        await tx.roomPlan.create({
+          data: {
+            tripId: made.id,
+            layout: copiedPlanLayout(
+              source.roomPlan.layout as unknown as RoomPlanLayout,
+              roomIds
+            ) as unknown as Prisma.InputJsonValue,
+            updatedByUserId: caller.userId,
+          },
+        })
+      // The answers everyone sees, as the organizer's own entries: who asked stays with the old trip.
+      if (source.questions.length)
+        await tx.tripQuestion.createMany({
+          data: source.questions.map((q) => ({
+            tripId: made.id,
+            question: q.question,
+            answer: q.answer,
+            status: 'public',
+            position: q.position,
+            answeredByName: q.answeredByName,
+            answeredAt: new Date(),
+          })),
+        })
+    })
+    return { id: made.id }
   }
 
   async update(

@@ -9,7 +9,15 @@ import {
   MAX_TRIP_PHOTOS,
   MAX_TRIP_ROOMS,
   MAX_TRIP_SECTIONS,
+  MAX_DAY_PHOTOS,
+  MAX_DAY_PLANS,
+  MAX_ITINERARY_DAYS,
+  EMPTY_ITINERARY,
   knownTimeZone,
+  type ItineraryDay,
+  type ItineraryShareInput,
+  type SavedItineraryInput,
+  type TripItinerary,
   type HighlightIcon,
   type TripHighlight,
   type TripInput,
@@ -125,6 +133,58 @@ function section(item: Body): TripSection {
     photos: photos.map(photo),
     acceptedOnly: item.acceptedOnly === undefined ? false : bool(item, 'acceptedOnly'),
   }
+}
+
+/** One day of an itinerary (issue #174): an optional title, its plans (an optional time and a line) and photos. */
+function itineraryDay(item: Body): ItineraryDay {
+  if (Array.isArray(item.photos) && item.photos.length > MAX_DAY_PHOTOS)
+    fail(`A day can have at most ${MAX_DAY_PHOTOS} photos`)
+  if (Array.isArray(item.plans) && item.plans.length > MAX_DAY_PLANS)
+    fail(`A day can have at most ${MAX_DAY_PLANS} plans`)
+  return {
+    title: text(item, 'title', 60, false),
+    plans: list(item, 'plans', MAX_DAY_PLANS).map((p) => ({
+      time: text(p, 'time', 20, false),
+      text: text(p, 'text', 200),
+    })),
+    photos: list(item, 'photos', MAX_DAY_PHOTOS).map(photo),
+  }
+}
+
+function itineraryDays(body: Body): ItineraryDay[] {
+  if (Array.isArray(body.days) && body.days.length > MAX_ITINERARY_DAYS)
+    fail(`An itinerary can have at most ${MAX_ITINERARY_DAYS} days`)
+  return list(body, 'days', MAX_ITINERARY_DAYS).map(itineraryDay)
+}
+
+/** A trip's itinerary; older editors send none, and the trip then has none. */
+function itinerary(raw: unknown): TripItinerary {
+  if (raw === undefined) return EMPTY_ITINERARY
+  if (!raw || typeof raw !== 'object') fail('itinerary must be an object')
+  const body = raw as Body
+  return { acceptedOnly: bool(body, 'acceptedOnly'), days: itineraryDays(body) }
+}
+
+/** An itinerary an organizer saves to their own list (issue #174): a name and its days. */
+export function parseSavedItinerary(raw: unknown): SavedItineraryInput {
+  if (!raw || typeof raw !== 'object') fail('Expected an itinerary')
+  const body = raw as Body
+  const days = itineraryDays(body)
+  if (days.length === 0) fail('An itinerary needs at least one day')
+  return { title: text(body, 'title', 80), days }
+}
+
+/** Who an itinerary is shared with: another organizer, by email (owner's decision, 2026-12-18). */
+export function parseItineraryShare(raw: unknown): ItineraryShareInput {
+  return { email: parseItineraryEmail(raw), managed: (raw as Body).managed === true }
+}
+
+/** The email an itinerary is shared with, or stops being shared with. */
+export function parseItineraryEmail(raw: unknown): string {
+  if (!raw || typeof raw !== 'object') fail('Expected an email')
+  const email = text(raw as Body, 'email', 254).toLowerCase()
+  if (!EMAIL.test(email)) fail('Enter an email address')
+  return email
 }
 
 function paymentMethod(item: Body, installmentCount: number): PaymentMethod {
@@ -284,9 +344,17 @@ export function parseTripInput(raw: unknown): TripInput {
   // Older editors send no sections; the trip then has none.
   const sections =
     body.sections === undefined ? [] : list(body, 'sections', MAX_TRIP_SECTIONS).map(section)
-  // One limit for the whole trip, the sections' photos included (owner's decision, 2026-11-15).
-  if (photos.length + sections.reduce((n, s) => n + s.photos.length, 0) > MAX_TRIP_PHOTOS)
-    fail(`A trip can have at most ${MAX_TRIP_PHOTOS} photos, its sections' photos included`)
+  const plan = itinerary(body.itinerary)
+  // One limit for the whole trip, the sections' and itinerary's photos included (owner's decision, 2026-11-15).
+  if (
+    photos.length +
+      sections.reduce((n, s) => n + s.photos.length, 0) +
+      plan.days.reduce((n, d) => n + d.photos.length, 0) >
+    MAX_TRIP_PHOTOS
+  )
+    fail(
+      `A trip can have at most ${MAX_TRIP_PHOTOS} photos, its sections' and itinerary's included`
+    )
   const paymentMethods =
     body.paymentMethods === undefined
       ? []
@@ -317,6 +385,7 @@ export function parseTripInput(raw: unknown): TripInput {
       .map(keyDate)
       .sort((a, b) => a.date.localeCompare(b.date)),
     sections,
+    itinerary: plan,
     maxGuests,
     joinMode: joinMode as JoinMode,
     refundPolicy,

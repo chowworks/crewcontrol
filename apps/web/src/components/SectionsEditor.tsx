@@ -18,7 +18,8 @@ import { shrinkPhoto } from '@/lib/resize'
 
 const iconButton = 'rounded-lg p-2.5 text-muted hover:bg-ground hover:text-ink disabled:opacity-30'
 
-const AUDIENCES = [
+/** Who sees a section, or the itinerary (issue #174). */
+export const AUDIENCES = [
   { acceptedOnly: false, label: 'Everyone', line: 'Anyone with the trip link' },
   {
     acceptedOnly: true,

@@ -39,6 +39,7 @@ import {
   parseTripRole,
   waitlistBufferOf,
 } from './trip-input'
+import { parseTripCopy } from './trip-copy'
 import { parseEarlyAccess } from '../contact/early-access-input'
 import { OrganizerTermsGuard } from '../terms/organizer-terms.guard'
 import type { OrganizerRequest, PaymentMethod, TripKeyDate } from './trip-types'
@@ -119,6 +120,12 @@ export class TripsController {
       this.memberships.has(caller.userId, 'split_payments')
     )
     return this.trips.create(input, caller, parseSlug(body))
+  }
+
+  // Copy a trip as a new draft (issue #177): its owners only, and only someone who may start trips.
+  @Post(':id/copy')
+  copy(@Param('id') id: string, @Body() body: unknown, @CurrentCaller() caller: Caller) {
+    return this.trips.copy(id, parseTripCopy(body), caller)
   }
 
   @Get(':id')

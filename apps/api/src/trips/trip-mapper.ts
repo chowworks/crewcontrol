@@ -47,6 +47,10 @@ import {
   type TripOptions,
   type TripPhoto,
   type TripSection,
+  type TripItinerary,
+  type ItineraryDay,
+  EMPTY_ITINERARY,
+  itineraryForGuests,
   type TripReceipts,
   type TripSummary,
   offersWholeRoom,
@@ -155,10 +159,35 @@ const photos = (row: TripRow) => row.photos as unknown as TripPhoto[]
 export const sectionsOf = (row: Pick<TripRow, 'sections'>): TripSection[] =>
   (row.sections as unknown as TripSection[] | null) ?? []
 
-/** Every photo on the trip, its sections' photos after its own: what the export takes and deletion erases. */
-export const allPhotosOf = (row: Pick<TripRow, 'photos' | 'sections'>): TripPhoto[] => [
+/**
+ * Itinerary days as stored, rebuilt with their keys in one order: Postgres keeps JSON keys in its own order, and the
+ * editor compares days as text to tell whether anything changed.
+ */
+export const itineraryDaysOf = (days: unknown): ItineraryDay[] =>
+  ((days as ItineraryDay[] | null) ?? []).map((d) => ({
+    title: d.title,
+    plans: d.plans.map((p) => ({ time: p.time, text: p.text })),
+    photos: d.photos.map((p) => ({ url: p.url, caption: p.caption })),
+  }))
+
+/** The trip's itinerary as stored (issue #174); a trip saved before it has none. */
+export const itineraryOf = (row: Pick<TripRow, 'itinerary'>): TripItinerary => {
+  const stored = row.itinerary as unknown as TripItinerary | null
+  return stored
+    ? { acceptedOnly: stored.acceptedOnly, days: itineraryDaysOf(stored.days) }
+    : EMPTY_ITINERARY
+}
+
+/**
+ * Every photo on the trip, its sections' and then its itinerary's after its own: what the export takes and deletion
+ * erases.
+ */
+export const allPhotosOf = (
+  row: Pick<TripRow, 'photos' | 'sections' | 'itinerary'>
+): TripPhoto[] => [
   ...(row.photos as unknown as TripPhoto[]),
   ...sectionsOf(row).flatMap((s) => s.photos),
+  ...itineraryOf(row).days.flatMap((d) => d.photos),
 ]
 
 /**
@@ -239,6 +268,8 @@ export function toPublicTrip(
       .map((k) => ({ date: k.date, label: k.label })),
     // A section for accepted guests only never reaches the public page; they get it on their own (JoinView.sections).
     sections: sectionsOf(row).filter((s) => !s.acceptedOnly),
+    // Likewise an itinerary for accepted guests only (JoinView.itinerary), and days past the trip's end never show.
+    itinerary: itineraryOf(row).acceptedOnly ? null : itineraryForGuests(itineraryOf(row), row),
     // A spot a gift link holds counts as going: it's paid for, and taken as soon as they sign (issue #124).
     goingCount: row.spotsTaken ?? approved.length,
     spotsTaken: row.spotsTaken ?? approved.length,
@@ -516,6 +547,7 @@ export function toOrganizerTrip(
     highlights: row.highlights as unknown as TripHighlight[],
     keyDates: row.keyDates as unknown as TripKeyDate[],
     sections: sectionsOf(row),
+    itinerary: itineraryOf(row),
     maxGuests: row.maxGuests,
     joinMode: row.joinMode as JoinMode,
     refundPolicy: row.refundPolicy as RefundPolicy,

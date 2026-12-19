@@ -44,6 +44,7 @@ const GROUP_NAMES: Record<VariableGroup, string> = {
   giftClaimed: 'Gift claimed',
   dropOut: 'Dropped out',
   help: 'Help question',
+  itinerary: 'Shared itinerary',
 }
 
 const PREVIEW_GUESTS: EmailPreviewGuest[] = ['can_pay', 'not_yet', 'waitlisted']
@@ -191,6 +192,21 @@ export class EmailsService {
     } catch (err) {
       this.logger.error(
         `The "invite" email failed: ${err instanceof Error ? err.message : 'unknown'}`
+      )
+    }
+  }
+
+  /** An itinerary shared with someone (issue #174), Reply-To the organizer who shared it. Logged, never thrown. */
+  async sendItineraryShared(
+    itinerary: NonNullable<EmailContext['itinerary']>,
+    replyTo?: string
+  ): Promise<void> {
+    try {
+      const email = render(await this.template(this.kindOf('itinerary_shared')), { itinerary })
+      await this.deliver('itinerary_shared', { to: itinerary.email, replyTo, ...email })
+    } catch (err) {
+      this.logger.error(
+        `The "itinerary_shared" email failed: ${err instanceof Error ? err.message : 'unknown'}`
       )
     }
   }

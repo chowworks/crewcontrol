@@ -8,6 +8,7 @@ import { join, relative } from 'node:path'
  */
 const TRUSTED_CALL_SITES = [
   'alerts/alerts.service.ts', // the organizer alerts run reads every trip's Actions and who works on each
+  'itineraries/itineraries.service.ts', // an itinerary shared by email waits with no owner, and becomes theirs when they sign in with it
   'join/badge.service.ts', // the Home Screen badge's phones (their push channels), read and written for each person
   'join/join.service.ts', // the join page notes that the signed-in person started joining, for join nudges (issue #176)
   'messaging/emails.service.ts', // each email sent is written in the admin's sent-email log, whoever sent it
@@ -20,7 +21,7 @@ const TRUSTED_CALL_SITES = [
   'trips/payment-notices.service.ts', // the run that emails guests whose payment was marked not received reads every trip
   'trips/people.service.ts', // an invite turned into the membership of the person it was for, when they sign in
   'trips/trip-deletion.service.ts', // an owner restores a deleted trip (nobody's to read); the hourly run erases trips
-  'trips/trips.service.ts', // a new trip and its owner row, as one step; an owner's deleted trips on Your trips; who owns the trips a guest joined, on Your trips; a removed guest's claimed gift opened again
+  'trips/trips.service.ts', // a new trip (or a copy of one) and its owner row, as one step; an owner's deleted trips on Your trips; who owns the trips a guest joined, on Your trips; a removed guest's claimed gift opened again
 ]
 const PUBLIC_CALL_SITES = [
   'announcements/announcements.service.ts', // the join page's Announcements find the published trip by its link
