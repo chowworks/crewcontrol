@@ -58,7 +58,7 @@ Only owners can add people, so an organizer asks an owner.`,
     key: 'copy-trip',
     topic: 'start',
     question: 'Can I copy a trip to run it again?',
-    answer: `Yes, if you own the trip. On Your trips, tap "Copy trip" on its row, give the copy a name and pick its new start date. You get a draft you can change before you publish it.
+    answer: `Yes, if you own the trip. On Your trips, tap "More" on its row, then "Copy trip", give the copy a name and pick its new start date. You get a draft you can change before you publish it.
 
 Every date moves by the same amount as the start date: the trip's end, key dates and payment due dates. For example, a trip from June 5 to 8 with a deposit due April 1, copied to start June 12, ends June 15 with the deposit due April 8.
 
