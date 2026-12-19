@@ -488,6 +488,19 @@ ${plan('{{guest.firstName}}’s')}
 <p>Changed your mind? No problem, you can ignore this. Questions? Reply to this email to ask {{join.organizerName}}.</p>`,
   },
   {
+    kind: 'people_invite',
+    name: 'Invite from Your people',
+    when: 'To each person an organizer ticks on Your people and invites to one of their trips. Never to someone already on that trip, invited to it before, whose emails bounced or were marked spam, or who stopped invites from that organizer. Replying reaches the organizer.',
+    groups: ['peopleInvite'],
+    stopLink: true,
+    subject: '{{peopleInvite.organizerName}} invited you: {{peopleInvite.tripName}}',
+    body: `<p>Hi {{peopleInvite.firstName}},</p>
+<p>{{peopleInvite.organizerName}} is putting together <strong>{{peopleInvite.tripName}}</strong>{{#if peopleInvite.dates}}, {{peopleInvite.dates}}{{/if}}, and wants you there.</p>
+<p>The dates, the plan and what it costs are all on the trip page.</p>
+<p><a href="{{peopleInvite.link}}" style="display:inline-block;background:#5A2D91;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px;">See the trip</a></p>
+<p>Questions? Reply to this email to ask {{peopleInvite.organizerName}}.</p>`,
+  },
+  {
     kind: 'trip_deleted',
     name: 'Trip deleted',
     when: 'To each guest who signed, when an owner deletes their trip: their signed agreement and payments, to keep.',
@@ -690,6 +703,14 @@ export function sampleContext(guest: PreviewGuest): Required<EmailContext> {
       organizerName: 'Nia',
       link: 'https://travel-hq.app/t/aruba-2028/join',
       closes: 'Fri, Feb 4 at 5:00 PM AST',
+    },
+    peopleInvite: {
+      firstName: 'Dana',
+      organizerName: 'Nia Brooks',
+      tripName: 'Tulum 40th',
+      dates: 'Jun 12 – 19, 2027',
+      link: 'https://travel-hq.app/t/tulum-40th-2027',
+      pastTripName: 'Aruba Crew Getaway 2028',
     },
     join: {
       firstName: 'Dana',

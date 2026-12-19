@@ -279,6 +279,33 @@ Someone shared a managed copy with you? Add it to your trips as it is, or tap "M
     pages: ['editor:signups', 'itineraries'],
   },
   {
+    key: 'your-people',
+    topic: 'signups',
+    question: 'Who is on Your people?',
+    answer: `Everyone from the trips you own, in one list: guests who were accepted, pending, on the waitlist, dropped out or turned down, and people on an Interested list. Someone on more than one trip shows once, with each trip and where they stood, like "Aruba: Accepted, Tulum: Interested". Trips you only help run aren't included, and neither are you. Find it in the menu under your name, after Your trips.
+
+Search by name, email or phone, filter by trip or status, and tap Export for a spreadsheet of what's shown. Your people is a paid feature.`,
+    pages: ['people'],
+  },
+  {
+    key: 'your-people-import',
+    topic: 'signups',
+    question: 'Can I add people who haven’t been on my trips?',
+    answer: `Yes. On Your people, tap "Import people", then paste your list from a spreadsheet or pick a .csv file, with a name, an email and a phone number on each row. We show who we'll add and any row we can't (no email, or an email that isn't one) before you tap Add. Anyone already on your list is left out. They show with the status Imported, and you can invite them to a trip like anyone else.
+
+You can import 50 people in all; the Import people window says how many you have left. For a bigger list, tap "Request an import" and email us the spreadsheet at support@travel-hq.app, and we'll add it for you. To take someone off, tap Remove on their row; that only works for people you imported who aren't on a trip, and it doesn't give you the spot back.`,
+    pages: ['people'],
+  },
+  {
+    key: 'your-people-invite',
+    topic: 'signups',
+    question: 'How do I invite people from past trips to my next one?',
+    answer: `On Your people, tick the people you want, or tick the box at the top to take everyone shown. Tap "Invite to a trip", pick one of your published trips and tap Send. Each person gets an email from you with a link to the trip page, and replies come to you. Up to 100 people at a time.
+
+We leave out anyone already on that trip (a guest or on its Interested list), anyone you or a co-owner invited to it before, anyone whose emails bounced or were marked spam, and anyone who stopped your invites, and tell you how many. Every invite has a "Stop invites from you" link: once someone uses it, you can't tick them, and it doesn't stop emails about trips they're on.`,
+    pages: ['people'],
+  },
+  {
     key: 'trip-text-formatting',
     topic: 'tripPage',
     question: 'Can I add bullets, bold or links to my trip text?',

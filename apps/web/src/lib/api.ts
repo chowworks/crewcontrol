@@ -90,6 +90,12 @@ import {
   type RoomPlanLayout,
   type RoomPlanMove,
   type RoomPlanApplyResult,
+  type YourPeopleView,
+  type PeopleInviteInput,
+  type PeopleInviteResult,
+  type ImportedPersonInput,
+  type ImportPeopleResult,
+  type StopInvitesView,
 } from '@cc/types'
 
 const BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:3000'
@@ -500,6 +506,23 @@ export const api = {
   getMyTerms: () => request<MyTerms>('/me/terms'),
   acceptTerms: (input: AcceptTermsInput) => request<MyTerms>('/me/terms', json('POST', input)),
   // The signed-in organizer's saved itineraries (issue #174).
+  // Your people (issue #183): everyone on the trips you own, and Invite to a trip.
+  yourPeople: () => request<YourPeopleView>('/your-people'),
+  invitePeople: (input: PeopleInviteInput) =>
+    request<PeopleInviteResult>('/your-people/invite', json('POST', input)),
+  importPeople: (people: ImportedPersonInput[]) =>
+    request<ImportPeopleResult>('/your-people/import', json('POST', { people })),
+  removeImported: (email: string) =>
+    request<{ ok: true }>(`/your-people/imported/${encodeURIComponent(email)}`, {
+      method: 'DELETE',
+    }),
+  getStopInvites: (token: string) =>
+    request<StopInvitesView>(`/public/stop-invites/${encodeURIComponent(token)}`),
+  setStopInvites: (token: string, stopped: boolean) =>
+    request<StopInvitesView>(
+      `/public/stop-invites/${encodeURIComponent(token)}`,
+      json('POST', { stopped })
+    ),
   listItineraries: () => request<SavedItinerary[]>('/itineraries'),
   saveItinerary: (input: SavedItineraryInput) =>
     request<SavedItinerary>('/itineraries', json('POST', input)),
