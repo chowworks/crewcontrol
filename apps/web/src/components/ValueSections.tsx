@@ -154,31 +154,68 @@ function Receipt({
 /* Pricing page: one friend's payment as a bill, with a trip site's fee cut off the end. */
 export function CutBill() {
   const fee = PRICE * SITE_RATE
+  // The fee is snipped off Kendra's bill on a loop once the section is in view (owner's ask, 2026-12-19).
+  const [billRef, seen] = useSeen<HTMLDivElement>()
+  const [cut, setCut] = useState(false)
+  useEffect(() => {
+    if (!seen) return
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      setCut(true)
+      return
+    }
+    const first = window.setTimeout(() => setCut(true), 600)
+    const loop = window.setInterval(() => setCut((c) => !c), 3200)
+    return () => {
+      window.clearTimeout(first)
+      window.clearInterval(loop)
+    }
+  }, [seen])
   return (
     <Section>
       <h2 className="text-4xl font-extrabold leading-tight">
         Don&apos;t take our word for it.
         <span className="text-marigold"> Do the math.</span>
       </h2>
-      <p className="mt-3 text-lg text-white/80">
-        Kendra pays {usd(PRICE)} for her spot. Here&apos;s how much of it reaches you.
+      <p className="mt-4 text-xl font-semibold text-white sm:text-2xl">
+        Kendra pays <span className="text-marigold">{usd(PRICE)}</span> for her spot. Here&apos;s
+        how much of it reaches you.
       </p>
       <div className="mt-10 grid gap-8 md:grid-cols-2">
         <div className="flex flex-col gap-3">
           <h3 className="flex min-h-[40px] items-center text-2xl font-extrabold text-white/80">
             A typical trip planning site
           </h3>
-          <div className="flex items-center">
-            <Bill amount={usd(PRICE - fee)} className="flex-1 rounded-r-none" />
+          <div ref={billRef} className="flex items-center">
+            <Bill amount={usd(cut ? PRICE - fee : PRICE)} className="flex-1 rounded-r-none" />
             <div className="relative flex h-32 flex-col justify-center border-l-2 border-dashed border-white/70">
               <Scissors
-                className="absolute -left-[13px] -top-4 h-6 w-6 rotate-90 text-white"
+                className={`absolute -left-[13px] h-6 w-6 rotate-90 text-white transition-all duration-700 ${
+                  cut ? 'top-[calc(100%-8px)]' : '-top-4'
+                }`}
                 aria-hidden="true"
               />
             </div>
-            <div className="ml-3 flex h-24 w-20 rotate-12 flex-col items-center justify-center rounded-lg bg-red-500/80 text-center">
-              <span className="font-display text-xl font-extrabold">−{usd(fee)}</span>
-              <span className="text-xs">fee</span>
+            <div
+              className={`flex shrink-0 flex-col items-center justify-center text-center transition-all duration-700 ${
+                cut
+                  ? 'ml-3 h-28 w-28 translate-y-2 rotate-12 rounded-lg bg-red-500/90'
+                  : 'ml-0 h-32 w-28 rounded-r-2xl bg-white/85'
+              }`}
+            >
+              <span
+                className={`font-display text-3xl font-extrabold transition-opacity duration-500 ${
+                  cut ? 'opacity-100' : 'opacity-0'
+                }`}
+              >
+                −{usd(fee)}
+              </span>
+              <span
+                className={`text-sm font-semibold transition-opacity duration-500 ${
+                  cut ? 'opacity-100' : 'opacity-0'
+                }`}
+              >
+                fee
+              </span>
             </div>
           </div>
           <span className="text-white/70">
@@ -218,8 +255,8 @@ function Bill({
       } ${className}`}
     >
       <span className="absolute inset-2 rounded-xl border-2 border-ink/15" />
-      <Banknote className="h-10 w-10 text-royal" aria-hidden="true" />
-      <span className="font-display text-5xl font-extrabold">{amount}</span>
+      <Banknote className="hidden h-10 w-10 text-royal sm:block" aria-hidden="true" />
+      <span className="ml-auto font-display text-5xl font-extrabold">{amount}</span>
     </div>
   )
 }
