@@ -10,9 +10,17 @@ const outline = `${small} bg-white text-royal hover:bg-royal-pale`
 
 /**
  * Above Actions on Trip Control: the trip's cover photo, the trip page's link to copy into the crew's text thread, and
- * the flyer, on royal-pale as "Missing something" is (owner's decision, 2026-11-01).
+ * the flyer and Share to Instagram (issue #190), on royal-pale as "Missing something" is (owner's decision, 2026-11-01).
  */
-export function TripLinkCard({ trip, onFlyer }: { trip: OrganizerTrip; onFlyer: () => void }) {
+export function TripLinkCard({
+  trip,
+  onFlyer,
+  onInstagram,
+}: {
+  trip: OrganizerTrip
+  onFlyer: () => void
+  onInstagram: () => void
+}) {
   const toast = useToast()
   const url = `${window.location.origin}/t/${trip.slug}`
   const cover = trip.photos[0]?.url
@@ -54,7 +62,7 @@ export function TripLinkCard({ trip, onFlyer }: { trip: OrganizerTrip; onFlyer: 
           </p>
         )}
       </div>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <button
           type="button"
           onClick={copy}
@@ -67,11 +75,50 @@ export function TripLinkCard({ trip, onFlyer }: { trip: OrganizerTrip; onFlyer: 
           <FileImage className="h-4 w-4" aria-hidden="true" />
           Flyer
         </button>
+        <button
+          type="button"
+          onClick={onInstagram}
+          aria-label="Share to Instagram"
+          className={outline}
+        >
+          <InstagramGlyph />
+          Share
+        </button>
         <a href={url} target="_blank" rel="noreferrer" className={outline}>
           <ExternalLink className="h-4 w-4" aria-hidden="true" />
           Open
         </a>
       </div>
     </section>
+  )
+}
+
+/** Instagram's glyph in its own colours beside "Share" (owner's pick, 2026-12-18): lucide has no brand icons. */
+function InstagramGlyph() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
+      <defs>
+        <radialGradient id="instagram-glyph" cx="30%" cy="107%" r="150%">
+          <stop offset="0" stopColor="#fdf497" />
+          <stop offset="0.05" stopColor="#fdf497" />
+          <stop offset="0.45" stopColor="#fd5949" />
+          <stop offset="0.6" stopColor="#d6249f" />
+          <stop offset="0.9" stopColor="#285AEB" />
+        </radialGradient>
+      </defs>
+      <rect x="2" y="2" width="20" height="20" rx="6" fill="url(#instagram-glyph)" />
+      <rect
+        x="6.5"
+        y="6.5"
+        width="11"
+        height="11"
+        rx="3.5"
+        fill="none"
+        stroke="#fff"
+        strokeWidth="1.8"
+      />
+      <circle cx="12" cy="12" r="2.6" fill="none" stroke="#fff" strokeWidth="1.8" />
+      <circle cx="16" cy="8" r="0.9" fill="#fff" />
+    </svg>
   )
 }

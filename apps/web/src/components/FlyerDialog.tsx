@@ -26,32 +26,10 @@ const FORMATS: { value: FlyerFormat; label: string; size: string; file: string }
 /** The trip flyer (issue #15): a preview of the story image or the letter page, and a button to download it. */
 export function FlyerDialog({ trip, onClose }: { trip: OrganizerTrip; onClose: () => void }) {
   const [format, setFormat] = useState<FlyerFormat>('story')
-  const [made, setMade] = useState<{ facts: FlyerFacts; cover: HTMLImageElement | null } | null>(
-    null
-  )
+  const { made, error } = useFlyerSource(trip)
   const [preview, setPreview] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
   const [file, setFile] = useState<File | null>(null)
   const toast = useToast()
-
-  // Only the public trip goes on a flyer, so nothing the trip page hides can get on it.
-  useEffect(() => {
-    if (!trip.published) return
-    let live = true
-    api
-      .getPublicTrip(trip.slug)
-      .then(async (pub) => {
-        const [cover] = await Promise.all([
-          loadCover(trip.id, pub.photos[0]?.url),
-          loadFlyerFonts(),
-        ])
-        if (live) setMade({ facts: flyerFacts(pub, window.location.origin), cover })
-      })
-      .catch(() => live && setError('The flyer could not be made. Try again in a moment.'))
-    return () => {
-      live = false
-    }
-  }, [trip.id, trip.slug, trip.published])
 
   // The file is made with the preview, so pressing the button can hand it straight to the phone's share sheet
   // (which only opens from a tap, not after waiting on a canvas).
@@ -172,6 +150,33 @@ export function FlyerDialog({ trip, onClose }: { trip: OrganizerTrip; onClose: (
       )}
     </Dialog>
   )
+}
+
+/** What a flyer is drawn from: the public trip's facts and its cover, loaded once the dialog opens. */
+export function useFlyerSource(trip: OrganizerTrip) {
+  const [made, setMade] = useState<{ facts: FlyerFacts; cover: HTMLImageElement | null } | null>(
+    null
+  )
+  const [error, setError] = useState<string | null>(null)
+  // Only the public trip goes on a flyer, so nothing the trip page hides can get on it.
+  useEffect(() => {
+    if (!trip.published) return
+    let live = true
+    api
+      .getPublicTrip(trip.slug)
+      .then(async (pub) => {
+        const [cover] = await Promise.all([
+          loadCover(trip.id, pub.photos[0]?.url),
+          loadFlyerFonts(),
+        ])
+        if (live) setMade({ facts: flyerFacts(pub, window.location.origin), cover })
+      })
+      .catch(() => live && setError('The flyer could not be made. Try again in a moment.'))
+    return () => {
+      live = false
+    }
+  }, [trip.id, trip.slug, trip.published])
+  return { made, error }
 }
 
 /**

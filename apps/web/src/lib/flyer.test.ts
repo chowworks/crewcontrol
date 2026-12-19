@@ -1,6 +1,6 @@
 import type { PublicRoom, PublicTrip } from '@cc/types'
 import { describe, expect, it } from 'vitest'
-import { flyerFacts, pdfFromJpeg, qrModules } from './flyer'
+import { FLYER_SIZE, flyerFacts, instagramCaption, pdfFromJpeg, qrModules } from './flyer'
 
 const trip = (over: Partial<PublicTrip> = {}): PublicTrip =>
   ({
@@ -69,5 +69,17 @@ describe('pdfFromJpeg', () => {
     expect(offsets).toHaveLength(5)
     offsets.forEach((at, i) => expect(text.slice(at).startsWith(`${i + 1} 0 obj`)).toBe(true))
     expect(text).toContain('/Width 2550 /Height 3300')
+  })
+})
+
+describe('Instagram (issue #190)', () => {
+  it('makes a 4:5 post, the size Instagram shows in the feed', () => {
+    expect(FLYER_SIZE.post).toEqual({ width: 1080, height: 1350 })
+  })
+
+  it('writes a caption with the trip, its dates and its link', () => {
+    expect(instagramCaption(flyerFacts(trip(), 'https://travel-hq.app'))).toBe(
+      'Aruba 2028 ✈️ Palm Beach, Aruba, March 9–13, 2028. Come with us! Join here: travel-hq.app/t/aruba-2028'
+    )
   })
 })

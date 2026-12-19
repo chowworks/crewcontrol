@@ -31,6 +31,7 @@ import { AdminViewNote, useAdminFallback, useAdminView } from '@/components/Admi
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Dialog } from '@/components/Dialog'
 import { FlyerDialog } from '@/components/FlyerDialog'
+import { InstagramDialog } from '@/components/InstagramDialog'
 import { HelpButton } from '@/components/HelpButton'
 import { Logo } from '@/components/Logo'
 import { useToast } from '@/components/Toast'
@@ -71,6 +72,7 @@ export function ControlPanelPage() {
   const toast = useToast()
   const admin = useAdminView()
   const [flyer, setFlyer] = useState(false)
+  const [instagram, setInstagram] = useState(false)
   const toAdminView = useAdminFallback(id, 'control')
   // The room planner (issue #93) is a paid feature, for an organizer's own trips.
   const hasPlanner = useHasPlanner(id, admin)
@@ -441,6 +443,7 @@ export function ControlPanelPage() {
         </div>
       </header>
       {flyer && <FlyerDialog trip={trip} onClose={() => setFlyer(false)} />}
+      {instagram && <InstagramDialog trip={trip} onClose={() => setInstagram(false)} />}
 
       <main className="mx-auto flex max-w-[960px] flex-col gap-6 px-5">
         <div>
@@ -454,7 +457,13 @@ export function ControlPanelPage() {
             {guestError}
           </p>
         )}
-        {!admin && <TripLinkCard trip={trip} onFlyer={() => setFlyer(true)} />}
+        {!admin && (
+          <TripLinkCard
+            trip={trip}
+            onFlyer={() => setFlyer(true)}
+            onInstagram={() => setInstagram(true)}
+          />
+        )}
         {/* What needs the organizer is theirs to do, not an admin's. */}
         {!admin && (
           <ActionsCard

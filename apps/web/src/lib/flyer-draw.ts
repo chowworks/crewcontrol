@@ -32,7 +32,7 @@ export function drawFlyer(
   // Everything is measured in hundredths of the width, so the story and the page share one layout. Type is set a
   // little smaller than that on both, to leave room for the highlights (the page is short for its width, and the
   // story keeps clear of Instagram's bars).
-  const u = (width / 100) * (format === 'letter' ? 0.7 : 0.85)
+  const u = (width / 100) * (format === 'story' ? 0.85 : format === 'post' ? 0.72 : 0.7)
   drawFullPhoto(ctx, facts, cover, width, height, u, format)
   return canvas
 }
@@ -71,7 +71,7 @@ function drawFullPhoto(
   ctx.textBaseline = 'alphabetic'
 
   // Built from the bottom up: the code and link, the highlights, then the name above them.
-  const code = (story ? 30 : 20) * u
+  const code = (story ? 30 : format === 'post' ? 22 : 20) * u
   const codeTop = height - (story ? 170 : pad) - code
   ctx.fillStyle = '#FFFFFF'
   roundRect(ctx, pad, codeTop, code, code, 2.5 * u)

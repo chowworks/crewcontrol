@@ -3,13 +3,14 @@ import qrcode from 'qrcode-generator'
 import { dateRange, money } from './format'
 
 // The trip flyer (issue #15): drawn in the browser from the public trip only, so nothing toPublicTrip hides can get
-// on it. A story-sized image for phones and a letter page for printing.
+// on it. A story-sized image for phones, an Instagram feed post (issue #190) and a letter page for printing.
 
-export type FlyerFormat = 'story' | 'letter'
+export type FlyerFormat = 'story' | 'post' | 'letter'
 
-/** Pixel sizes: a phone story, and a letter page at 300 dots per inch. */
+/** Pixel sizes: a phone story, an Instagram portrait post, and a letter page at 300 dots per inch. */
 export const FLYER_SIZE: Record<FlyerFormat, { width: number; height: number }> = {
   story: { width: 1080, height: 1920 },
+  post: { width: 1080, height: 1350 },
   letter: { width: 2550, height: 3300 },
 }
 
@@ -45,6 +46,14 @@ export function flyerFacts(trip: PublicTrip, origin: string): FlyerFacts {
     url,
     link: url.replace(/^https?:\/\//, ''),
   }
+}
+
+/**
+ * The ready-made Instagram caption (issue #190), which the organizer can change before sharing. Instagram doesn't
+ * make links in a caption tappable, but the link still tells people where to go.
+ */
+export function instagramCaption(facts: FlyerFacts): string {
+  return `${facts.name} ✈️ ${facts.destination}, ${facts.dates}. Come with us! Join here: ${facts.link}`
 }
 
 /** The QR code's squares, row by row (true is dark). */
