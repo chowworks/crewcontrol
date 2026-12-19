@@ -1,5 +1,5 @@
 import type { OrganizerTrip } from '@cc/types'
-import { Copy, ExternalLink, FileImage, Megaphone } from 'lucide-react'
+import { Copy, ExternalLink, FileImage, Megaphone, Share } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useToast } from '@/components/Toast'
 
@@ -81,6 +81,7 @@ export function TripLinkCard({
           aria-label="Share to Instagram"
           className={outline}
         >
+          <Share className="h-4 w-4" aria-hidden="true" />
           <InstagramGlyph />
           Instagram
         </button>
@@ -93,22 +94,32 @@ export function TripLinkCard({
   )
 }
 
-/** Instagram's camera glyph, drawn in lucide's line style (lucide has no brand icons). */
+/** Instagram's glyph in its own colours (owner's pick, 2026-12-18): lucide has no brand icons. */
 function InstagramGlyph() {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-4 w-4"
-      aria-hidden="true"
-    >
-      <rect x="3" y="3" width="18" height="18" rx="5" />
-      <circle cx="12" cy="12" r="4" />
-      <circle cx="17.5" cy="6.5" r="0.5" fill="currentColor" />
+    <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
+      <defs>
+        <radialGradient id="instagram-glyph" cx="30%" cy="107%" r="150%">
+          <stop offset="0" stopColor="#fdf497" />
+          <stop offset="0.05" stopColor="#fdf497" />
+          <stop offset="0.45" stopColor="#fd5949" />
+          <stop offset="0.6" stopColor="#d6249f" />
+          <stop offset="0.9" stopColor="#285AEB" />
+        </radialGradient>
+      </defs>
+      <rect x="2" y="2" width="20" height="20" rx="6" fill="url(#instagram-glyph)" />
+      <rect
+        x="6.5"
+        y="6.5"
+        width="11"
+        height="11"
+        rx="3.5"
+        fill="none"
+        stroke="#fff"
+        strokeWidth="1.8"
+      />
+      <circle cx="12" cy="12" r="2.6" fill="none" stroke="#fff" strokeWidth="1.8" />
+      <circle cx="16" cy="8" r="0.9" fill="#fff" />
     </svg>
   )
 }
