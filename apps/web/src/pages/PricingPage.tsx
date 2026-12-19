@@ -69,7 +69,7 @@ export function PricingPage() {
       <CutBill />
 
       <section className="mx-auto max-w-[1120px] px-5 pt-16">
-        <h2 className="text-4xl font-extrabold">What you get</h2>
+        <h2 className="text-4xl font-extrabold">Two ways to run your trip</h2>
         <div className="mt-8 grid gap-5 md:grid-cols-2">
           <div className="flex flex-col gap-5 rounded-[24px] bg-white p-7 shadow-card ring-2 ring-royal">
             <div className="flex flex-col gap-1">
