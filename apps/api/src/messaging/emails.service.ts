@@ -277,6 +277,30 @@ export class EmailsService {
   }
 
   /**
+   * "Joining closes soon" (issue #182), to someone on a trip's Interested list who hasn't joined, with their own stop
+   * link and Reply-To an organizer. True when it went (or was logged instead, with no Resend key); a failure is logged,
+   * never thrown, so one bad address doesn't stop the rest.
+   */
+  async sendJoinClosing(
+    interest: NonNullable<EmailContext['interest']>,
+    stopLink: string,
+    to: string,
+    replyTo?: string,
+    tripId?: string
+  ): Promise<boolean> {
+    try {
+      const email = render(await this.template(this.kindOf('join_closing')), { interest, stopLink })
+      const result = await this.deliver('join_closing', { to, replyTo, ...email }, { id: tripId })
+      return result.sent || result.reason === 'mocked'
+    } catch (err) {
+      this.logger.error(
+        `The "join_closing" email failed: ${err instanceof Error ? err.message : 'unknown'}`
+      )
+      return false
+    }
+  }
+
+  /**
    * A join nudge (issue #176), to someone who started joining a trip and didn't finish, with their own stop link and
    * Reply-To an organizer. True when it went (or was logged instead, with no Resend key); a failure is logged, never
    * thrown, so one bad address doesn't stop the rest.
