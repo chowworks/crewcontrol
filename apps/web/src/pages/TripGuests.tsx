@@ -1215,7 +1215,14 @@ export function eventText(e: GuestEvent): string {
     case 'charge_removed':
     case 'gift_removed': {
       const [kind, step] = e.kind.split('_')
-      const word = kind === 'credit' ? 'Credit' : kind === 'gift' ? 'Gift' : 'Charge'
+      // An add-on a guest picked, or the organizer added for them (issue #14): "Add-on of $85 added: Boat day".
+      const word = e.addOn
+        ? 'Add-on'
+        : kind === 'credit'
+          ? 'Credit'
+          : kind === 'gift'
+            ? 'Gift'
+            : 'Charge'
       return `${word} of${amount} ${step}${e.reason ? `: ${e.reason}` : ''}`
     }
   }
@@ -1398,6 +1405,7 @@ function useGuestDialogs(props: Props, full: boolean, onDetailsClose?: () => voi
         <AdjustBalance
           g={adjustFor}
           payFirst={trip.joinMode !== 'accept_first'}
+          addOns={trip.addOns.filter((a) => a.name.trim() && a.priceCents > 0)}
           onAdjust={props.onAdjust}
           onClose={done(() => setAdjusting(null))}
           error={props.error}

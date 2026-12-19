@@ -424,6 +424,134 @@ suite('trip isolation', () => {
     }
   })
 
+  it('lets a guest add an add-on to their own balance at the trip’s price, while places are left (issue #14)', async () => {
+    await db.query(
+      `UPDATE "Trip" SET "startDate" = '2099-06-01', "endDate" = '2099-06-05', "addOns" = '[
+        {"id": "boat", "name": "Boat day", "priceCents": 8500, "limit": 2, "lastDay": null},
+        {"id": "past", "name": "Sunset cruise", "priceCents": 6000, "limit": null, "lastDay": "2020-01-01"}
+      ]' WHERE id = 'T1'`
+    )
+    const guest = (id: string, user: string, status = 'interested') =>
+      insert(db, 'Guest', {
+        id,
+        tripId: 'T1',
+        userId: user,
+        email: `${id}@example.com`,
+        status,
+        firstName: id,
+        lastName: 'Guest',
+      })
+    const sign = (guestId: string) =>
+      db.query(
+        `INSERT INTO "AgreementSignature" (id, "tripId", "guestId", "templateVersion", text, "textHash", "priceCents", "installmentCount", "startDate", "endDate", "refundTerms", "typedName", "ipAddress", "userAgent")
+         VALUES ('S-${guestId}', 'T1', '${guestId}', 'v', 't', 'h', 1000, 1, 's', 'e', 'r', 'n', 'ip', 'ua')`
+      )
+    await guest('G-ao1', 'g-ao1')
+    await guest('G-ao2', 'g-ao2')
+    await guest('G-ao3', 'g-ao3')
+    await guest('G-ao4', 'g-ao4')
+    await guest('G-aoU', 'g-aoU')
+    for (const g of ['G-ao1', 'G-ao2', 'G-ao3', 'G-ao4']) await sign(g)
+    // G-ao4's spot is a gift: it sees no prices, so it can't add one itself.
+    await db.query(
+      `INSERT INTO "BalanceAdjustment" (id, "tripId", "guestId", kind, "amountCents", reason, "createdByUserId") VALUES ('A-gift4', 'T1', 'G-ao4', 'gift', 1000, 'Gift from Chris', 'u1')`
+    )
+    const pick = (id: string, guest: string, user: string, addOn = 'boat', cents = 1) =>
+      attempt(
+        `INSERT INTO "BalanceAdjustment" (id, "tripId", "guestId", kind, "amountCents", reason, "createdByUserId", "addOnId") VALUES ('${id}', 'T1', '${guest}', 'charge', ${cents}, 'cheap', '${user}', '${addOn}') RETURNING id`
+      )
+    // Trusted work (no caller) writes a pick the way the database keeps it, past each test's rollback.
+    const keep = (id: string, guest: string, addOn = 'boat') =>
+      db.query(
+        `INSERT INTO "BalanceAdjustment" (id, "tripId", "guestId", kind, "amountCents", reason, "createdByUserId", "addOnId") VALUES ('${id}', 'T1', '${guest}', 'charge', 1, 'x', 'u1', '${addOn}')`
+      )
+    try {
+      await as(await person('g-ao1'), async () => {
+        // Their own: at the trip's price and name, whatever was sent, and a line in their history by them.
+        expect(await pick('A-ao1', 'G-ao1', 'g-ao1')).toEqual({ rows: 1 })
+        expect(
+          (
+            await db.query<{ amountCents: number; reason: string }>(
+              `SELECT "amountCents", reason FROM "BalanceAdjustment" WHERE id = 'A-ao1'`
+            )
+          ).rows[0]
+        ).toEqual({ amountCents: 8500, reason: 'Boat day' })
+        // Once each; never for someone else; never past its last day; never one the trip doesn't offer.
+        expect(await pick('A-ao1b', 'G-ao1', 'g-ao1')).toEqual({
+          error: expect.stringMatching(/BalanceAdjustment_add_on_once/),
+        })
+        expect(await pick('A-ao1c', 'G-ao2', 'g-ao1')).toEqual({
+          error: expect.stringMatching(/add_on_not_yours|row-level security/),
+        })
+        expect(await pick('A-ao1d', 'G-ao1', 'g-ao1', 'past')).toEqual({
+          error: expect.stringMatching(/add_on_closed/),
+        })
+        expect(await pick('A-ao1e', 'G-ao1', 'g-ao1', 'nope')).toEqual({
+          error: expect.stringMatching(/add_on_gone/),
+        })
+        // A plain charge is still the organizer's.
+        expect(
+          await attempt(
+            `INSERT INTO "BalanceAdjustment" (id, "tripId", "guestId", kind, "amountCents", reason, "createdByUserId") VALUES ('A-ao1f', 'T1', 'G-ao1', 'charge', 100, 'x', 'g-ao1')`
+          )
+        ).toEqual({ error: refused })
+      })
+      // Not signed yet, or a gift: refused.
+      await as(await person('g-aoU'), async () => {
+        expect(await pick('A-aoU', 'G-aoU', 'g-aoU')).toEqual({
+          error: expect.stringMatching(/add_on_not_yours/),
+        })
+      })
+      await as(await person('g-ao4'), async () => {
+        expect(await pick('A-ao4', 'G-ao4', 'g-ao4')).toEqual({
+          error: expect.stringMatching(/add_on_not_yours/),
+        })
+      })
+      // Two places, both taken: the third guest, and the organizer, are refused.
+      await keep('A-k1', 'G-ao1')
+      await keep('A-k2', 'G-ao2')
+      await as(await person('g-ao3'), async () => {
+        expect(await pick('A-ao3', 'G-ao3', 'g-ao3')).toEqual({
+          error: expect.stringMatching(/add_on_full/),
+        })
+      })
+      await as(await person('o1'), async () => {
+        expect(await pick('A-ao3o', 'G-ao3', 'o1')).toEqual({
+          error: expect.stringMatching(/add_on_full/),
+        })
+        // The organizer adds one after its last day, and for a gifted guest.
+        expect(await pick('A-ao4o', 'G-ao4', 'o1', 'past')).toEqual({ rows: 1 })
+      })
+      // The public page counts them, never who.
+      await keep('A-k4', 'G-ao4', 'past')
+      expect(
+        (await db.query(`SELECT * FROM "public_add_ons_taken"('T1') ORDER BY 1`)).rows
+      ).toEqual([
+        { addOnId: 'boat', taken: 2 },
+        { addOnId: 'past', taken: 1 },
+      ])
+      // A guest turned down frees their place.
+      await db.query(`UPDATE "Guest" SET status = 'declined' WHERE id = 'G-ao2'`)
+      await as(await person('g-ao3'), async () => {
+        expect(await pick('A-ao3b', 'G-ao3', 'g-ao3')).toEqual({ rows: 1 })
+        // Read as the owner: guests don't read the history.
+        await db.exec('RESET ROLE')
+        expect(
+          (
+            await db.query(
+              `SELECT kind, actor, amount FROM "GuestEvent" WHERE "adjustmentId" = 'A-ao3b'`
+            )
+          ).rows
+        ).toEqual([{ kind: 'charge_added', actor: 'guest', amount: 8500 }])
+      })
+    } finally {
+      await db.query(`DELETE FROM "BalanceAdjustment" WHERE "tripId" = 'T1'`)
+      await db.query(`DELETE FROM "AgreementSignature" WHERE id LIKE 'S-G-ao%'`)
+      await db.query(`DELETE FROM "Guest" WHERE id LIKE 'G-ao%'`)
+      await db.query(`UPDATE "Trip" SET "addOns" = '[]' WHERE id = 'T1'`)
+    }
+  })
+
   it("keeps a guest's balance adjustments to the trip and that guest: removed, never edited or deleted", async () => {
     const adjust = (id: string, trip: string, guest: string, kind = 'credit', cents = 300) =>
       `INSERT INTO "BalanceAdjustment" (id, "tripId", "guestId", kind, "amountCents", reason, "createdByUserId") VALUES ('${id}', '${trip}', '${guest}', '${kind}', ${cents}, 'Drove the van', 'o1')`

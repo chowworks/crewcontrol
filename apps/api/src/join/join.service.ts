@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
@@ -34,6 +35,7 @@ import {
   roomPrice,
   paymentMethodLabel,
   roomsPricedApart,
+  type AddOnPick,
   type ClaimInput,
   type JoinInput,
   type SignNowInput,
@@ -46,8 +48,10 @@ import {
   type PaymentReport,
 } from '../trips/trip-types'
 import { roomFull, TripsService } from '../trips/trips.service'
+import { addOnRefusal } from '../trips/add-ons'
 import {
   agreementPreview,
+  money,
   organizerTerms,
   hashOf,
   organizerWords,
@@ -491,6 +495,15 @@ export class JoinService {
         (trip.collectsPayments && roomsPricedApart(trip.rooms, trip.costPerPersonCents)))
     )
       throw new BadRequestException('Pick a room to join')
+    // Add-ons picked as they sign (issue #14): offered, open and with a place left; never on a gift (no prices).
+    const addOns = (input.addOnIds ?? []).map((id) => {
+      const a = trip.addOns.find((x) => x.id === id)
+      if (!a || !signs || input.gift)
+        throw new ConflictException('That add-on isn’t offered any more. Open the page again.')
+      if (a.closed) throw new ConflictException(`The last day to add ${a.name} has passed.`)
+      if (a.left === 0) throw new ConflictException(`${a.name} is full: every place was taken.`)
+      return a
+    })
     const tripId = await this.tripId(slug)
     // The refund terms kept with the signature name the organizers as the agreement does.
     const organizers = organizerWords({
@@ -546,8 +559,27 @@ export class JoinService {
                 ...(onBehalf ? { signedByUserId: caller.userId } : {}),
                 ipAddress: from.ip.slice(0, 64),
                 userAgent: from.userAgent.slice(0, 500),
+                // The add-ons they picked, as the form showed them; their charges are added just below.
+                addOns: addOns.map((a) => ({ name: a.name, priceCents: a.priceCents })),
               },
             })
+          // Each add-on is a charge on their balance, at the trip's price for it (add_on_fits).
+          for (const a of addOns)
+            await tx.balanceAdjustment
+              .create({
+                data: {
+                  tripId,
+                  guestId: guest.id,
+                  kind: 'charge',
+                  amountCents: a.priceCents,
+                  reason: a.name,
+                  addOnId: a.id,
+                  createdByUserId: caller.userId,
+                },
+              })
+              .catch((err: unknown) => {
+                throw addOnRefusal(err, a.name, onBehalf ? firstName : 'You') ?? err
+              })
           if (!termsOfUse.accepted) await this.terms.record(tx, caller.userId, ['use'], from)
           guestId = guest.id
         })
@@ -691,6 +723,54 @@ export class JoinService {
     // The giver and the trip's owners hear that the gift was claimed (owner's decision, 2026-11-28).
     if (gifted) await this.trips.sendGiftClaimed(input.gift!, input.name, trip.name, webUrl())
     return joined
+  }
+
+  /**
+   * A guest adds an add-on after signing (issue #14; owner's decision, 2026-12-18), for themselves or a traveler they
+   * look after: a charge on that traveler's balance like the organizer's own (no new signature), with a line in their
+   * history and an email to the trip's owners. Only one who signed, isn't turned down and whose spot isn't a gift.
+   */
+  async pickAddOn(slug: string, input: AddOnPick, caller: Caller): Promise<JoinView> {
+    const { trip, me, managed } = await this.view(slug, caller)
+    const g = [me, ...managed].find((x) => x?.id === input.guestId)
+    if (!g) throw new NotFoundException('Join the trip first')
+    const a = trip.addOns.find((x) => x.id === input.addOnId)
+    if (!a) throw new ConflictException('That add-on isn’t offered any more. Open the page again.')
+    const who = g === me ? 'You' : g.firstName
+    if (!g.agreement) throw new BadRequestException('Sign the trip agreement first')
+    if (g.status === 'declined' || g.adjustments.some((x) => x.kind === 'gift'))
+      throw new ForbiddenException(`${a.name} can’t be added for ${who === 'You' ? 'you' : who}.`)
+    if (g.adjustments.some((x) => x.addOnId === a.id))
+      throw new ConflictException(`${who} already ${who === 'You' ? 'have' : 'has'} ${a.name}.`)
+    if (a.closed) throw new ConflictException(`The last day to add ${a.name} has passed.`)
+    if (a.left === 0) throw new ConflictException(`${a.name} is full: every place was taken.`)
+    const tripId = await this.tripId(slug)
+    await this.prisma.balanceAdjustment
+      .create({
+        data: {
+          tripId,
+          guestId: g.id,
+          kind: 'charge',
+          amountCents: a.priceCents,
+          reason: a.name,
+          addOnId: a.id,
+          createdByUserId: caller.userId,
+        },
+      })
+      .catch((err: unknown) => {
+        throw addOnRefusal(err, a.name, who) ?? err
+      })
+    await this.trips.sendAddOnPicked(
+      tripId,
+      {
+        guestName: `${g.firstName} ${g.lastName}`.trim(),
+        name: a.name,
+        price: money(a.priceCents),
+        tripName: trip.name,
+      },
+      webUrl()
+    )
+    return this.view(slug, caller)
   }
 
   /**

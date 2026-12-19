@@ -170,7 +170,7 @@ Someone already on the trip? Open their Details and tap "Gift this spot". It cov
     key: 'public-vs-crew',
     topic: 'tripPage',
     question: 'What can people see before they sign up, and what’s only for my crew?',
-    answer: `Anyone with the link, once the trip is published: the trip's name, place, dates and description, your name, photos, highlights, your sections set to Everyone, key dates (except ones ticked "Only organizers"), the price and payment plan, how many spots are left and how many are going and joining, the rooms if guests pick their own, the floor plan if you share it (with no names), and the trip's Questions with the answers you shared with everyone. Accepted guests' names show only if you turn on "Show accepted guests' names", as first name and last initial.
+    answer: `Anyone with the link, once the trip is published: the trip's name, place, dates and description, your name, photos, highlights, your sections set to Everyone, key dates (except ones ticked "Only organizers"), the price and payment plan, how many spots are left and how many are going and joining, the rooms if guests pick their own, your add-ons with their prices and places left (never who took them), the floor plan if you share it (with no names), and the trip's Questions with the answers you shared with everyone. Accepted guests' names show only if you turn on "Show accepted guests' names", as first name and last initial.
 
 Only people who joined: how to pay you (on an accept-first trip, only once you've accepted them), their own balance and payments, their signed agreement, and answers you gave just to them. Announcements and sections set to "Accepted guests only" show only to accepted guests. You can also email one to your Interested list, but they don't see it on the trip page.
 
@@ -353,6 +353,17 @@ Guests never see it: it's not on the trip page, their own trip page or their ema
 
 For a bill to pay, like the house or a chef, add it under Vendor costs in Trip Financials instead, so it counts toward what the trip costs.`,
     pages: ['editor:basics', 'control'],
+  },
+  {
+    key: 'add-ons',
+    topic: 'payments',
+    question: 'Can guests pay for extras, like a boat day or an airport transfer?',
+    answer: `Yes, with the paid feature for it. In the editor's Pricing step, under Add-ons, tap "Add an add-on" and give it a name and a price per guest, like "Boat day", $85. You can also set how many places it has and the last day to add it.
+
+Guests see your add-ons on the trip page. They can tick them when they sign, or add one later from their own trip page. Each one goes on their balance with their last payment, and you get an email when someone adds one after signing. Nobody signs anything again for it.
+
+To add one for a guest yourself, open their Details on Trip Control and choose Add a credit or charge, then Add-on. To take one off, remove it in their Details. Trip Financials shows who has each add-on, and the Guests & Balances spreadsheet has a column for each.`,
+    pages: ['editor:pricing', 'control'],
   },
   {
     key: 'announce-interested',

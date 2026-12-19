@@ -78,6 +78,7 @@ export interface TripState {
   highlights: unknown
   keyDates: unknown
   sections?: unknown
+  addOns?: unknown
   maxGuests: number | null
   joinMode: string
   refundPolicy: string
@@ -217,6 +218,7 @@ export function tripChanges(before: TripState, after: TripState): TripFieldChang
   add(before.paymentReminderDays !== after.paymentReminderDays, 'reminders')
   add(!same(before.paymentMethods, after.paymentMethods), 'paymentMethods')
   add(before.paymentInstructions !== after.paymentInstructions, 'paymentInstructions')
+  add(!same(before.addOns ?? [], after.addOns ?? []), 'addOns')
   add(
     !!a.vendorCosts !== !!b.vendorCosts,
     'vendorCosts',

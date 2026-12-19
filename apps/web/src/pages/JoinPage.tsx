@@ -26,6 +26,7 @@ import { Dialog } from '@/components/Dialog'
 import { Logo } from '@/components/Logo'
 import { RoomCard } from '@/components/RoomCard'
 import { useToast } from '@/components/Toast'
+import { addOnOpen, addOnStatus } from '@/components/AddOnsList'
 import { ApiError, api } from '@/lib/api'
 import { dateRange, money, shortDate } from '@/lib/format'
 import { nothingDue, owed, paymentStatus, shown, totalDueCents } from '@/lib/payments'
@@ -412,6 +413,10 @@ function JoinForm({
   const [tried, setTried] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Add-ons ticked to pick as they sign (issue #14): never on a gift, whose guest sees no prices.
+  const offered = signs && !gifted ? trip.addOns.filter(addOnOpen) : []
+  const [picked, setPicked] = useState<string[]>([])
+  const pickedNow = picked.filter((id) => offered.some((a) => a.id === id))
   const alertRef = useRef<HTMLParagraphElement>(null)
   // The agreement is read to its end before signing; a changed agreement is read again. The box stays tickable (a
   // screen reader can read it without scrolling it); Sign says what's missing.
@@ -446,6 +451,7 @@ function JoinForm({
       typedName: '',
       agreed: false,
     }))
+    setPicked([])
     setLeft({})
     setTried(false)
   }
@@ -489,6 +495,7 @@ function JoinForm({
       ...(termsAsked ? { termsVersion: termsOfUse.version, termsAgreed: draft.termsAccepted } : {}),
       ...(behalf ? { onBehalf: true } : {}),
       ...(gifted && !behalf ? { gift } : {}),
+      ...(pickedNow.length > 0 ? { addOnIds: pickedNow } : {}),
     }
     try {
       onChange(await api.join(trip.slug, body))
@@ -748,6 +755,52 @@ function JoinForm({
               placeholder="Their name"
             />
           </label>
+        </fieldset>
+      )}
+
+      {offered.length > 0 && (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1 text-lg font-extrabold">Add-ons (optional)</legend>
+          <p className="-mt-1 text-sm text-muted">
+            Each one goes on {behalf ? 'their' : 'your'} balance, with the last payment. You can
+            also add them later on your trip page.
+          </p>
+          {offered.map((a) => {
+            const status = addOnStatus(a)
+            return (
+              <label
+                key={a.id}
+                className="flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl bg-ground px-4 py-3"
+              >
+                <input
+                  type="checkbox"
+                  className="mt-0.5 h-5 w-5 shrink-0 accent-royal"
+                  checked={picked.includes(a.id)}
+                  onChange={(e) =>
+                    setPicked((p) =>
+                      e.target.checked ? [...p, a.id] : p.filter((x) => x !== a.id)
+                    )
+                  }
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold text-ink">{a.name}</span>
+                  {status && <span className="block text-sm text-muted">{status}</span>}
+                </span>
+                <span className="shrink-0 font-semibold text-royal">{money(a.priceCents)}</span>
+              </label>
+            )
+          })}
+          {pickedNow.length > 0 && (
+            <p className="text-sm font-semibold text-ink">
+              Add-ons:{' '}
+              {money(
+                offered
+                  .filter((a) => pickedNow.includes(a.id))
+                  .reduce((n, a) => n + a.priceCents, 0)
+              )}{' '}
+              on top of the trip price.
+            </p>
+          )}
         </fieldset>
       )}
 
@@ -1416,7 +1469,7 @@ export function MyPayments({
                 <span className="font-semibold">{adjustmentAmount(a)}</span>{' '}
                 <span className="text-body">· {a.reason}</span>
               </span>
-              <span className="text-muted">From {organizer}</span>
+              <span className="text-muted">{a.addOnId ? 'Add-on' : `From ${organizer}`}</span>
             </li>
           ) : (
             <li

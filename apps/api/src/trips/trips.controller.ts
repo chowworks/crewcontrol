@@ -21,6 +21,7 @@ import { runAsPublic } from '../core/tenant-context'
 import { ClerkService } from '../auth/clerk.service'
 import { MembershipsService } from '../memberships/memberships.service'
 import { AdminOnly, CurrentCaller, SignedInGuard } from '../auth/signed-in.guard'
+import { addOnsChanged } from './add-ons'
 import {
   parseAdjustment,
   parseGift,
@@ -118,6 +119,8 @@ export class TripsController {
     await this.splitPaymentsOn([], input.paymentMethods, () =>
       this.memberships.has(caller.userId, 'split_payments')
     )
+    if (input.addOns.length && !(await this.memberships.has(caller.userId, 'add_ons')))
+      throw new ForbiddenException('Add-ons is a paid feature')
     return this.trips.create(input, caller, parseSlug(body))
   }
 
@@ -404,6 +407,13 @@ export class TripsController {
         input.paymentMethods,
         () => this.memberships.tripHas(id, 'split_payments')
       )
+    // Add-ons are a paid feature (issue #14): a trip that lost it can still take them off, never add or change one.
+    if (
+      input.addOns.length &&
+      addOnsChanged((await this.trips.get(id, caller)).addOns, input.addOns) &&
+      !(await this.memberships.tripHas(id, 'add_ons'))
+    )
+      throw new ForbiddenException('Add-ons is a paid feature')
     return this.trips.update(id, input, caller, parseSlug(body))
   }
 

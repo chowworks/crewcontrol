@@ -17,6 +17,7 @@ import { QuestionsSection } from './GuestQuestions'
 import { hasJoined, MyTripPanel } from './JoinPage'
 import { NotFoundPage } from './NotFoundPage'
 import { OrganizerRoom } from './OrganizerRoom'
+import { MyAddOns } from './MyAddOns'
 import { GiftNotesSection, useGiftNotes } from './GiftNotes'
 import { GiftVideoButton } from '@/components/GiftVideo'
 import { Gift } from 'lucide-react'
@@ -187,6 +188,19 @@ export function GuestTripPage() {
               announcements: <AnnouncementsSection slug={slug} />,
             }
           : undefined
+      }
+      // Add-ons (issue #14): a guest on the trip adds them here; someone opening a gift sees no prices.
+      addOns={
+        mine ? (
+          <MyAddOns
+            trip={trip}
+            view={view}
+            onChange={(v) => {
+              setView(v)
+              api.getPublicTrip(slug).then(setTrip, () => {})
+            }}
+          />
+        ) : gift && token ? null : undefined
       }
       // An accepted guest sees every section, those for accepted guests only included (issue #85).
       sections={view?.sections ?? trip.sections}

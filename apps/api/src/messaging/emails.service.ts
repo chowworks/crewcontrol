@@ -41,6 +41,7 @@ const GROUP_NAMES: Record<VariableGroup, string> = {
   vendor: 'Vendor payment',
   organizerDate: 'Organizer-only date',
   giftClaimed: 'Gift claimed',
+  addOn: 'Add-on added',
   dropOut: 'Dropped out',
   help: 'Help question',
 }
@@ -358,6 +359,22 @@ export class EmailsService {
         `The "organizer_date_reminder" email failed: ${err instanceof Error ? err.message : 'unknown'}`
       )
       return false
+    }
+  }
+
+  /** To the trip's owners when a guest adds an add-on after signing (issue #14). Logged, never thrown. */
+  async sendAddOnPicked(
+    addOn: NonNullable<EmailContext['addOn']>,
+    to: string,
+    tripId: string
+  ): Promise<void> {
+    try {
+      const email = render(await this.template(this.kindOf('add_on_picked')), { addOn })
+      await this.deliver('add_on_picked', { to, ...email }, { id: tripId })
+    } catch (err) {
+      this.logger.error(
+        `The "add_on_picked" email failed: ${err instanceof Error ? err.message : 'unknown'}`
+      )
     }
   }
 

@@ -38,6 +38,7 @@ const LABEL: Record<TripChangeField, string> = {
   confirmReceipts: 'confirming forwarded receipts',
   waitlistBuffer: 'the waitlist buffer',
   lateNudges: 'late payment nudges',
+  addOns: 'the add-ons',
 }
 
 /** "a", "a and b", "a, b and c". */

@@ -35,6 +35,7 @@ import {
   type ClaimInput,
   type SignNowInput,
   type JoinInput,
+  type AddOnPick,
   type JoinMode,
   type JoinView,
   type MyActions,
@@ -256,6 +257,9 @@ export const api = {
   getJoin: (slug: string, gift?: string) =>
     request<JoinView>(`/join/${slug}${gift ? `?gift=${encodeURIComponent(gift)}` : ''}`),
   join: (slug: string, input: JoinInput) => request<JoinView>(`/join/${slug}`, json('POST', input)),
+  // Adding an add-on after signing (issue #14), for the caller or a traveler they look after.
+  pickAddOn: (slug: string, input: AddOnPick) =>
+    request<JoinView>(`/join/${slug}/add-ons`, json('POST', input)),
   // "That's me": a traveler takes over the place someone signed them up with.
   // Removed as an organizer after taking a spot: signing the trip agreement to keep it.
   signNow: (slug: string, input: SignNowInput) =>

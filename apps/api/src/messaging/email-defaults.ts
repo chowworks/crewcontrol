@@ -111,6 +111,17 @@ ${plan('Your')}
 <p><a href="{{giftClaimed.link}}" style="display:inline-block;background:#5A2D91;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px;">Open Trip Control</a></p>`,
   },
   {
+    kind: 'add_on_picked',
+    name: 'Add-on added',
+    when: 'To the trip’s owners when a guest who already signed adds an add-on on their trip page, like a boat day.',
+    groups: ['addOn'],
+    subject: '{{addOn.guestName}} added {{addOn.name}}: {{addOn.tripName}}',
+    body: `<p>Hi {{addOn.firstName}},</p>
+<p>{{addOn.guestName}} added <strong>{{addOn.name}}</strong> ({{addOn.price}}) to their spot on <strong>{{addOn.tripName}}</strong>. It’s on their balance now, with their last payment.</p>
+<p>To take it off, open their Details in Trip Control and remove the charge.</p>
+<p><a href="{{addOn.link}}" style="display:inline-block;background:#5A2D91;color:#ffffff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px;">Open Trip Control</a></p>`,
+  },
+  {
     kind: 'room_assigned',
     name: 'Your room',
     when: 'To each guest the room planner moves, when the organizer applies the plan and ticks “Email the guests their new room”.',
@@ -674,6 +685,14 @@ export function sampleContext(guest: PreviewGuest): Required<EmailContext> {
       firstName: 'Nia',
       guestName: 'Marcus Reed',
       giverName: 'Nia',
+      tripName: 'Aruba Crew Getaway 2028',
+      link: 'https://travel-hq.app/organize/sample/control',
+    },
+    addOn: {
+      firstName: 'Nia',
+      guestName: 'Marcus Reed',
+      name: 'Boat day',
+      price: '$85',
       tripName: 'Aruba Crew Getaway 2028',
       link: 'https://travel-hq.app/organize/sample/control',
     },

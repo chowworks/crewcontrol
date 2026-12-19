@@ -21,6 +21,9 @@ import {
   ownPartOf,
   tripEnded,
   tripStarted,
+  tripToday,
+  type PublicAddOn,
+  type TripAddOn,
   paymentPlan,
   roomPrice,
   type BalanceAdjustment,
@@ -153,6 +156,31 @@ const photos = (row: TripRow) => row.photos as unknown as TripPhoto[]
 export const sectionsOf = (row: Pick<TripRow, 'sections'>): TripSection[] =>
   (row.sections as unknown as TripSection[] | null) ?? []
 
+/** The trip's add-ons as stored (issue #14); a trip saved before them has none. */
+export const addOnsOf = (row: Pick<TripRow, 'addOns'>): TripAddOn[] =>
+  (row.addOns as unknown as TripAddOn[] | null) ?? []
+
+/**
+ * The add-ons guests may see (issue #14): none on a trip that doesn't collect payments or doesn't have the paid
+ * feature, and for each how many places are left (never who took them) and whether its last day passed.
+ */
+export function publicAddOns(
+  row: Pick<TripRow, 'addOns' | 'collectsPayments' | 'endDate' | 'timeZone'>,
+  taken: Map<string, number>,
+  now = new Date()
+): PublicAddOn[] {
+  if (!row.collectsPayments) return []
+  const today = tripToday(row.timeZone, now)
+  return addOnsOf(row).map((a) => ({
+    id: a.id,
+    name: a.name,
+    priceCents: a.priceCents,
+    lastDay: a.lastDay,
+    left: a.limit === null ? null : Math.max(0, a.limit - (taken.get(a.id) ?? 0)),
+    closed: today > (a.lastDay ?? row.endDate),
+  }))
+}
+
 /** Every photo on the trip, its sections' photos after its own: what the export takes and deletion erases. */
 export const allPhotosOf = (row: Pick<TripRow, 'photos' | 'sections'>): TripPhoto[] => [
   ...(row.photos as unknown as TripPhoto[]),
@@ -211,6 +239,11 @@ export function toPublicTrip(
     floorPlan?: SharedRoomPlan | null
     /** The names on gift links that hold a spot and aren't claimed yet (public_gift_names). */
     giftNames?: string[]
+    /**
+     * How many guests took each add-on (public_add_ons_taken), when the trip has the paid feature (issue #14); left
+     * out, guests see no add-ons.
+     */
+    addOnTaken?: Map<string, number>
   }
 ): PublicTrip {
   const approved = row.guests.filter((g) => g.status === 'approved')
@@ -291,6 +324,7 @@ export function toPublicTrip(
     // The question and its answer only: never who asked (issue #13).
     faq: (row.faq ?? []).map((f) => ({ id: f.id, question: f.question, answer: f.answer ?? '' })),
     floorPlan: row.floorPlan ?? null,
+    addOns: row.addOnTaken ? publicAddOns(row, row.addOnTaken) : [],
   }
 }
 
@@ -303,6 +337,7 @@ export function toSignedAgreement(sig: SignatureRow): SignedAgreement {
     signedAt: sig.signedAt.toISOString(),
     ipAddress: sig.ipAddress,
     userAgent: sig.userAgent,
+    addOns: (sig.addOns as unknown as { name: string; priceCents: number }[] | null) ?? [],
   }
 }
 
@@ -340,6 +375,7 @@ export const adjustmentsOf = (rows: AdjustmentRow[] | undefined): BalanceAdjustm
       reason: row.reason,
       createdAt: row.createdAt.toISOString(),
       removedAt: row.removedAt?.toISOString() ?? null,
+      addOnId: row.addOnId ?? null,
     }))
 
 /** The trip's payment plan at its price now: what the agreement quotes and a new signature keeps. */
@@ -512,6 +548,7 @@ export function toOrganizerTrip(
     highlights: row.highlights as unknown as TripHighlight[],
     keyDates: row.keyDates as unknown as TripKeyDate[],
     sections: sectionsOf(row),
+    addOns: addOnsOf(row),
     maxGuests: row.maxGuests,
     joinMode: row.joinMode as JoinMode,
     refundPolicy: row.refundPolicy as RefundPolicy,

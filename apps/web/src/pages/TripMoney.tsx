@@ -66,9 +66,47 @@ const statusOf = (g: Guest) =>
 const outlined =
   'inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-royal px-3 text-sm font-semibold text-royal hover:bg-royal-pale'
 
+/**
+ * The trip's add-ons with who has each (issue #14): guests not turned down whose charge for it still counts, in sign-up
+ * order. An add-on taken off the trip still shows while guests have it, by the name on their charge.
+ */
+export function addOnTakers(trip: OrganizerTrip) {
+  const line = signupOrder(trip.guests).filter((g) => g.status !== 'declined')
+  const has = (g: Guest, id: string) => g.adjustments.find((a) => a.addOnId === id && !a.removedAt)
+  const ids = [
+    ...trip.addOns.map((a) => a.id),
+    ...line.flatMap((g) =>
+      g.adjustments.flatMap((a) => (a.addOnId && !a.removedAt ? [a.addOnId] : []))
+    ),
+  ]
+  return [...new Set(ids)].flatMap((id) => {
+    const addOn = trip.addOns.find((a) => a.id === id)
+    const takers = line.flatMap((g) => {
+      const charge = has(g, id)
+      return charge ? [{ g, cents: charge.amountCents, name: charge.reason }] : []
+    })
+    if (!addOn && takers.length === 0) return []
+    return [
+      {
+        id,
+        name: addOn?.name ?? takers[0].name,
+        limit: addOn?.limit ?? null,
+        takers,
+        cents: takers.reduce((n, t) => n + t.cents, 0),
+      },
+    ]
+  })
+}
+
 /** Guests and balances as spreadsheet rows: Trip Financials' export, and part of Download everything. */
 export function guestRows(trip: OrganizerTrip): Cell[][] {
   const rows = signupOrder(trip.guests).map((g) => ({ g, m: moneyOf(g) }))
+  // One column per add-on (issue #14): what the guest's charge for it is, blank when they don't have it.
+  const addOns = addOnTakers(trip)
+  const addOnCell = (g: Guest, id: string) => {
+    const charge = g.adjustments.find((a) => a.addOnId === id && !a.removedAt)
+    return charge ? amount(charge.amountCents) : null
+  }
   return [
     [
       'Guest',
@@ -82,6 +120,7 @@ export function guestRows(trip: OrganizerTrip): Cell[][] {
       'Balance',
       'Joined',
       'Spot Paid',
+      ...addOns.map((a) => `Add-on: ${a.name}`),
     ],
     ...rows.map(({ g, m }) => [
       `${g.firstName} ${g.lastName}`.trim(),
@@ -95,6 +134,7 @@ export function guestRows(trip: OrganizerTrip): Cell[][] {
       g.terms ? amount(m.left) : null,
       stamp(g.createdAt),
       stamp(g.spotPaidAt),
+      ...addOns.map((a) => addOnCell(g, a.id)),
     ]),
   ]
 }
@@ -263,6 +303,7 @@ export function MoneyCard({
   for (const x of trip.gifts)
     if (!x.claimedAt) giftLine(x.giverName).who.push(`${x.name} (not claimed yet)`)
   const gifted = [...gifts.values()].reduce((n, x) => n + x.cents, 0)
+  const addOns = addOnTakers(trip)
   const legend = (label: string, cents: number, swatch: string) => (
     <div className="flex items-center gap-2">
       <span aria-hidden="true" className={`h-3 w-3 shrink-0 rounded-full ${swatch}`} />
@@ -361,6 +402,35 @@ export function MoneyCard({
                       <div className="text-sm text-body">{x.who.join(' · ')}</div>
                     </div>
                     <div className="shrink-0 font-semibold">{money(x.cents)}</div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {addOns.length > 0 && (
+            <div>
+              <h3 className="mb-2 text-sm font-semibold text-muted">Add-ons</h3>
+              <ul className="flex flex-col divide-y divide-rule">
+                {addOns.map((a) => (
+                  <li key={a.id} className="flex items-center justify-between gap-3 py-2">
+                    <div className="min-w-0">
+                      <div className="font-semibold">
+                        {a.name}{' '}
+                        <span className="font-normal text-muted">
+                          ·{' '}
+                          {a.limit === null ? a.takers.length : `${a.takers.length} of ${a.limit}`}{' '}
+                          {a.takers.length === 1 && a.limit === null ? 'guest' : 'guests'}
+                        </span>
+                      </div>
+                      {a.takers.length > 0 && (
+                        <div className="text-sm text-body">
+                          {a.takers
+                            .map((t) => `${t.g.firstName} ${t.g.lastName}`.trim())
+                            .join(' · ')}
+                        </div>
+                      )}
+                    </div>
+                    <div className="shrink-0 font-semibold">{money(a.cents)}</div>
                   </li>
                 ))}
               </ul>

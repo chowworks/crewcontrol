@@ -16,7 +16,13 @@ import type { Caller } from '../auth/caller'
 import { CurrentCaller, SignedInGuard } from '../auth/signed-in.guard'
 import { RateLimiter } from '../core/rate-limit'
 import { MembershipsService } from '../memberships/memberships.service'
-import { parseClaim, parseJoin, parsePaymentReport, parseSignNow } from '../trips/trip-input'
+import {
+  parseAddOnPick,
+  parseClaim,
+  parseJoin,
+  parsePaymentReport,
+  parseSignNow,
+} from '../trips/trip-input'
 import { PrismaService } from '../prisma/prisma.service'
 import { TripsService } from '../trips/trips.service'
 import { publicGift } from './gift-link'
@@ -61,6 +67,14 @@ export class JoinController {
     const input = parseJoin(body)
     this.limit.hit(`${slug}|${caller.userId}`)
     return this.join.join(slug, input, caller, { ip: ip ?? '', userAgent: userAgent ?? '' })
+  }
+
+  // Adding an add-on after signing (issue #14): a charge on the traveler's balance, no new signature.
+  @Post(':slug/add-ons')
+  pickAddOn(@Param('slug') slug: string, @Body() body: unknown, @CurrentCaller() caller: Caller) {
+    const input = parseAddOnPick(body)
+    this.limit.hit(`${slug}|${caller.userId}`)
+    return this.join.pickAddOn(slug, input, caller)
   }
 
   // Removed as an organizer after taking a spot: signing the trip agreement to keep it (owner's decision, 2026-12-10).

@@ -11,6 +11,7 @@ import {
   BedDouble,
   CalendarCheck,
   Split,
+  PackagePlus,
   ClipboardList,
   Gem,
   Gift,
@@ -62,6 +63,7 @@ const FEATURE_ART: Record<PaidFeature, LucideIcon> = {
   home_screen_badge: BellDot,
   organizer_dates: CalendarCheck,
   split_payments: Split,
+  add_ons: PackagePlus,
 }
 
 /** Today in Eastern time (YYYY-MM-DD), the way the API decides a last day has passed. */

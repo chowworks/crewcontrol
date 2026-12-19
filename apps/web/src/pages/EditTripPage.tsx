@@ -52,6 +52,7 @@ import { GoingQuestion } from './OrganizerGoing'
 import { Dropdown, REMIND_OPTIONS } from '@/components/Dropdown'
 import { OrganizerOnlyTick } from '@/components/OrganizerOnlyTick'
 import { SplitPaymentsTick } from '@/components/SplitPaymentsTick'
+import { AddOnsCard, addOnProblem } from '@/components/AddOnsEditor'
 import {
   HighlightIcon as HighlightIconMark,
   HIGHLIGHT_ICON_LABELS,
@@ -102,6 +103,7 @@ const EMPTY: TripInput = {
   highlights: [],
   keyDates: [],
   sections: [],
+  addOns: [],
   maxGuests: null,
   joinMode: 'accept_first',
   refundPolicy: 'spot_filled',
@@ -199,6 +201,24 @@ function previewOf(
             wholeRoom: null,
           }))
       : [],
+    // Add-ons as guests will see them (issue #14), with places left counting guests who have each.
+    addOns: trip.collectsPayments
+      ? trip.addOns.map((a) => {
+          const taken = guests.filter(
+            (g) =>
+              g.status !== 'declined' &&
+              g.adjustments.some((x) => x.addOnId === a.id && !x.removedAt)
+          ).length
+          return {
+            id: a.id,
+            name: a.name,
+            priceCents: a.priceCents,
+            lastDay: a.lastDay,
+            left: a.limit === null ? null : Math.max(0, a.limit - taken),
+            closed: false,
+          }
+        })
+      : [],
     goingCount: approved.length + openGifts.length,
     spotsTaken: approved.length + openGifts.length,
     // The preview shows the page as it takes sign-ups.
@@ -294,6 +314,10 @@ export function EditTripPage() {
   const [organizerDates, setOrganizerDates] = useState<boolean | null>(null)
   // Some payments paid a different way is a paid feature too (split_payments, 2026-12-17).
   const [paidElsewhereFeature, setPaidElsewhereFeature] = useState<boolean | null>(null)
+  // And add-ons (issue #14).
+  const [addOnsFeature, setAddOnsFeature] = useState<boolean | null>(null)
+  // A save was tried with an add-on missing its name or price: say so beside the field.
+  const [addOnsTried, setAddOnsTried] = useState(false)
   useEffect(() => {
     const ask = id
       ? api.getTripFeatures(id)
@@ -302,10 +326,12 @@ export function EditTripPage() {
       (f) => {
         setOrganizerDates(f.includes('organizer_dates'))
         setPaidElsewhereFeature(f.includes('split_payments'))
+        setAddOnsFeature(f.includes('add_ons'))
       },
       () => {
         setOrganizerDates(false)
         setPaidElsewhereFeature(false)
+        setAddOnsFeature(false)
       }
     )
   }, [id])
@@ -468,12 +494,14 @@ export function EditTripPage() {
           trip.costPerPersonCents,
           trip.options.costSplit === 'room' && roomsPricedApart(rooms, trip.costPerPersonCents)
         ) !== null)
+    const addOnsBad = pays && trip.addOns.some((a) => addOnProblem(a))
+    if (addOnsBad) setAddOnsTried(true)
     // A problem can sit on another step than this one: open that step, where it shows beside its field.
     const problemStep = goingPhoneProblem
       ? 2
       : roomsBad
         ? 3
-        : roomPricesBad
+        : roomPricesBad || addOnsBad
           ? 4
           : methodsBad || planBad
             ? 5
@@ -1241,6 +1269,14 @@ export function EditTripPage() {
                       setRooms={setRooms}
                       organizerRoomId={organizerRoomId}
                     />
+                    {addOnsFeature !== null && (
+                      <AddOnsCard
+                        addOns={trip.addOns}
+                        onChange={(v) => set('addOns', v)}
+                        locked={!addOnsFeature}
+                        showProblems={addOnsTried}
+                      />
+                    )}
                   </>
                 ) : (
                   <NeedsTrip />
