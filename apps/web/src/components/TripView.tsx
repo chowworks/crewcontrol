@@ -16,6 +16,7 @@ import { SampleTripBadge } from './SampleTripBadge'
 import { TripSectionView } from './TripSectionView'
 import { ItineraryView } from './ItineraryView'
 import { RichText } from './RichText'
+import { AddOnsList } from './AddOnsList'
 
 const h2 = 'text-[26px] font-extrabold'
 
@@ -38,6 +39,7 @@ export function TripView({
   myRoom,
   gift,
   notes,
+  addOns,
 }: {
   trip: PublicTrip
   preview?: boolean
@@ -69,6 +71,11 @@ export function TripView({
   gift?: ReactNode
   /** Notes for the trip's gifted guests (owner's decisions, 2026-12-06), after Key dates, for the guests writing them. */
   notes?: ReactNode
+  /**
+   * The add-ons section (issue #14): the trip's list unless given; a signed-in guest's page gives theirs with Add
+   * buttons, and null hides it (a gifted guest sees no prices).
+   */
+  addOns?: ReactNode
 }) {
   const cover = trip.photos[0]
   // Once sign-ups close, nobody is still joining (issue #88).
@@ -303,6 +310,19 @@ export function TripView({
               {floorPlan}
             </section>
           )}
+
+          {addOns === undefined
+            ? trip.addOns.length > 0 && (
+                <AddOnsList
+                  addOns={trip.addOns}
+                  footer={
+                    <p className="text-sm text-muted">
+                      Pick them when you join, or later on your trip page.
+                    </p>
+                  }
+                />
+              )
+            : addOns}
 
           {questions}
         </main>

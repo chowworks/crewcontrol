@@ -18,6 +18,7 @@ const guest = (kind: GuestEvent['kind']): TripLogEntry => ({
     amount: null,
     reason: null,
     byName: null,
+    addOn: false,
   },
 })
 const change = (c: Extract<TripLogEntry, { kind: 'change' }>['change']): TripLogEntry => ({

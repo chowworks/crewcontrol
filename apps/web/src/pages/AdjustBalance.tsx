@@ -2,7 +2,7 @@
 // organizer outside the app; once they've agreed, the organizer corrects the books here with a credit or a charge and
 // a reason. Not a payment, and the signed price never changes: an adjustment sits beside it. Never edited: removing
 // one asks first, and it stays in the guest's history.
-import type { BalanceAdjustment, BalanceAdjustmentInput, Guest } from '@cc/types'
+import type { BalanceAdjustment, BalanceAdjustmentInput, Guest, TripAddOn } from '@cc/types'
 import { useState, type FormEvent } from 'react'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { Dialog } from '@/components/Dialog'
@@ -22,13 +22,17 @@ const day = (iso: string) =>
   new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 
 const KINDS = [
-  { kind: 'credit', label: 'Credit', line: 'Lowers their balance' },
-  { kind: 'charge', label: 'Charge', line: 'Raises their balance' },
+  { kind: 'credit', label: 'Credit', line: 'Take money off' },
+  { kind: 'charge', label: 'Charge', line: 'Add a cost' },
 ] as const
 
-/** "−$50.00 credit", "+$40.00 charge", "−$1,600.00 gift": which way it moves the balance, in words and a sign. */
-export const adjustmentAmount = (a: Pick<BalanceAdjustment, 'kind' | 'amountCents'>) =>
-  `${a.kind === 'charge' ? '+' : '−'}${money(a.amountCents)} ${a.kind}`
+/**
+ * "−$50.00 credit", "+$40.00 charge", "−$1,600.00 gift", "+$85.00 add-on": which way it moves the balance, in words and
+ * a sign.
+ */
+export const adjustmentAmount = (
+  a: Pick<BalanceAdjustment, 'kind' | 'amountCents'> & { addOnId?: string | null }
+) => `${a.kind === 'charge' ? '+' : '−'}${money(a.amountCents)} ${a.addOnId ? 'add-on' : a.kind}`
 
 /** Adding a credit or charge to a guest's balance: which, how much, and why. Every problem shows beside its field. */
 export function AdjustBalance({
@@ -37,15 +41,26 @@ export function AdjustBalance({
   onAdjust,
   onClose,
   error,
+  addOns = [],
+  full = [],
 }: {
   g: Guest
   /** The trip has guests pay before they're accepted, so payments that arrive hold a spot. */
   payFirst: boolean
+  /** The trip's add-ons (issue #14): the organizer can add one for the guest, a gifted guest too (who
+   * then sees nothing to pay: giftCovers). */
+  addOns?: TripAddOn[]
+  /** Add-ons with every place taken: the database refuses another. */
+  full?: string[]
   onAdjust: (guest: Guest, input: BalanceAdjustmentInput) => Promise<boolean>
   onClose: () => void
   error?: string | null
 }) {
-  const [kind, setKind] = useState<BalanceAdjustmentInput['kind']>('credit')
+  const [kind, setKind] = useState<BalanceAdjustmentInput['kind'] | 'addOn'>('credit')
+  const has = (id: string) => g.adjustments.some((a) => a.addOnId === id && !a.removedAt)
+  const off = (id: string) => has(id) || full.includes(id)
+  const [addOnId, setAddOnId] = useState<string | null>(null)
+  const addOn = addOns.find((a) => a.id === addOnId) ?? null
   const [amount, setAmount] = useState('')
   const [reason, setReason] = useState('')
   const [tried, setTried] = useState(false)
@@ -57,20 +72,26 @@ export function AdjustBalance({
     ? totalDueCents(g.terms) - g.terms.paidCents - g.terms.pendingCents
     : Infinity
   const problems: Record<string, string> = {}
-  if (!cents) problems.amount = 'Enter an amount.'
+  if (kind === 'addOn') {
+    if (!addOn) problems.addOn = 'Pick an add-on.'
+  } else if (!cents) problems.amount = 'Enter an amount.'
   else if (kind === 'credit' && cents > left)
     problems.amount =
       left > 0
         ? `That’s more than the ${money(left)} ${g.firstName} has left to pay.`
         : `${g.firstName} has nothing left to pay.`
-  if (!reason.trim()) problems.reason = 'Say why, in a few words.'
+  if (kind !== 'addOn' && !reason.trim()) problems.reason = 'Say why, in a few words.'
   async function submit(e: FormEvent) {
     e.preventDefault()
     setTried(true)
     if (Object.keys(problems).length > 0) return
     setBusy(true)
     try {
-      if (await onAdjust(g, { kind, amountCents: cents, reason: reason.trim() })) onClose()
+      const input: BalanceAdjustmentInput =
+        kind === 'addOn' && addOn
+          ? { kind: 'charge', amountCents: addOn.priceCents, reason: addOn.name, addOnId: addOn.id }
+          : { kind: kind === 'addOn' ? 'charge' : kind, amountCents: cents, reason: reason.trim() }
+      if (await onAdjust(g, input)) onClose()
     } finally {
       setBusy(false)
     }
@@ -81,7 +102,7 @@ export function AdjustBalance({
       <span className="font-semibold text-[#B42318]">{problems[k]}</span>
     ) : null
   return (
-    <Dialog title={`Credit or charge for ${g.firstName}`} onClose={onClose}>
+    <Dialog title={`Change what ${g.firstName} owes`} onClose={onClose}>
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         {error && (
           <p role="alert" className="font-semibold text-[#B42318]">
@@ -90,8 +111,8 @@ export function AdjustBalance({
         )}
         <div className="rounded-xl bg-royal-pale px-4 py-3 text-sm text-ink">
           <p>
-            For what you and {g.firstName} agreed. It records the change only: no money moves, and
-            the price they signed stays as signed.
+            For something you and {g.firstName} agreed on. It only changes what they owe you: no
+            money moves, and their signed price stays the same.
           </p>
           {kind === 'credit' && payFirst && !g.spotPaidAt && g.status !== 'approved' && (
             <p className="mt-2 font-semibold">
@@ -101,8 +122,17 @@ export function AdjustBalance({
             </p>
           )}
         </div>
-        <div role="radiogroup" aria-label="Credit or charge" className="grid grid-cols-2 gap-2">
-          {KINDS.map((k) => (
+        <div
+          role="radiogroup"
+          aria-label="What kind of change"
+          className={`grid gap-2 ${addOns.length ? 'grid-cols-3' : 'grid-cols-2'}`}
+        >
+          {[
+            ...KINDS,
+            ...(addOns.length
+              ? [{ kind: 'addOn' as const, label: 'Add-on', line: 'One of your trip extras' }]
+              : []),
+          ].map((k) => (
             <button
               key={k.kind}
               type="button"
@@ -118,37 +148,77 @@ export function AdjustBalance({
             </button>
           ))}
         </div>
-        <label className="flex flex-col gap-1.5 text-sm font-semibold">
-          Amount
-          <input
-            className={field}
-            inputMode="decimal"
-            placeholder="$0"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            onBlur={touch('amount')}
-          />
-          {problem('amount')}
-        </label>
-        <label className="flex flex-col gap-1.5 text-sm font-semibold">
-          Reason
-          <input
-            className={field}
-            placeholder={kind === 'credit' ? 'Drove the van' : 'The extra night'}
-            maxLength={200}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            onBlur={touch('reason')}
-          />
-          <span className="font-normal text-muted">{g.firstName} sees this on their page.</span>
-          {problem('reason')}
-        </label>
+        {kind === 'addOn' && (
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-1 text-sm font-semibold">Which add-on?</legend>
+            {addOns.map((a) => (
+              <label
+                key={a.id}
+                className={`flex min-h-[44px] items-center gap-3 rounded-xl bg-ground px-4 ${off(a.id) ? 'opacity-60' : 'cursor-pointer'}`}
+              >
+                <input
+                  type="radio"
+                  name="add-on"
+                  className="h-5 w-5 accent-royal"
+                  disabled={off(a.id)}
+                  checked={addOnId === a.id}
+                  onChange={() => setAddOnId(a.id)}
+                />
+                <span className="flex-1 font-semibold text-ink">
+                  {a.name || 'Add-on'}
+                  {has(a.id) ? (
+                    <span className="font-normal text-muted"> · {g.firstName} has it</span>
+                  ) : (
+                    full.includes(a.id) && <span className="font-normal text-muted"> · Full</span>
+                  )}
+                </span>
+                <span className="font-semibold text-royal">{money(a.priceCents)}</span>
+              </label>
+            ))}
+            {problem('addOn')}
+          </fieldset>
+        )}
+        {kind !== 'addOn' && (
+          <>
+            <label className="flex flex-col gap-1.5 text-sm font-semibold">
+              Amount
+              <input
+                className={field}
+                inputMode="decimal"
+                placeholder="$0"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                onBlur={touch('amount')}
+              />
+              {problem('amount')}
+            </label>
+            <label className="flex flex-col gap-1.5 text-sm font-semibold">
+              Reason
+              <input
+                className={field}
+                placeholder={kind === 'credit' ? 'Drove the van' : 'The extra night'}
+                maxLength={200}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                onBlur={touch('reason')}
+              />
+              <span className="font-normal text-muted">{g.firstName} sees this on their page.</span>
+              {problem('reason')}
+            </label>
+          </>
+        )}
         <button
           type="submit"
           disabled={busy}
           className={`${filled} self-start disabled:opacity-60`}
         >
-          {kind === 'credit' ? 'Add credit' : 'Add charge'}
+          {kind === 'credit'
+            ? 'Add credit'
+            : kind === 'addOn'
+              ? addOn
+                ? `Add ${addOn.name} for ${money(addOn.priceCents)}`
+                : 'Add to their balance'
+              : 'Add charge'}
         </button>
       </form>
     </Dialog>
@@ -188,8 +258,8 @@ export function AdjustmentLine({
       )}
       {asking && (
         <ConfirmDialog
-          title={`Remove this ${a.kind}?`}
-          confirmLabel={`Remove ${a.kind}`}
+          title={`Remove this ${a.addOnId ? 'add-on' : a.kind}?`}
+          confirmLabel={`Remove ${a.addOnId ? 'add-on' : a.kind}`}
           onConfirm={() => {
             setAsking(false)
             void onRemove(g, a.id)

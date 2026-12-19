@@ -9,6 +9,7 @@ import {
   splitsWaysToPay,
   usedForPayment,
   roomsPricedApart,
+  giftCovers,
   type JoinInput,
   type JoinView,
   type MyGuest,
@@ -26,6 +27,7 @@ import { Dialog } from '@/components/Dialog'
 import { Logo } from '@/components/Logo'
 import { RoomCard } from '@/components/RoomCard'
 import { useToast } from '@/components/Toast'
+import { addOnOpen, addOnStatus } from '@/components/AddOnsList'
 import { ApiError, api } from '@/lib/api'
 import { dateRange, money, shortDate } from '@/lib/format'
 import { nothingDue, owed, paymentStatus, shown, totalDueCents } from '@/lib/payments'
@@ -417,6 +419,11 @@ function JoinForm({
   const [tried, setTried] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Add-ons ticked to pick as they sign (issue #14): never on a gift, whose guest sees no prices, and not for someone
+  // joining the waitlist, who picks them once a spot opens.
+  const offered = signs && !gifted && !theyWait ? trip.addOns.filter(addOnOpen) : []
+  const [picked, setPicked] = useState<string[]>([])
+  const pickedNow = picked.filter((id) => offered.some((a) => a.id === id))
   const alertRef = useRef<HTMLParagraphElement>(null)
   // The agreement is read to its end before signing; a changed agreement is read again. The box stays tickable (a
   // screen reader can read it without scrolling it); Sign says what's missing.
@@ -451,6 +458,7 @@ function JoinForm({
       typedName: '',
       agreed: false,
     }))
+    setPicked([])
     setLeft({})
     setTried(false)
   }
@@ -494,6 +502,7 @@ function JoinForm({
       ...(termsAsked ? { termsVersion: termsOfUse.version, termsAgreed: draft.termsAccepted } : {}),
       ...(behalf ? { onBehalf: true } : {}),
       ...(gifted && !behalf ? { gift } : {}),
+      ...(pickedNow.length > 0 ? { addOnIds: pickedNow } : {}),
     }
     try {
       onChange(await api.join(trip.slug, body))
@@ -759,6 +768,52 @@ function JoinForm({
         </fieldset>
       )}
 
+      {offered.length > 0 && (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1 text-lg font-extrabold">Add-ons (optional)</legend>
+          <p className="-mt-1 text-sm text-muted">
+            Each one goes on {behalf ? 'their' : 'your'} balance, with the last payment. You can
+            also add them later on your trip page.
+          </p>
+          {offered.map((a) => {
+            const status = addOnStatus(a)
+            return (
+              <label
+                key={a.id}
+                className="flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl bg-ground px-4 py-3"
+              >
+                <input
+                  type="checkbox"
+                  className="mt-0.5 h-5 w-5 shrink-0 accent-royal"
+                  checked={picked.includes(a.id)}
+                  onChange={(e) =>
+                    setPicked((p) =>
+                      e.target.checked ? [...p, a.id] : p.filter((x) => x !== a.id)
+                    )
+                  }
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold text-ink">{a.name}</span>
+                  {status && <span className="block text-sm text-muted">{status}</span>}
+                </span>
+                <span className="shrink-0 font-semibold text-royal">{money(a.priceCents)}</span>
+              </label>
+            )
+          })}
+          {pickedNow.length > 0 && (
+            <p className="text-sm font-semibold text-ink">
+              Add-ons:{' '}
+              {money(
+                offered
+                  .filter((a) => pickedNow.includes(a.id))
+                  .reduce((n, a) => n + a.priceCents, 0)
+              )}{' '}
+              on top of the trip price.
+            </p>
+          )}
+        </fieldset>
+      )}
+
       {signs && (
         <div className="flex flex-col gap-2">
           <h3 className="text-lg font-extrabold">The trip agreement</h3>
@@ -1011,11 +1066,10 @@ function MyPlace({
   const sentAny = paidCents > 0 || reported
   // A spot given as a gift with nothing left on it (issue #124): no payment steps at all.
   const gift = me.adjustments.find((a) => a.kind === 'gift' && !a.removedAt)
+  // What's on their balance beside the plan, oldest first: shown under it with the total.
+  const extras = me.adjustments.filter((a) => !a.removedAt)
   const allGift =
-    me.status === 'approved' &&
-    gift !== undefined &&
-    me.terms !== null &&
-    totalDueCents(me.terms) <= 0
+    me.status === 'approved' && gift !== undefined && me.terms !== null && giftCovers(me.terms)
   // Payment history, behind a button (owner's ask, 2026-12-06), whenever there's a line to list, paid in full too: an
   // organizer going lists what they put in. Never for a guest whose spot is a gift (owner's rule: no payment details).
   const hasHistory =
@@ -1234,7 +1288,43 @@ function MyPlace({
                 </li>
               )
             })}
+            {/* Add-ons, charges and credits (issues #14, #17) come with the last payment: listed after the plan, then
+                the total, so the lines add up to what they owe (owner's ask, 2026-12-18). */}
+            {extras.length > 0 && (
+              <>
+                {extras.map((a) => (
+                  <li key={a.id} className="flex justify-between gap-3 border-t border-rule py-1.5">
+                    <span>
+                      {a.reason}
+                      {a.kind !== 'gift' && (
+                        <span className="text-muted">
+                          {' · '}
+                          {a.addOnId ? 'add-on' : a.kind}
+                        </span>
+                      )}
+                    </span>
+                    <span className="shrink-0 font-semibold text-ink">
+                      {a.kind === 'charge' ? '+' : '−'}
+                      {money(a.amountCents)}
+                    </span>
+                  </li>
+                ))}
+                <li className="flex justify-between border-t border-ink py-1.5 font-semibold text-ink">
+                  <span>Total</span>
+                  <span>{money(totalDueCents(me.terms))}</span>
+                </li>
+              </>
+            )}
           </ol>
+          {extras.some((a) => a.kind === 'charge') && (
+            <p className="text-muted">
+              Add-ons and charges are due with your last payment
+              {plan.at(-1)?.dueOn
+                ? `, by ${dateRange(plan.at(-1)!.dueOn!, plan.at(-1)!.dueOn!)}`
+                : ''}
+              .
+            </p>
+          )}
           {!dated && (
             <p className="text-muted">
               {o} hasn’t set {plan.length > 1 ? 'due dates' : 'a due date'}.
@@ -1424,7 +1514,7 @@ export function MyPayments({
                 <span className="font-semibold">{adjustmentAmount(a)}</span>{' '}
                 <span className="text-body">· {a.reason}</span>
               </span>
-              <span className="text-muted">From {organizer}</span>
+              <span className="text-muted">{a.addOnId ? 'Add-on' : `From ${organizer}`}</span>
             </li>
           ) : (
             <li

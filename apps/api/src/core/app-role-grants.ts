@@ -17,6 +17,8 @@ export const APP_ROLE_FUNCTIONS: readonly string[] = [
   'public_trip_guests(text)',
   // A published trip's rooms: how many asked for each, never who.
   'public_room_taken(text)',
+  // A published trip's add-ons: how many guests took each (issue #14), never who.
+  'public_add_ons_taken(text)',
   // Accepted guests' names in each room of a published trip, for the signed-in join page's room picker only.
   'public_room_guests(text)',
   // The floor plan an organizer shared, for a signed-in accepted guest of that trip only.

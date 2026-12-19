@@ -62,7 +62,7 @@ Only owners can add people, so an organizer asks an owner.`,
 
 Every date moves by the same amount as the start date: the trip's end, key dates and payment due dates. For example, a trip from June 5 to 8 with a deposit due April 1, copied to start June 12, ends June 15 with the deposit due April 8.
 
-The copy keeps the trip page (photos, highlights, sections, Trip Q&A answers everyone sees), the itinerary, the rooms and their prices, the price and payment plan, ways to pay, sign-up rules and refund terms. It starts with no guests, payments, signatures, Interested list, announcements, vendor costs, gifts or trip log, and you're its only owner. Add your co-organizers again with Manage People.`,
+The copy keeps the trip page (photos, highlights, sections, Trip Q&A answers everyone sees), the itinerary, the rooms and their prices, the price and payment plan, ways to pay, sign-up rules, refund terms and add-ons (their last days move with the dates). It starts with no guests, payments, signatures, Interested list, announcements, vendor costs, gifts or trip log, and you're its only owner. Add your co-organizers again with Manage People.`,
     pages: ['editor:basics', 'control'],
   },
   {
@@ -190,7 +190,7 @@ Someone already on the trip? Open their Details and tap "Gift this spot". It cov
     key: 'public-vs-crew',
     topic: 'tripPage',
     question: 'What can people see before they sign up, and what’s only for my crew?',
-    answer: `Anyone with the link, once the trip is published: the trip's name, place, dates and description, your name, photos, highlights, your sections and itinerary set to Everyone, key dates (except ones ticked "Only organizers"), the price and payment plan, how many spots are left and how many are going and joining, the rooms if guests pick their own, the floor plan if you share it (with no names), and the trip's Questions with the answers you shared with everyone. Accepted guests' names show only if you turn on "Show accepted guests' names", as first name and last initial.
+    answer: `Anyone with the link, once the trip is published: the trip's name, place, dates and description, your name, photos, highlights, your sections and itinerary set to Everyone, key dates (except ones ticked "Only organizers"), the price and payment plan, how many spots are left and how many are going and joining, the rooms if guests pick their own, your add-ons with their prices and places left (never who took them), the floor plan if you share it (with no names), and the trip's Questions with the answers you shared with everyone. Accepted guests' names show only if you turn on "Show accepted guests' names", as first name and last initial.
 
 Only people who joined: how to pay you (on an accept-first trip, only once you've accepted them), their own balance and payments, their signed agreement, and answers you gave just to them. Announcements, sections and the itinerary set to "Accepted guests only" show only to accepted guests. You can also email one to your Interested list, but they don't see it on the trip page.
 
@@ -286,7 +286,7 @@ Nothing else is formatting: # and other symbols show as typed. Links work for we
 
 Guests who can pay also see an "I've paid" button on their join page, where they type the amount and how they paid. That one always waits in your Actions for you to confirm.
 
-You can always record things yourself: on Trip Control, open the guest's Details in Manage Guests, then use Log a payment, or Add a credit or charge to lower or raise what they owe.`,
+You can always record things yourself: on Trip Control, open the guest's Details in Manage Guests, then use Log a payment, or Add a charge or credit to raise or lower what they owe.`,
     pages: ['editor:payments', 'control'],
   },
   {
@@ -421,6 +421,17 @@ Guests never see it: it's not on the trip page, their own trip page or their ema
 
 For a bill to pay, like the house or a chef, add it under Vendor costs in Trip Financials instead, so it counts toward what the trip costs.`,
     pages: ['editor:basics', 'control'],
+  },
+  {
+    key: 'add-ons',
+    topic: 'payments',
+    question: 'Can guests pay for extras, like a boat day or an airport transfer?',
+    answer: `Yes, with the paid feature for it. In the editor's Pricing step, under Add-ons, tap "Add an add-on" and give it a name and a price per guest, like "Boat day", $85. You can also set how many places it has and the last day to add it.
+
+Guests see your add-ons on the trip page. They can tick them when they sign, or add one later from their own trip page. Each one goes on their balance with their last payment, and you get an email when someone adds one after signing. Nobody signs anything again for it. Guests on the waitlist add them once a spot opens, and don't hold a place while they wait.
+
+To add one for a guest yourself, open their Details on Trip Control and choose Add a charge, credit or add-on, then Add-on. If their spot is a gift, they see nothing to pay and get no payment emails for it, so collect it yourself. To take one off, remove it in their Details. Trip Financials shows who has each add-on, and the Guests & Balances spreadsheet has a column for each.`,
+    pages: ['editor:pricing', 'control'],
   },
   {
     key: 'announce-interested',

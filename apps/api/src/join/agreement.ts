@@ -465,7 +465,9 @@ export function termsOf(
     schedule?: unknown
   },
   payments: Pick<Payment, 'status' | 'guestPaymentAmount' | 'receivedPaymentAmount'>[],
-  adjustments: Pick<BalanceAdjustment, 'kind' | 'amountCents' | 'removedAt'>[] = []
+  adjustments: (Pick<BalanceAdjustment, 'kind' | 'amountCents' | 'removedAt'> & {
+    addOnId?: string | null
+  })[] = []
 ): GuestTerms {
   const signed = Array.isArray(sig.schedule) ? (sig.schedule as PlannedPayment[]) : []
   // Agreements from before plans had dates kept no schedule: theirs is the even split, with no dates.
@@ -494,6 +496,9 @@ export function termsOf(
     pendingCents: sum('reported', (p) => p.guestPaymentAmount),
     adjustmentCents: adjusted,
     giftCents: gift,
+    addOnCents: counted
+      .filter((a) => a.addOnId && a.kind === 'charge')
+      .reduce((n, a) => n + a.amountCents, 0),
     balanceCents: sig.priceCents + adjusted - gift - paid,
     schedule,
   }

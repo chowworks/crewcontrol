@@ -5,6 +5,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common'
 import { Prisma } from '@prisma/client'
@@ -33,8 +34,11 @@ import { agreementPreview, money } from '../join/agreement'
 import { newGiftToken } from '../join/gift-link'
 import { sendText } from '../join/send-text'
 import { EmailsService } from '../messaging/emails.service'
+import { MembershipsService } from '../memberships/memberships.service'
 import type { EmailContext } from '../messaging/email-template'
+import { addOnRefusal } from './add-ons'
 import {
+  addOnsOf,
   eraseOn,
   optionsOf,
   shortName,
@@ -148,6 +152,7 @@ function data(input: TripInput) {
     highlights: input.highlights as unknown as Prisma.InputJsonValue,
     keyDates: input.keyDates as unknown as Prisma.InputJsonValue,
     sections: input.sections as unknown as Prisma.InputJsonValue,
+    addOns: input.addOns as unknown as Prisma.InputJsonValue,
     itinerary: input.itinerary as unknown as Prisma.InputJsonValue,
     paymentDueDates: input.paymentDueDates as unknown as Prisma.InputJsonValue,
     paymentShares: input.paymentShares ?? Prisma.DbNull,
@@ -163,7 +168,10 @@ export class TripsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly clerk: ClerkService,
-    private readonly emails: EmailsService
+    private readonly emails: EmailsService,
+    // Whether a trip has a paid feature (add-ons on its public page, issue #14). Optional for the specs that build
+    // the service by hand: without it, guests see no add-ons.
+    @Optional() private readonly memberships?: MembershipsService
   ) {}
 
   /** The system settings (one row), as the Admin toolbox's System Settings shows them. */
@@ -526,7 +534,11 @@ export class TripsService {
       },
     })
     if (!source) throw new NotFoundException('Trip not found')
-    const trip = copiedTrip(source, input)
+    const copied = copiedTrip(source, input)
+    // Add-ons are a paid feature: a copy keeps them only for an owner who has it (issue #14).
+    const keepAddOns =
+      copied.addOns.length > 0 && (await this.memberships?.has(caller.userId, 'add_ons'))
+    const trip = keepAddOns ? copied : { ...copied, addOns: [] }
     const previewImage = await this.preview(trip, null)
     const { made, roomIds } = await uniqueSlug(() =>
       runAsSystem(() =>
@@ -786,6 +798,17 @@ export class TripsService {
     const gifts = await this.prisma.$queryRaw<{ name: string }[]>(
       Prisma.sql`SELECT * FROM "public_gift_names"(${row.id})`
     )
+    // Add-ons (issue #14) reach guests only while the trip has the paid feature: how many took each, never who.
+    const addOnTaken =
+      addOnsOf(row).length > 0 && (await this.memberships?.tripHas(row.id, 'add_ons'))
+        ? new Map(
+            (
+              await this.prisma.$queryRaw<{ addOnId: string; taken: number }[]>(
+                Prisma.sql`SELECT * FROM "public_add_ons_taken"(${row.id})`
+              )
+            ).map((t) => [t.addOnId, t.taken])
+          )
+        : undefined
     const trip = await withPhotoLinks(
       toPublicTrip({
         ...row,
@@ -796,6 +819,7 @@ export class TripsService {
         spotsTaken: spots,
         waitlisting,
         giftNames: gifts.map((g) => g.name),
+        addOnTaken,
       })
     )
     return { ...trip, previewImage: trip.previewImage && (await photoUrl(trip.previewImage)) }
@@ -965,6 +989,40 @@ export class TripsService {
     }
   }
 
+  /**
+   * To the trip's owners when a guest adds an add-on after signing (issue #14; owner's decision, 2026-12-18), so they
+   * know what their guest now owes them. Each owner once, by the email they sign in with.
+   */
+  async sendAddOnPicked(
+    tripId: string,
+    addOn: { guestName: string; name: string; price: string; tripName: string },
+    web: string
+  ) {
+    const owners = await runAsSystem(() =>
+      this.prisma.tripMember.findMany({
+        where: { tripId, role: 'owner' },
+        select: { userId: true },
+      })
+    )
+    const people = await this.clerk.people(owners.map((o) => o.userId))
+    const sent = new Set<string>()
+    for (const { userId } of owners) {
+      const p = people.get(userId)
+      const to = p?.email.trim().toLowerCase()
+      if (!p || !to || sent.has(to)) continue
+      sent.add(to)
+      await this.emails.sendAddOnPicked(
+        {
+          ...addOn,
+          firstName: p.name.split(' ')[0] || 'there',
+          link: `${web}/organize/${tripId}/control`,
+        },
+        to,
+        tripId
+      )
+    }
+  }
+
   /** The agreement one guest signed, exactly as they saw it, with when and from where. */
   async guestAgreement(
     id: string,
@@ -1003,7 +1061,7 @@ export class TripsService {
       this.prisma.room.findMany({ where: { tripId }, select: { id: true, name: true } }),
       this.prisma.balanceAdjustment.findMany({
         where: { tripId, ...(guestId ? { guestId } : {}) },
-        select: { id: true, reason: true },
+        select: { id: true, reason: true, addOnId: true },
       }),
     ])
     const roomName = (roomId: string | null) => rooms.find((r) => r.id === roomId)?.name ?? null
@@ -1025,6 +1083,7 @@ export class TripsService {
         amount: e.amount,
         reason: adjustments.find((a) => a.id === e.adjustmentId)?.reason ?? null,
         byName: e.adjustmentId && e.actorUserId ? (people.get(e.actorUserId) ?? null) : null,
+        addOn: Boolean(e.adjustmentId && adjustments.find((a) => a.id === e.adjustmentId)?.addOnId),
       } satisfies GuestEvent,
     }))
   }
@@ -1683,10 +1742,19 @@ export class TripsService {
     if (!guest.terms)
       throw new BadRequestException(`${guest.firstName} hasn’t signed the trip agreement`)
     if (input.kind === 'credit') this.creditFits(guest, input.amountCents)
+    // One of the trip's add-ons (issue #14): the database charges its price, under its name, while places are left.
+    const addOn = input.addOnId ? trip.addOns.find((a) => a.id === input.addOnId) : null
+    if (input.addOnId && !addOn) throw new NotFoundException('That add-on isn’t on this trip')
+    if (addOn && !(await this.memberships?.tripHas(id, 'add_ons')))
+      throw new ForbiddenException('Add-ons is a paid feature')
     await this.leftToPay(guest, () =>
-      this.prisma.balanceAdjustment.create({
-        data: { tripId: id, guestId, ...input, createdByUserId: caller.userId },
-      })
+      this.prisma.balanceAdjustment
+        .create({
+          data: { tripId: id, guestId, ...input, createdByUserId: caller.userId },
+        })
+        .catch((err: unknown) => {
+          throw (addOn && addOnRefusal(err, addOn.name, guest.firstName)) || err
+        })
     )
     // A credit can pay the spot with what already arrived.
     await this.firstComeAccept(id, guestId, caller)

@@ -1,5 +1,5 @@
 import type { Trip } from '@prisma/client'
-import { itineraryOf, optionsOf } from './trip-mapper'
+import { addOnsOf, itineraryOf, optionsOf } from './trip-mapper'
 import { fail, text, type Body } from './trip-input'
 import type {
   PaymentMethod,
@@ -14,7 +14,7 @@ import type {
 /**
  * Copy a trip as a new draft (issue #177; owner's decisions, 2026-12-19): the trip's setup, never its people or money.
  * Copied: photos, highlights, sections, the itinerary, rooms and their prices, the price and payment plan, ways to pay, join mode,
- * refund terms, options, the floor plan's rooms (no one in them) and the answered questions everyone sees. Not copied:
+ * refund terms, options, add-ons (a paid feature), the floor plan's rooms (no one in them) and the answered questions everyone sees. Not copied:
  * guests, payments, signatures, the Interested list, announcements, unanswered or private questions, the trip log,
  * other owners and organizers, gifts and vendor costs. Every date moves by the gap between the old and new start.
  */
@@ -77,6 +77,11 @@ export function copiedTrip(row: Trip, input: TripCopyInput): TripInput {
     sections: row.sections as unknown as TripSection[],
     // Its days count from the trip's first day, so they move with the start on their own.
     itinerary: itineraryOf(row),
+    // Add-ons (issue #14), their last days moved with the trip; the service drops them if the copier lacks the feature.
+    addOns: addOnsOf(row).map((a) => ({
+      ...a,
+      lastDay: a.lastDay === null ? null : shiftDate(a.lastDay, days),
+    })),
     maxGuests: row.maxGuests,
     joinMode: row.joinMode as TripInput['joinMode'],
     refundPolicy: row.refundPolicy as TripInput['refundPolicy'],

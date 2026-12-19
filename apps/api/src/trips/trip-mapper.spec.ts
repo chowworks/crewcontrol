@@ -2,11 +2,13 @@ import type { Guest, Trip } from '@prisma/client'
 import {
   goingRole,
   optionsOf,
+  publicAddOns,
   sampleJoinOff,
   shortName,
   toOrganizerTrip,
   toPublicTrip,
 } from './trip-mapper'
+import { giftCovers } from './trip-types'
 
 const trip: Trip = {
   id: 't1',
@@ -41,6 +43,7 @@ const trip: Trip = {
   highlights: [],
   keyDates: [],
   sections: [],
+  addOns: [],
   itinerary: { acceptedOnly: false, days: [] },
   options: { roomChoice: true },
   createdAt: new Date(),
@@ -396,6 +399,54 @@ describe('toPublicTrip', () => {
   })
 })
 
+describe('add-ons on the public page (issue #14)', () => {
+  const boat = { id: 'boat', name: 'Boat day', priceCents: 8500, limit: 8, lastDay: '2027-06-01' }
+  const spa = { id: 'spa', name: 'Spa', priceCents: 12000, limit: null, lastDay: null }
+  const withAddOns = { ...trip, addOns: [boat, spa], guests }
+
+  it('lists each add-on with its price and places left, never who took one', () => {
+    const view = toPublicTrip({ ...withAddOns, addOnTaken: new Map([['boat', 6]]) })
+    expect(view.addOns).toEqual([
+      {
+        id: 'boat',
+        name: 'Boat day',
+        priceCents: 8500,
+        lastDay: '2027-06-01',
+        left: 2,
+        closed: expect.any(Boolean),
+      },
+      {
+        id: 'spa',
+        name: 'Spa',
+        priceCents: 12000,
+        lastDay: null,
+        left: null,
+        closed: expect.any(Boolean),
+      },
+    ])
+    expect(JSON.stringify(view.addOns)).not.toMatch(/Jordan|Avery|guest/i)
+  })
+
+  it('shows none when the trip lacks the paid feature (no counts asked) or collects no payments', () => {
+    expect(toPublicTrip(withAddOns).addOns).toEqual([])
+    expect(publicAddOns({ ...withAddOns, collectsPayments: false }, new Map())).toEqual([])
+  })
+
+  it('says Full at the limit, and closed after the last day, or after the trip without one', () => {
+    const [b, s] = publicAddOns(
+      withAddOns,
+      new Map([['boat', 9]]),
+      new Date('2027-06-02T12:00:00Z')
+    )
+    expect(b).toMatchObject({ left: 0, closed: true })
+    expect(s).toMatchObject({ left: null, closed: false })
+    const [, after] = publicAddOns(withAddOns, new Map(), new Date('2027-06-22T12:00:00Z'))
+    expect(after.closed).toBe(true)
+    const [onTheDay] = publicAddOns(withAddOns, new Map(), new Date('2027-06-01T20:00:00Z'))
+    expect(onTheDay.closed).toBe(false)
+  })
+})
+
 describe('shortName', () => {
   it('keeps the first name and the last initial', () => {
     expect(shortName('Jordan', 'price')).toBe('Jordan P.')
@@ -459,5 +510,29 @@ describe('an organizer going who is removed from the trip', () => {
       organizer: false,
       mustSign: false,
     })
+  })
+})
+
+describe('a gifted spot with an add-on on it (issue #14)', () => {
+  const terms = {
+    priceCents: 120000,
+    installmentCount: 4,
+    startDate: '2027-06-18',
+    endDate: '2027-06-21',
+    refundTerms: '',
+    firstInstallmentCents: 0,
+    paidCents: 0,
+    pendingCents: 0,
+    adjustmentCents: 8500,
+    giftCents: 120000,
+    addOnCents: 8500,
+    balanceCents: 8500,
+    schedule: [],
+  }
+
+  it('asks the guest for nothing when only add-ons are left, but does for any other charge', () => {
+    expect(giftCovers(terms)).toBe(true)
+    expect(giftCovers({ ...terms, addOnCents: 0 })).toBe(false)
+    expect(giftCovers({ ...terms, giftCents: 0, priceCents: 0, adjustmentCents: 0 })).toBe(false)
   })
 })

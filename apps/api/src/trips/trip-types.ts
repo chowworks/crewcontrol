@@ -153,6 +153,42 @@ export interface SavedItineraryInput {
 }
 
 export const MAX_TRIP_SECTIONS = 6
+
+/**
+ * Something extra a guest can add to their trip for a price (issue #14, a paid feature): "Boat day", $85. The organizer
+ * lists them in the editor's Pricing step; a guest picks them when they sign or later on their join page, and each one
+ * picked is a charge on their balance (a BalanceAdjustment with its addOnId), never part of the signed price.
+ */
+export interface TripAddOn {
+  /** Made by the editor and kept through saves, so picks stay tied to it when its name or price changes. */
+  id: string
+  name: string
+  priceCents: number
+  /** At most this many guests can pick it; null for no limit. */
+  limit: number | null
+  /** The last day guests can pick it ('YYYY-MM-DD', on the trip's clock); null: until the trip's last day. */
+  lastDay: string | null
+}
+
+export const MAX_ADD_ONS = 12
+
+/** An add-on as guests see it: never who picked it, only how many places are left. */
+export interface PublicAddOn {
+  id: string
+  name: string
+  priceCents: number
+  lastDay: string | null
+  /** Places left under its limit, or null for no limit. */
+  left: number | null
+  /** Guests can't pick it any more: its last day passed, or the trip ended. */
+  closed: boolean
+}
+
+/** A guest picking an add-on after signing (issue #14): for themselves or a traveler they look after. */
+export interface AddOnPick {
+  guestId: string
+  addOnId: string
+}
 export const MAX_SECTION_PHOTOS = 6
 /** Titles the editor offers to tap when adding a section; tapping one fills in only the title. */
 export const SECTION_TITLE_IDEAS = [
@@ -238,6 +274,8 @@ export interface PublicTrip {
   options: PublicTripOptions
   /** The trip's questions answered for everyone (issue #13), in the organizer's order: never who asked. */
   faq: FaqEntry[]
+  /** Extras guests can pick for a price (issue #14); empty unless the trip has the paid feature and collects payments. */
+  addOns: PublicAddOn[]
   /** Spots taken against maxGuests: accepted guests. */
   spotsTaken: number
   /** Save the date (issue #47): the page takes "I'm interested" instead of sign-ups, and nobody can sign yet. */
@@ -376,6 +414,8 @@ export interface GuestTerms {
    * the giver put in, not as money off the trip. 0 when nobody did.
    */
   giftCents: number
+  /** Of the adjustments, the trip's add-ons they have (issue #14); missing on terms made before add-ons. */
+  addOnCents?: number
   /** What is left to pay: the price, plus the adjustments, less the gift and the payments the organizer confirmed. */
   balanceCents: number
   /**
@@ -438,6 +478,8 @@ export interface BalanceAdjustment {
   reason: string
   createdAt: string
   removedAt: string | null
+  /** A charge for an add-on the guest picked (issue #14): its id on the trip; null for every other adjustment. */
+  addOnId: string | null
 }
 
 /** The organizer adding a credit or charge to a guest's balance. */
@@ -445,11 +487,24 @@ export interface BalanceAdjustmentInput {
   kind: 'credit' | 'charge'
   amountCents: number
   reason: string
+  /** Adding one of the trip's add-ons for the guest (issue #14): a charge at its price, with its name as the reason. */
+  addOnId?: string
 }
+
+/** The add-ons a guest has now (picked and not taken off), by id. */
+export const addOnIdsOf = (adjustments: BalanceAdjustment[]): string[] =>
+  adjustments.filter((a) => a.addOnId && !a.removedAt).map((a) => a.addOnId!)
 
 /** What a guest owes in all: their signed price with the adjustments that count, less a gift toward it. */
 export const totalDueCents = (terms: GuestTerms): number =>
   terms.priceCents + terms.adjustmentCents - terms.giftCents
+
+/**
+ * A spot given as a gift with nothing left to pay but add-ons (issue #14; owner's decision, 2026-12-18): the guest sees
+ * no payment steps and gets no payment emails; an add-on on their balance is the organizer's to collect outside the app.
+ */
+export const giftCovers = (terms: GuestTerms): boolean =>
+  terms.giftCents > 0 && totalDueCents(terms) - (terms.addOnCents ?? 0) <= 0
 
 /** Why a gift is given (issue #124): it sets the wrapping and the words the person who gets it sees. */
 export type GiftOccasion = 'birthday' | 'celebration' | 'just_because'
@@ -686,7 +741,7 @@ export const canPay = (
  * pay, and not an organizer going on their own trip (the money is theirs to track, issue #53).
  */
 export const getsPaymentNudges = (joinMode: string, g: Guest): boolean =>
-  Boolean(g.terms) && !g.organizer && !g.mustSign && canPay(joinMode, g)
+  Boolean(g.terms) && !g.organizer && !g.mustSign && canPay(joinMode, g) && !giftCovers(g.terms!)
 
 /** A way to pay's name without its handle: "Cash App", or a custom way's own name ("Aruba Resort"). */
 export const paymentMethodName = (m: PaymentMethod): string =>
@@ -817,6 +872,8 @@ export interface SignedAgreement {
   signedAt: string
   ipAddress: string
   userAgent: string
+  /** The add-ons they picked as they signed (issue #14), at the prices shown; empty when none. */
+  addOns: { name: string; priceCents: number }[]
 }
 
 /** One line of a guest's history in Trip Control, oldest first. The database writes these; nobody edits them. */
@@ -862,6 +919,8 @@ export interface GuestEvent {
   /** For the adjustment kinds: the organizer's reason, and the organizer's name. */
   reason: string | null
   byName: string | null
+  /** For charge_added and charge_removed: the charge is an add-on (issue #14), and `reason` is its name. */
+  addOn: boolean
 }
 
 /**
@@ -970,6 +1029,7 @@ export type TripChangeField =
   | 'confirmReceipts'
   | 'waitlistBuffer'
   | 'lateNudges'
+  | 'addOns'
   | 'joinNudges'
 
 /** One part of the trip that changed, with what it said before and after in plain words when that is short. */
@@ -1164,6 +1224,8 @@ export interface TripInput {
   keyDates: TripKeyDate[]
   /** The organizer's own sections, in order (issue #85). Their photos count toward MAX_TRIP_PHOTOS with the trip's. */
   sections: TripSection[]
+  /** Extras guests can add for a price, in order (issue #14, a paid feature). */
+  addOns: TripAddOn[]
   /** The day-by-day plan (issue #174), every day the organizer wrote, even ones past the trip's end. */
   itinerary: TripItinerary
   /** The most guests the trip takes; null for no limit. */
@@ -1487,6 +1549,8 @@ export interface JoinInput {
   onBehalf?: boolean
   /** The secret of the gift link they came from (issue #124): signing claims that spot, with nothing to pay. */
   gift?: string
+  /** The add-ons they pick as they sign (issue #14): each a charge on their balance, kept with their signature. */
+  addOnIds?: string[]
 }
 
 /**
@@ -2777,6 +2841,7 @@ export type PaidFeature =
   | 'home_screen_badge'
   | 'organizer_dates'
   | 'split_payments'
+  | 'add_ons'
 
 /**
  * Paid features, in the order the admin sees them. `bucket` groups them in Manage Memberships; it is only a
@@ -2842,6 +2907,13 @@ export const PAID_FEATURES: {
     key: 'split_payments',
     title: 'Some payments paid a different way',
     text: 'Send some payments to someone else, like the balance straight to the resort: guests see who gets each payment and how to pay them.',
+    bucket: 'Payments',
+    built: true,
+  },
+  {
+    key: 'add_ons',
+    title: 'Add-ons',
+    text: 'Offer extras with their own price, like a boat day or an airport transfer: guests pick them, and each one goes on their balance.',
     bucket: 'Payments',
     built: true,
   },

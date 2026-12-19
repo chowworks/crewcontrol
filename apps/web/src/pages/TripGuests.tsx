@@ -44,6 +44,7 @@ import { money, shortDate } from '@/lib/format'
 import { centsFrom, dollarsFor, dueWhenSent, paymentStatus, today } from '@/lib/payments'
 import { signupOrder, waitlist } from '@/lib/signups'
 import { AdjustBalance } from './AdjustBalance'
+import { addOnTakers } from './TripMoney'
 import { NotReceivedReason, SignedCopy, UndoConfirm } from './ControlPanelPage'
 import { ReceiptActionRow, ReceiptProofButton } from './ForwardedReceipts'
 import { GuestDetails } from './GuestDetails'
@@ -1215,7 +1216,14 @@ export function eventText(e: GuestEvent): string {
     case 'charge_removed':
     case 'gift_removed': {
       const [kind, step] = e.kind.split('_')
-      const word = kind === 'credit' ? 'Credit' : kind === 'gift' ? 'Gift' : 'Charge'
+      // An add-on a guest picked, or the organizer added for them (issue #14): "Add-on of $85 added: Boat day".
+      const word = e.addOn
+        ? 'Add-on'
+        : kind === 'credit'
+          ? 'Credit'
+          : kind === 'gift'
+            ? 'Gift'
+            : 'Charge'
       return `${word} of${amount} ${step}${e.reason ? `: ${e.reason}` : ''}`
     }
   }
@@ -1317,6 +1325,15 @@ function useGuestDialogs(props: Props, full: boolean, onDetailsClose?: () => voi
   const [review, setReview] = useState<{ guestId: string; paymentId: string } | null>(null)
   const [logging, setLogging] = useState<string | null>(null)
   const [adjusting, setAdjusting] = useState<string | null>(null)
+  // Add-ons (issue #14) are offered in Details only while the trip has the paid feature; the API refuses them otherwise.
+  const [addOnsOn, setAddOnsOn] = useState(false)
+  useEffect(() => {
+    if (!adjusting || trip.addOns.length === 0) return
+    api.getTripFeatures(trip.id).then(
+      (f) => setAddOnsOn(f.includes('add_ons')),
+      () => setAddOnsOn(false)
+    )
+  }, [adjusting, trip.id, trip.addOns.length])
   const [managing, setManaging] = useState<string | null>(null)
   // The guest whose Details opened the dialog on screen: closing it goes back to their Details (owner's decision,
   // 2026-10-26), not to the page.
@@ -1398,6 +1415,10 @@ function useGuestDialogs(props: Props, full: boolean, onDetailsClose?: () => voi
         <AdjustBalance
           g={adjustFor}
           payFirst={trip.joinMode !== 'accept_first'}
+          addOns={addOnsOn ? trip.addOns.filter((a) => a.name.trim() && a.priceCents > 0) : []}
+          full={addOnTakers(trip)
+            .filter((a) => a.limit !== null && a.takers.length >= a.limit)
+            .map((a) => a.id)}
           onAdjust={props.onAdjust}
           onClose={done(() => setAdjusting(null))}
           error={props.error}

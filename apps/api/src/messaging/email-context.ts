@@ -8,6 +8,7 @@ import {
   usedForPayment,
   datedSchedule,
   receiptToForward,
+  giftCovers,
   totalDueCents,
   type JoinView,
   type MyGuest,
@@ -136,7 +137,9 @@ export function guestEmailContext(
       phone: facts.phone,
       status: STATUS[me.status],
       accepted: me.status === 'approved',
-      canPay: trip.collectsPayments && canPay(trip.joinMode, me),
+      // A gifted guest with only add-ons left gets no payment details (issue #14).
+      canPay:
+        trip.collectsPayments && canPay(trip.joinMode, me) && !(me.terms && giftCovers(me.terms)),
       waitlisted: Boolean(me.waitlistedAt) && !me.offeredAt && me.status !== 'approved',
       room: trip.rooms.find((r) => r.id === me.roomId)?.name ?? '',
       signedBy: facts.signedBy?.trim() ?? '',

@@ -69,6 +69,8 @@ model Trip {
   // TripSection[]: the organizer's own parts of the trip page, in order (issue #85, migration 20261115020000_trip_sections).
   // A section for accepted guests only never reaches the public page (toPublicTrip).
   sections            Json                 @default("[]")
+  // Extras guests pick for a price (issue #14, TripAddOn[]; migration 20261219030000_add_ons).
+  addOns              Json                 @default("[]")
   // TripItinerary: the day-by-day plan (issue #174, migration 20261219010000_itineraries), days numbered from the
   // trip's first day. Days past the trip's end and an itinerary for accepted guests only never reach the public page.
   itinerary           Json                 @default("{\"acceptedOnly\": false, \"days\": []}")
@@ -223,6 +225,8 @@ model AgreementSignature {
   // The payment plan as signed (PlannedPayment[]: amount and due date per installment); [] on agreements from before
   // plans had dates (migration 20261029060000_reminders).
   schedule         Json     @default("[]")
+  // The add-ons picked while signing ({ name, priceCents }[], issue #14); their charges are BalanceAdjustment rows.
+  addOns           Json     @default("[]")
   typedName        String
   // Whose account signed it on the traveler's behalf (issue #11); null when the traveler signed it themselves.
   signedByUserId   String?
@@ -300,6 +304,8 @@ model BalanceAdjustment {
   createdByUserId String
   removedAt       DateTime?
   removedByUserId String?
+  // A charge for one of the trip's add-ons (issue #14): add_on_fits sets its price and name from the trip.
+  addOnId         String?
   trip            Trip      @relation(fields: [tripId], references: [id], onDelete: Cascade)
   guest           Guest     @relation(fields: [guestId, tripId], references: [id, tripId], onDelete: Cascade)
 

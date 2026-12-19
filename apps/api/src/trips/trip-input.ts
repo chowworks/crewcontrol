@@ -9,6 +9,7 @@ import {
   MAX_TRIP_PHOTOS,
   MAX_TRIP_ROOMS,
   MAX_TRIP_SECTIONS,
+  MAX_ADD_ONS,
   MAX_DAY_PHOTOS,
   MAX_DAY_PLANS,
   MAX_ITINERARY_DAYS,
@@ -26,6 +27,8 @@ import {
   type TripPhoto,
   type TripRoom,
   type TripSection,
+  type TripAddOn,
+  type AddOnPick,
   type BedType,
   type ClaimInput,
   type SignNowInput,
@@ -274,6 +277,30 @@ export function newOrganizerOnlyDates(before: TripKeyDate[], after: TripKeyDate[
   return after.filter((k) => k.organizersOnly && !had.has(`${k.date} ${k.label}`))
 }
 
+/** An add-on's id, as the editor makes them: letters, digits, - and _. */
+const ADD_ON_ID = /^[A-Za-z0-9_-]{1,40}$/
+
+/** One add-on (issue #14): a name, a price above $0, an optional limit and an optional last day. */
+function addOn(item: Body): TripAddOn {
+  const id = item.id
+  if (typeof id !== 'string' || !ADD_ON_ID.test(id)) fail('Each add-on needs an id')
+  return {
+    id,
+    name: text(item, 'name', 60),
+    priceCents: cents(item, 'priceCents'),
+    limit: item.limit === null || item.limit === undefined ? null : int(item, 'limit', 1, 500),
+    lastDay: item.lastDay === null || item.lastDay === undefined ? null : date(item, 'lastDay'),
+  }
+}
+
+/** The trip's add-ons: none from older editors, at most MAX_ADD_ONS, each id once. */
+function addOns(body: Body): TripAddOn[] {
+  if (body.addOns === undefined) return []
+  const out = list(body, 'addOns', MAX_ADD_ONS).map(addOn)
+  if (new Set(out.map((a) => a.id)).size !== out.length) fail('Each add-on needs its own id')
+  return out
+}
+
 /** The first payment the organizer set, or null for an even split (and always with one payment). */
 function firstPayment(body: Body, installmentCount: number, priceCents: number): number | null {
   if (body.firstPaymentCents === undefined || body.firstPaymentCents === null) return null
@@ -385,6 +412,8 @@ export function parseTripInput(raw: unknown): TripInput {
       .map(keyDate)
       .sort((a, b) => a.date.localeCompare(b.date)),
     sections,
+    // No payments, no add-ons (issue #153).
+    addOns: collectsPayments ? addOns(body) : [],
     itinerary: plan,
     maxGuests,
     joinMode: joinMode as JoinMode,
@@ -600,7 +629,19 @@ export function parseJoin(raw: unknown): JoinInput {
     ...(termsVersion === undefined ? {} : { termsVersion, termsAgreed: true }),
     ...(onBehalf ? { onBehalf: true } : {}),
     ...(typeof body.gift === 'string' && GIFT_TOKEN.test(body.gift) ? { gift: body.gift } : {}),
+    ...(Array.isArray(body.addOnIds) && body.addOnIds.length > 0
+      ? { addOnIds: addOnIdsIn(body.addOnIds) }
+      : {}),
   }
+}
+
+/** The add-ons picked on the join form: ids, each once. */
+function addOnIdsIn(raw: unknown[]): string[] {
+  if (raw.length > MAX_ADD_ONS) fail('Too many add-ons')
+  const ids = raw.map((id) =>
+    typeof id === 'string' && ADD_ON_ID.test(id) ? id : fail('Pick add-ons from the list')
+  )
+  return [...new Set(ids)]
 }
 
 /** A gift link's secret: letters, digits, - and _ (newGiftToken). */
@@ -812,11 +853,27 @@ export function parseAdjustment(raw: unknown): BalanceAdjustmentInput {
   if (!raw || typeof raw !== 'object') fail('Expected an adjustment')
   const body = raw as Body
   if (body.kind !== 'credit' && body.kind !== 'charge') fail('kind must be credit or charge')
+  // One of the trip's add-ons (issue #14): the database takes its price and name from the trip.
+  if (body.addOnId !== undefined) {
+    if (body.kind !== 'charge' || typeof body.addOnId !== 'string' || !ADD_ON_ID.test(body.addOnId))
+      fail('An add-on is a charge')
+    return { kind: 'charge', amountCents: 1, reason: 'Add-on', addOnId: body.addOnId }
+  }
   return {
     kind: body.kind,
     amountCents: cents(body, 'amountCents'),
     reason: text(body, 'reason', 200),
   }
+}
+
+/** A guest picking an add-on after signing: which traveler, which add-on. */
+export function parseAddOnPick(raw: unknown): AddOnPick {
+  if (!raw || typeof raw !== 'object') fail('Expected an add-on')
+  const body = raw as Body
+  const guestId = text(body, 'guestId', 64)
+  const addOnId = body.addOnId
+  if (typeof addOnId !== 'string' || !ADD_ON_ID.test(addOnId)) fail('Pick an add-on')
+  return { guestId, addOnId }
 }
 
 /** A vendor expense: who, what for, how much, and when it was paid or is due (either may be left out). */

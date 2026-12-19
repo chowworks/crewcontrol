@@ -1,7 +1,11 @@
 import { BadRequestException } from '@nestjs/common'
+import { addOnsChanged } from './add-ons'
 import {
   newOrganizerOnlyDates,
+  parseAddOnPick,
+  parseAdjustment,
   parseExpense,
+  parseJoin,
   parsePaymentDecision,
   parsePaymentReport,
   parseTripInput,
@@ -458,5 +462,71 @@ describe('parseExpense', () => {
     expect(() => parseExpense({ ...ok, payee: ' ' })).toThrow(BadRequestException)
     expect(() => parseExpense({ ...ok, amountCents: 0 })).toThrow(BadRequestException)
     expect(() => parseExpense({ ...ok, dueOn: 'March' })).toThrow(BadRequestException)
+  })
+})
+
+describe('add-ons (issue #14)', () => {
+  const boat = { id: 'boat', name: ' Boat day ', priceCents: 8500, limit: 8, lastDay: '2027-06-01' }
+
+  it('keeps each add-on’s name, price, limit and last day, and none from an older editor', () => {
+    expect(parseTripInput(valid).addOns).toEqual([])
+    expect(
+      parseTripInput({ ...valid, addOns: [boat, { id: 'spa', name: 'Spa', priceCents: 12000 }] })
+        .addOns
+    ).toEqual([
+      { id: 'boat', name: 'Boat day', priceCents: 8500, limit: 8, lastDay: '2027-06-01' },
+      { id: 'spa', name: 'Spa', priceCents: 12000, limit: null, lastDay: null },
+    ])
+  })
+
+  it('refuses an add-on without a name or price, a bad limit, or the same id twice', () => {
+    for (const bad of [
+      { ...boat, name: '' },
+      { ...boat, priceCents: 0 },
+      { ...boat, limit: 0 },
+      { ...boat, lastDay: 'soon' },
+      { ...boat, id: 'a b' },
+    ])
+      expect(() => parseTripInput({ ...valid, addOns: [bad] })).toThrow(BadRequestException)
+    expect(() => parseTripInput({ ...valid, addOns: [boat, boat] })).toThrow(BadRequestException)
+  })
+
+  it('drops add-ons on a trip that collects no payments', () => {
+    expect(parseTripInput({ ...valid, collectsPayments: false, addOns: [boat] }).addOns).toEqual([])
+  })
+
+  it('takes an add-on charge by id only, the price coming from the trip', () => {
+    expect(parseAdjustment({ kind: 'charge', addOnId: 'boat', amountCents: 1 })).toMatchObject({
+      kind: 'charge',
+      addOnId: 'boat',
+    })
+    expect(() => parseAdjustment({ kind: 'credit', addOnId: 'boat' })).toThrow(BadRequestException)
+    expect(parseAddOnPick({ guestId: 'g1', addOnId: 'boat' })).toEqual({
+      guestId: 'g1',
+      addOnId: 'boat',
+    })
+    expect(() => parseAddOnPick({ guestId: 'g1', addOnId: '' })).toThrow(BadRequestException)
+  })
+
+  it('takes the add-ons picked on the join form, each once', () => {
+    const form = { name: 'Jordan Park', phone: '555-0100', email: 'jordan@example.com' }
+    expect(parseJoin(form).addOnIds).toBeUndefined()
+    expect(parseJoin({ ...form, addOnIds: ['boat', 'spa', 'boat'] }).addOnIds).toEqual([
+      'boat',
+      'spa',
+    ])
+    expect(() => parseJoin({ ...form, addOnIds: [5] })).toThrow(BadRequestException)
+  })
+
+  it('counts a new or repriced add-on as a change, but not one taken off', () => {
+    const a = { id: 'boat', name: 'Boat day', priceCents: 8500, limit: 8, lastDay: null }
+    const b = { id: 'spa', name: 'Spa', priceCents: 12000, limit: null, lastDay: null }
+    expect(addOnsChanged([a, b], [b])).toBe(false)
+    expect(addOnsChanged([a, b], [b, a])).toBe(false)
+    expect(addOnsChanged([a], [{ ...a, priceCents: 9000 }])).toBe(true)
+    expect(addOnsChanged([a], [a, b])).toBe(true)
+    // As stored: Postgres hands back the keys in its own order.
+    const stored = { id: 'boat', name: 'Boat day', limit: 8, lastDay: null, priceCents: 8500 }
+    expect(addOnsChanged([stored, b], [a])).toBe(false)
   })
 })
