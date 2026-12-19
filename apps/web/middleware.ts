@@ -5,9 +5,11 @@ import { giftSharePage, isPreviewBot, tripSharePage } from './src/lib/share-prev
 /**
  * Vercel Routing Middleware: when an app fetches a trip page to draw its link preview, answer with the trip's own
  * name, dates and cover photo; for a gift link (issue #124), the gift's. People, and anything that goes wrong, get the
- * page as it is.
+ * page as it is. Search engines may list only the sample trips: a real trip and every gift link answer "noindex".
  */
 export const config = { matcher: ['/t/:slug', '/gift/:token'] }
+
+const HTML_HEADERS = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }
 
 export default async function middleware(request: Request): Promise<Response> {
   if (!isPreviewBot(request.headers.get('user-agent'))) return next()
@@ -27,7 +29,7 @@ export default async function middleware(request: Request): Promise<Response> {
       if (!page.ok || !res.ok) return next()
       const gift = (await res.json()) as PublicGift
       return new Response(giftSharePage(await page.text(), gift, url.href), {
-        headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
+        headers: { ...HTML_HEADERS, 'x-robots-tag': 'noindex' },
       })
     }
     const [page, res] = await Promise.all([
@@ -40,7 +42,7 @@ export default async function middleware(request: Request): Promise<Response> {
     if (!page.ok || !res.ok) return next()
     const trip = (await res.json()) as PublicTrip
     return new Response(tripSharePage(await page.text(), trip, url.href), {
-      headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
+      headers: trip.isSample ? HTML_HEADERS : { ...HTML_HEADERS, 'x-robots-tag': 'noindex' },
     })
   } catch {
     return next()
