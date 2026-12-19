@@ -5,7 +5,7 @@ import { PlanCards } from '@/components/PlanCards'
 
 // The public features page at /features (owner's ask, 2026-12-19): every feature, free and paid, grouped by the
 // trip's stages. Layout 3 is the default (owner's pick, 2026-12-19); ?layout=1|2|3 still flips between the options
-// with the review pill until the owner decides, then the others, the pill and the parameter go.
+// with the review pill, shown always (owner's call) until the owner decides, then the others, the pill and the parameter go.
 export function FeaturesPage() {
   const [q] = useSearchParams()
   const layout = q.get('layout') ?? ''
@@ -16,7 +16,7 @@ export function FeaturesPage() {
       <Layout />
       <PlanCards boxed />
       <div className="h-16" />
-      {layout && <ReviewSwitch current={layout} />}
+      <ReviewSwitch current={layout || '3'} />
     </div>
   )
 }
