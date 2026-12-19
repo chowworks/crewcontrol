@@ -22,8 +22,8 @@ const day = (iso: string) =>
   new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 
 const KINDS = [
-  { kind: 'credit', label: 'Credit', line: 'Lowers their balance' },
-  { kind: 'charge', label: 'Charge', line: 'Raises their balance' },
+  { kind: 'credit', label: 'Credit', line: 'Take money off' },
+  { kind: 'charge', label: 'Charge', line: 'Add a cost' },
 ] as const
 
 /**
@@ -42,18 +42,22 @@ export function AdjustBalance({
   onClose,
   error,
   addOns = [],
+  full = [],
 }: {
   g: Guest
   /** The trip has guests pay before they're accepted, so payments that arrive hold a spot. */
   payFirst: boolean
   /** The trip's add-ons (issue #14): the organizer can add one for the guest, a gifted guest too. */
   addOns?: TripAddOn[]
+  /** Add-ons with every place taken: the database refuses another. */
+  full?: string[]
   onAdjust: (guest: Guest, input: BalanceAdjustmentInput) => Promise<boolean>
   onClose: () => void
   error?: string | null
 }) {
   const [kind, setKind] = useState<BalanceAdjustmentInput['kind'] | 'addOn'>('credit')
   const has = (id: string) => g.adjustments.some((a) => a.addOnId === id && !a.removedAt)
+  const off = (id: string) => has(id) || full.includes(id)
   const [addOnId, setAddOnId] = useState<string | null>(null)
   const addOn = addOns.find((a) => a.id === addOnId) ?? null
   const [amount, setAmount] = useState('')
@@ -97,10 +101,7 @@ export function AdjustBalance({
       <span className="font-semibold text-[#B42318]">{problems[k]}</span>
     ) : null
   return (
-    <Dialog
-      title={`${addOns.length ? 'Credit, charge or add-on' : 'Credit or charge'} for ${g.firstName}`}
-      onClose={onClose}
-    >
+    <Dialog title={`Change what ${g.firstName} owes`} onClose={onClose}>
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         {error && (
           <p role="alert" className="font-semibold text-[#B42318]">
@@ -109,8 +110,8 @@ export function AdjustBalance({
         )}
         <div className="rounded-xl bg-royal-pale px-4 py-3 text-sm text-ink">
           <p>
-            For what you and {g.firstName} agreed. It records the change only: no money moves, and
-            the price they signed stays as signed.
+            For something you and {g.firstName} agreed on. It only changes what they owe you: no
+            money moves, and their signed price stays the same.
           </p>
           {kind === 'credit' && payFirst && !g.spotPaidAt && g.status !== 'approved' && (
             <p className="mt-2 font-semibold">
@@ -122,13 +123,13 @@ export function AdjustBalance({
         </div>
         <div
           role="radiogroup"
-          aria-label={addOns.length ? 'Credit, charge or add-on' : 'Credit or charge'}
+          aria-label="What kind of change"
           className={`grid gap-2 ${addOns.length ? 'grid-cols-3' : 'grid-cols-2'}`}
         >
           {[
             ...KINDS,
             ...(addOns.length
-              ? [{ kind: 'addOn' as const, label: 'Add-on', line: 'One of the trip’s extras' }]
+              ? [{ kind: 'addOn' as const, label: 'Add-on', line: 'One of your trip extras' }]
               : []),
           ].map((k) => (
             <button
@@ -152,19 +153,23 @@ export function AdjustBalance({
             {addOns.map((a) => (
               <label
                 key={a.id}
-                className={`flex min-h-[44px] items-center gap-3 rounded-xl bg-ground px-4 ${has(a.id) ? 'opacity-60' : 'cursor-pointer'}`}
+                className={`flex min-h-[44px] items-center gap-3 rounded-xl bg-ground px-4 ${off(a.id) ? 'opacity-60' : 'cursor-pointer'}`}
               >
                 <input
                   type="radio"
                   name="add-on"
                   className="h-5 w-5 accent-royal"
-                  disabled={has(a.id)}
+                  disabled={off(a.id)}
                   checked={addOnId === a.id}
                   onChange={() => setAddOnId(a.id)}
                 />
                 <span className="flex-1 font-semibold text-ink">
                   {a.name || 'Add-on'}
-                  {has(a.id) && <span className="font-normal text-muted"> · has it already</span>}
+                  {has(a.id) ? (
+                    <span className="font-normal text-muted"> · {g.firstName} has it</span>
+                  ) : (
+                    full.includes(a.id) && <span className="font-normal text-muted"> · Full</span>
+                  )}
                 </span>
                 <span className="font-semibold text-royal">{money(a.priceCents)}</span>
               </label>
@@ -206,7 +211,13 @@ export function AdjustBalance({
           disabled={busy}
           className={`${filled} self-start disabled:opacity-60`}
         >
-          {kind === 'credit' ? 'Add credit' : kind === 'addOn' ? 'Add add-on' : 'Add charge'}
+          {kind === 'credit'
+            ? 'Add credit'
+            : kind === 'addOn'
+              ? addOn
+                ? `Add ${addOn.name} for ${money(addOn.priceCents)}`
+                : 'Add to their balance'
+              : 'Add charge'}
         </button>
       </form>
     </Dialog>

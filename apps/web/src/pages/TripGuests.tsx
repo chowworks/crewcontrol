@@ -44,6 +44,7 @@ import { money, shortDate } from '@/lib/format'
 import { centsFrom, dollarsFor, dueWhenSent, paymentStatus, today } from '@/lib/payments'
 import { signupOrder, waitlist } from '@/lib/signups'
 import { AdjustBalance } from './AdjustBalance'
+import { addOnTakers } from './TripMoney'
 import { NotReceivedReason, SignedCopy, UndoConfirm } from './ControlPanelPage'
 import { ReceiptActionRow, ReceiptProofButton } from './ForwardedReceipts'
 import { GuestDetails } from './GuestDetails'
@@ -1415,6 +1416,9 @@ function useGuestDialogs(props: Props, full: boolean, onDetailsClose?: () => voi
           g={adjustFor}
           payFirst={trip.joinMode !== 'accept_first'}
           addOns={addOnsOn ? trip.addOns.filter((a) => a.name.trim() && a.priceCents > 0) : []}
+          full={addOnTakers(trip)
+            .filter((a) => a.limit !== null && a.takers.length >= a.limit)
+            .map((a) => a.id)}
           onAdjust={props.onAdjust}
           onClose={done(() => setAdjusting(null))}
           error={props.error}
