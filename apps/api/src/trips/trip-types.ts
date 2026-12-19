@@ -410,6 +410,8 @@ export interface GuestTerms {
    * the giver put in, not as money off the trip. 0 when nobody did.
    */
   giftCents: number
+  /** Of the adjustments, the trip's add-ons they have (issue #14); missing on terms made before add-ons. */
+  addOnCents?: number
   /** What is left to pay: the price, plus the adjustments, less the gift and the payments the organizer confirmed. */
   balanceCents: number
   /**
@@ -492,6 +494,13 @@ export const addOnIdsOf = (adjustments: BalanceAdjustment[]): string[] =>
 /** What a guest owes in all: their signed price with the adjustments that count, less a gift toward it. */
 export const totalDueCents = (terms: GuestTerms): number =>
   terms.priceCents + terms.adjustmentCents - terms.giftCents
+
+/**
+ * A spot given as a gift with nothing left to pay but add-ons (issue #14; owner's decision, 2026-12-18): the guest sees
+ * no payment steps and gets no payment emails; an add-on on their balance is the organizer's to collect outside the app.
+ */
+export const giftCovers = (terms: GuestTerms): boolean =>
+  terms.giftCents > 0 && totalDueCents(terms) - (terms.addOnCents ?? 0) <= 0
 
 /** Why a gift is given (issue #124): it sets the wrapping and the words the person who gets it sees. */
 export type GiftOccasion = 'birthday' | 'celebration' | 'just_because'
@@ -728,7 +737,7 @@ export const canPay = (
  * pay, and not an organizer going on their own trip (the money is theirs to track, issue #53).
  */
 export const getsPaymentNudges = (joinMode: string, g: Guest): boolean =>
-  Boolean(g.terms) && !g.organizer && !g.mustSign && canPay(joinMode, g)
+  Boolean(g.terms) && !g.organizer && !g.mustSign && canPay(joinMode, g) && !giftCovers(g.terms!)
 
 /** A way to pay's name without its handle: "Cash App", or a custom way's own name ("Aruba Resort"). */
 export const paymentMethodName = (m: PaymentMethod): string =>

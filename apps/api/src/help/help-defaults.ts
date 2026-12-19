@@ -406,7 +406,7 @@ For a bill to pay, like the house or a chef, add it under Vendor costs in Trip F
 
 Guests see your add-ons on the trip page. They can tick them when they sign, or add one later from their own trip page. Each one goes on their balance with their last payment, and you get an email when someone adds one after signing. Nobody signs anything again for it. Guests on the waitlist add them once a spot opens, and don't hold a place while they wait.
 
-To add one for a guest yourself, open their Details on Trip Control and choose Add a credit or charge, then Add-on. To take one off, remove it in their Details. Trip Financials shows who has each add-on, and the Guests & Balances spreadsheet has a column for each.`,
+To add one for a guest yourself, open their Details on Trip Control and choose Add a credit or charge, then Add-on. If their spot is a gift, they see nothing to pay and get no payment emails for it, so collect it yourself. To take one off, remove it in their Details. Trip Financials shows who has each add-on, and the Guests & Balances spreadsheet has a column for each.`,
     pages: ['editor:pricing', 'control'],
   },
   {

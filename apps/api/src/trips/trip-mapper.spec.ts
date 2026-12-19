@@ -8,6 +8,7 @@ import {
   toOrganizerTrip,
   toPublicTrip,
 } from './trip-mapper'
+import { giftCovers } from './trip-types'
 
 const trip: Trip = {
   id: 't1',
@@ -507,5 +508,29 @@ describe('an organizer going who is removed from the trip', () => {
       organizer: false,
       mustSign: false,
     })
+  })
+})
+
+describe('a gifted spot with an add-on on it (issue #14)', () => {
+  const terms = {
+    priceCents: 120000,
+    installmentCount: 4,
+    startDate: '2027-06-18',
+    endDate: '2027-06-21',
+    refundTerms: '',
+    firstInstallmentCents: 0,
+    paidCents: 0,
+    pendingCents: 0,
+    adjustmentCents: 8500,
+    giftCents: 120000,
+    addOnCents: 8500,
+    balanceCents: 8500,
+    schedule: [],
+  }
+
+  it('asks the guest for nothing when only add-ons are left, but does for any other charge', () => {
+    expect(giftCovers(terms)).toBe(true)
+    expect(giftCovers({ ...terms, addOnCents: 0 })).toBe(false)
+    expect(giftCovers({ ...terms, giftCents: 0, priceCents: 0, adjustmentCents: 0 })).toBe(false)
   })
 })

@@ -47,7 +47,8 @@ export function AdjustBalance({
   g: Guest
   /** The trip has guests pay before they're accepted, so payments that arrive hold a spot. */
   payFirst: boolean
-  /** The trip's add-ons (issue #14): the organizer can add one for the guest, a gifted guest too. */
+  /** The trip's add-ons (issue #14): the organizer can add one for the guest, a gifted guest too (who
+   * then sees nothing to pay: giftCovers). */
   addOns?: TripAddOn[]
   /** Add-ons with every place taken: the database refuses another. */
   full?: string[]

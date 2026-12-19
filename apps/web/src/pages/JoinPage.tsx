@@ -9,6 +9,7 @@ import {
   splitsWaysToPay,
   usedForPayment,
   roomsPricedApart,
+  giftCovers,
   type JoinInput,
   type JoinView,
   type MyGuest,
@@ -1058,10 +1059,7 @@ function MyPlace({
   // A spot given as a gift with nothing left on it (issue #124): no payment steps at all.
   const gift = me.adjustments.find((a) => a.kind === 'gift' && !a.removedAt)
   const allGift =
-    me.status === 'approved' &&
-    gift !== undefined &&
-    me.terms !== null &&
-    totalDueCents(me.terms) <= 0
+    me.status === 'approved' && gift !== undefined && me.terms !== null && giftCovers(me.terms)
   // Payment history, behind a button (owner's ask, 2026-12-06), whenever there's a line to list, paid in full too: an
   // organizer going lists what they put in. Never for a guest whose spot is a gift (owner's rule: no payment details).
   const hasHistory =
