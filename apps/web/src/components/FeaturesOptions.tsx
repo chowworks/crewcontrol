@@ -344,8 +344,9 @@ function StepDot({ n, dark }: { n: number; dark?: boolean }) {
   )
 }
 
-/* 1: C as it was: the numbered timeline, each stage with its screen beside its Free and Paid extras cards. */
-export function Layout1() {
+/* 1: C as it was: the numbered timeline, each stage with its screen beside its Free and Paid extras cards, sides
+   alternating. 3: the same with every screen on the right. */
+function Timeline({ visualRight }: { visualRight?: boolean }) {
   return (
     <>
       <Intro />
@@ -356,8 +357,10 @@ export function Layout1() {
               <StepDot n={i + 1} />
               <h2 className="text-3xl font-extrabold">{s.title}</h2>
               <p className="mt-1 text-lg text-body">{s.line}</p>
-              <div className="mt-6 grid items-start gap-8 md:grid-cols-[1.15fr_1fr]">
-                <div className={i % 2 ? 'md:order-2' : ''}>
+              <div
+                className={`mt-6 grid items-start gap-8 ${visualRight ? 'md:grid-cols-[1fr_1.15fr]' : 'md:grid-cols-[1.15fr_1fr]'}`}
+              >
+                <div className={visualRight || i % 2 ? 'md:order-2' : ''}>
                   <Frame s={SHOTS[i]} className={SHOTS[i].phone ? 'mx-auto w-[240px]' : ''} />
                 </div>
                 <StageCards stage={s} />
@@ -370,8 +373,8 @@ export function Layout1() {
   )
 }
 
-/* 2 and 3: the numbered timeline on the left; on the right one screen stays put and slides to each stage's screen as
-   you scroll (E's idea). 3 is the same on a dark page. */
+/* 2: the numbered timeline on the left; on the right one screen stays put and slides to each stage's screen as
+   you scroll (E's idea). */
 function Sliding({ dark }: { dark?: boolean }) {
   const [stage, setStage] = useState(0)
   const refs = useRef<(HTMLLIElement | null)[]>([])
@@ -453,7 +456,8 @@ function Sliding({ dark }: { dark?: boolean }) {
 }
 
 export const Layout2 = () => <Sliding />
-export const Layout3 = () => <Sliding dark />
+export const Layout1 = () => <Timeline />
+export const Layout3 = () => <Timeline visualRight />
 
 /* Review only: the pill at the bottom left that flips between the three layouts. */
 export function ReviewSwitch({ current }: { current: string }) {
