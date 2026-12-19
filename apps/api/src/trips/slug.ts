@@ -7,7 +7,8 @@ export function makeSlug(name: string): string {
     .normalize('NFKD')
     .replace(/[̀-ͯ]/g, '')
     .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
+    // The line above leaves at most one hyphen at each end, so one is all there is to trim.
+    .replace(/^-|-$/g, '')
     .slice(0, 48)
   const tail = randomBytes(3).toString('hex').slice(0, 4)
   return base ? `${base}-${tail}` : `trip-${tail}`
