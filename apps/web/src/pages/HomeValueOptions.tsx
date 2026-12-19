@@ -333,7 +333,9 @@ function QuestionsAnswered() {
               <span className="h-2 w-28 overflow-hidden rounded-full bg-white/20 sm:w-40">
                 <span className="block h-full w-[70%] rounded-full bg-marigold" />
               </span>
-              <span className="whitespace-nowrap font-display text-xl font-extrabold">14 of 20</span>
+              <span className="whitespace-nowrap font-display text-xl font-extrabold">
+                14 of 20
+              </span>
             </span>
           </div>
         </div>
