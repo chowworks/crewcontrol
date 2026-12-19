@@ -70,9 +70,9 @@ export function SampleTripCards({
   )
 }
 
-/* The home page's look: the trip with a real photo large, the other two beside it (owner's pick, 2026-12-18). */
+/* The home page's look: the Tulum villa large, the other two beside it (owner's pick, 2026-12-18). */
 function FeatureLook({ trips }: { trips: TripSummary[] }) {
-  const main = trips.find((t) => t.coverUrl?.startsWith('http')) ?? trips[0]
+  const main = trips.find((t) => t.slug === 'tulum-40th-2027') ?? trips[0]
   const rest = trips.filter((t) => t !== main)
   return (
     <div className="mt-8 grid gap-4 md:grid-cols-[1.6fr_1fr]">

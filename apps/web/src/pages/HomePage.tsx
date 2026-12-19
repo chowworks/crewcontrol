@@ -142,6 +142,13 @@ export function HomePage() {
               </li>
             ))}
           </ol>
+          <Link
+            to="/features"
+            className="mt-8 inline-flex min-h-[52px] items-center gap-2 rounded-xl bg-marigold px-6 text-lg font-semibold text-ink hover:brightness-95"
+          >
+            See everything it does
+            <ArrowRight className="h-5 w-5" aria-hidden="true" />
+          </Link>
         </div>
       </section>
 
@@ -195,7 +202,7 @@ function HeroVisual() {
       <div className="relative overflow-hidden rounded-[24px] bg-white shadow-[0_20px_50px_rgba(15,28,46,0.18)]">
         <SampleTripBadge className="absolute right-3 top-3 z-10" />
         <img
-          src="https://images.unsplash.com/photo-1713878620264-727e6fc497d8?auto=format&fit=crop&w=1000&q=80"
+          src="https://images.unsplash.com/photo-1654482278660-14a8cfd5589d?auto=format&fit=crop&w=1000&q=80"
           alt="A villa pool in Tulum"
           className="h-56 w-full object-cover sm:h-64"
         />

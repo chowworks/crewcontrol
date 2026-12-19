@@ -126,6 +126,13 @@ export function PricingPage() {
             </Link>
           </div>
         </div>
+        <Link
+          to="/features"
+          className="mx-auto mt-8 flex min-h-[44px] w-fit items-center gap-2 rounded-xl border-2 border-royal px-5 font-semibold text-royal hover:bg-royal-pale"
+        >
+          See every feature
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Link>
       </section>
 
       <div className="h-16" />

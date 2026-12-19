@@ -77,7 +77,7 @@ const trips: Seed[] = [
     joinMode: 'accept_first',
     isSample: true,
     photos: [
-      { url: '/seed/mv-front.svg', caption: 'Front of the house' },
+      { url: unsplash('1631149784601-8e6c266b046a'), caption: 'Front of the house' },
       { url: '/seed/mv-deck.svg', caption: 'Deck and ocean view' },
       { url: '/seed/mv-kitchen.svg', caption: 'Kitchen' },
       { url: '/seed/mv-bedrooms.svg', caption: 'Bedrooms' },
@@ -160,7 +160,7 @@ const trips: Seed[] = [
     maxGuests: 10,
     isSample: true,
     photos: [
-      { url: '/seed/aruba-pool.svg', caption: 'Main pool' },
+      { url: unsplash('1763402085235-51f7b9c7690f'), caption: 'Main pool' },
       { url: '/seed/aruba-beach.svg', caption: 'Palm Beach' },
       { url: '/seed/aruba-room.svg', caption: 'Ocean-view room' },
       { url: '/seed/aruba-dining.svg', caption: 'Beachfront dining' },
@@ -238,7 +238,7 @@ const trips: Seed[] = [
     refundPolicy: 'first_payment_kept',
     isSample: true,
     photos: [
-      { url: unsplash('1713878620264-727e6fc497d8'), caption: 'Villa pool' },
+      { url: unsplash('1654482278660-14a8cfd5589d'), caption: 'Villa pool' },
       { url: unsplash('1605217074767-688b113d3b43'), caption: 'The beach' },
       { url: unsplash('1683914791868-69e86700fee1'), caption: 'Kitchen and lounge' },
       { url: unsplash('1763722682615-60ebd0ee2268'), caption: 'Cenote swim' },

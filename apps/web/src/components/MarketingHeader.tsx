@@ -7,15 +7,15 @@ import { Logo } from '@/components/Logo'
 const NAV_TEXT =
   'hidden min-h-[44px] items-center whitespace-nowrap rounded-xl px-3 text-[15px] font-semibold text-ink hover:text-royal md:inline-flex'
 
-/** The header of the public marketing pages (home and pricing): the owner's pick B, 2026-12-18. */
+/** The header of the public marketing pages (home, pricing and features): the owner's pick B, 2026-12-18. */
 export function MarketingHeader() {
   return (
     <header className="mx-auto flex max-w-[1120px] items-center justify-between gap-3 px-5 py-4">
       <Logo />
       <nav className="flex items-center gap-1 sm:gap-2">
-        <a href="/#how-it-works" className={NAV_TEXT}>
+        <Link to="/features" className={NAV_TEXT}>
           How it works
-        </a>
+        </Link>
         <a href="/#sample-trips" className={NAV_TEXT}>
           Sample trips
         </a>
