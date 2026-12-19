@@ -16,19 +16,26 @@ interface FrameProps {
   step: number
   onStep: (n: number) => void
   children: ReactNode
+  /** Above the steps menu, staying in view with it (REVIEW: readiness option A, issue #181). */
+  aside?: ReactNode
+  /** How many items each step (by position, from 1) still misses, shown on it (REVIEW: readiness option C). */
+  missing?: Record<number, number>
 }
 
 /**
  * The trip editor's page body: its title, the steps (a menu down the left that stays in view on a wide screen, a
  * row of numbers on a phone) and the current step's cards.
  */
-export function StepsFrame({ title, steps, step, onStep, children }: FrameProps) {
+export function StepsFrame({ title, steps, step, onStep, children, aside, missing }: FrameProps) {
   return (
     <div className="mx-auto grid max-w-[1120px] gap-6 px-5 py-6 md:gap-8 md:py-8 md:grid-cols-[250px_minmax(0,1fr)] lg:grid-cols-[280px_minmax(0,760px)]">
       <div className="flex flex-col gap-4">
         <h1 className="text-2xl font-extrabold sm:text-3xl">{title}</h1>
-        <PhoneSteps steps={steps} step={step} onStep={onStep} />
-        <SideMenu steps={steps} step={step} onStep={onStep} />
+        <PhoneSteps steps={steps} step={step} onStep={onStep} missing={missing} />
+        <div className="flex flex-col gap-4 md:sticky md:top-24">
+          {aside}
+          <SideMenu steps={steps} step={step} onStep={onStep} missing={missing} />
+        </div>
       </div>
       <main className="flex min-w-0 flex-col gap-6 md:pt-14">{children}</main>
     </div>
@@ -53,10 +60,12 @@ function PhoneSteps({
   steps,
   step,
   onStep,
+  missing,
 }: {
   steps: string[]
   step: number
   onStep: (n: number) => void
+  missing?: Record<number, number>
 }) {
   return (
     <nav aria-label="Steps" className="flex flex-col gap-2 md:hidden">
@@ -83,6 +92,12 @@ function PhoneSteps({
               >
                 {n}
               </button>
+              {missing?.[n] ? (
+                <span className="pointer-events-none absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-[#B42318] px-1 text-xs font-bold text-white">
+                  {missing[n]}
+                  <span className="sr-only"> missing</span>
+                </span>
+              ) : null}
             </li>
           )
         })}
@@ -105,13 +120,15 @@ function SideMenu({
   steps,
   step,
   onStep,
+  missing,
 }: {
   steps: string[]
   step: number
   onStep: (n: number) => void
+  missing?: Record<number, number>
 }) {
   return (
-    <nav aria-label="Steps" className="hidden md:sticky md:top-24 md:block">
+    <nav aria-label="Steps" className="hidden md:block">
       <ol className="flex flex-col gap-1 rounded-2xl bg-white p-2 shadow-card">
         {steps.map((title, i) => {
           const n = i + 1
@@ -139,6 +156,11 @@ function SideMenu({
                 <span className="flex flex-col pt-1">
                   <span className={`font-semibold ${on ? 'text-royal' : 'text-ink'}`}>{title}</span>
                   <span className="text-sm text-muted">{HINTS[title]}</span>
+                  {missing?.[n] ? (
+                    <span className="mt-1 self-start rounded-full bg-[#FEE4E2] px-2 py-0.5 text-xs font-semibold text-[#B42318]">
+                      {missing[n]} missing
+                    </span>
+                  ) : null}
                 </span>
               </button>
             </li>

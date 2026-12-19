@@ -72,6 +72,15 @@ import { shrinkPhoto } from '@/lib/resize'
 import { deviceTimeZone, timeZoneOptions } from '@/lib/timeZones'
 import { defaultSignupNote, waitlisting } from '@/lib/signups'
 import { StepsFrame } from './EditTripSteps'
+import { JOIN_MODES, JOIN_MODES_NO_PAYMENTS, REFUND_POLICIES } from '../lib/tripChoices'
+import { readinessOf } from '../lib/readiness'
+import { missingInWords, ReadinessCard } from './Readiness'
+import {
+  ReadinessAside,
+  ReadinessChip,
+  ReadinessSwitch,
+  useReadinessLayout,
+} from './ReadinessVariants'
 import { ReceiptsAddressCard } from './ForwardedReceipts'
 
 /** The trip link's shape, as the server checks it (parseSlug). */
@@ -313,6 +322,8 @@ export function EditTripPage() {
   // before anyone is added. Unticking asks first when it removes someone.
   const [paidElsewhereTicked, setPaidElsewhereTicked] = useState(false)
   const [untickAsk, setUntickAsk] = useState(false)
+  // Saving with Published just turned on while something is missing waits on this answer (issue #181).
+  const [publishAsk, setPublishAsk] = useState<((yes: boolean) => void) | null>(null)
   const toAdminView = useAdminFallback(id ?? '', 'edit')
   // What was last loaded or saved, to tell whether anything on screen is unsaved.
   const [savedTrip, setSavedTrip] = useState(JSON.stringify(EMPTY))
@@ -326,6 +337,10 @@ export function EditTripPage() {
   const at = shown.indexOf(step)
   const next = shown[at + 1] ?? null
   const prev = shown[at - 1] ?? null
+  const readiness = readinessOf(trip)
+  // The checklist shows on drafts only: once the saved trip is published, it's gone (issue #181).
+  const draft = Boolean(id) && !(JSON.parse(savedTrip) as TripInput).published
+  const readinessLayout = useReadinessLayout()
   const roomsDirty = Boolean(id) && JSON.stringify(rooms) !== savedRooms
   const goingPending = Boolean(id) && goingWant === true && !going
   const dirty =
@@ -495,6 +510,14 @@ export function EditTripPage() {
       !(await new Promise<boolean>((resolve) => setSplitAsk(() => resolve)))
     )
       return false
+    // Publishing with something missing asks once, naming what (issue #181); it never stops Publish.
+    if (
+      trip.published &&
+      !(JSON.parse(savedTrip) as TripInput).published &&
+      readiness.missing.length > 0 &&
+      !(await new Promise<boolean>((resolve) => setPublishAsk(() => resolve)))
+    )
+      return false
     setSaving(true)
     setMessage(null)
     try {
@@ -602,6 +625,24 @@ export function EditTripPage() {
         </div>
       </div>
 
+      {draft && <ReadinessSwitch />}
+      {publishAsk && (
+        <ConfirmDialog
+          title={`Publish ${trip.name || 'this trip'}?`}
+          confirmLabel="Publish anyway"
+          onConfirm={() => {
+            publishAsk(true)
+            setPublishAsk(null)
+          }}
+          onCancel={() => {
+            publishAsk(false)
+            setPublishAsk(null)
+          }}
+        >
+          <p>Still missing: {missingInWords(readiness)}.</p>
+          <p className="mt-2">Guests can open the trip page as soon as it’s published.</p>
+        </ConfirmDialog>
+      )}
       {splitAsk && savedSplit && (
         <ConfirmDialog
           title={`Save “${COST_SPLIT_LABELS[trip.options.costSplit]}”?`}
@@ -643,6 +684,11 @@ export function EditTripPage() {
           published={trip.published}
           preview={preview}
           onPreview={() => setPreview((p) => !p)}
+          chip={
+            draft && readinessLayout === 'b' ? (
+              <ReadinessChip r={readiness} onStep={(n) => void goTo(n)} />
+            ) : undefined
+          }
         />
       )}
       {preview ? (
@@ -653,6 +699,18 @@ export function EditTripPage() {
           steps={shown.map((n) => STEPS[n - 1])}
           step={at + 1}
           onStep={(i) => goTo(shown[i - 1])}
+          aside={
+            draft && readinessLayout === 'a' ? (
+              <ReadinessAside r={readiness} onStep={(n) => void goTo(n)} />
+            ) : undefined
+          }
+          missing={
+            draft && readinessLayout === 'c'
+              ? Object.fromEntries(
+                  shown.map((n, i) => [i + 1, readiness.missing.filter((m) => m.step === n).length])
+                )
+              : undefined
+          }
         >
           {admin && id && <AdminViewNote tripId={id} />}
           {/* An admin's look changes nothing: every field and button on the steps is disabled. */}
@@ -1133,6 +1191,9 @@ export function EditTripPage() {
 
             {step === 6 && (
               <>
+                {draft && readinessLayout !== 'a' && (
+                  <ReadinessCard r={readiness} onStep={(n) => void goTo(n)} />
+                )}
                 <Card title="Publishing">
                   <Toggle
                     checked={trip.published}
@@ -1457,6 +1518,7 @@ function TripBanner({
   published,
   preview,
   onPreview,
+  chip,
 }: {
   name: string
   cover?: string
@@ -1464,6 +1526,8 @@ function TripBanner({
   published: boolean
   preview: boolean
   onPreview: () => void
+  /** REVIEW: readiness option B's chip, in place of "Not published". */
+  chip?: ReactNode
 }) {
   return (
     <div className="mx-auto max-w-[1120px] px-5 pt-6">
@@ -1480,13 +1544,15 @@ function TripBanner({
             <span className="min-w-0 truncate font-extrabold text-ink">
               {name || 'Untitled trip'}
             </span>
-            <span
-              className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                published ? 'bg-white text-royal' : 'bg-white text-muted'
-              }`}
-            >
-              {published ? 'Published' : 'Not published'}
-            </span>
+            {chip ?? (
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                  published ? 'bg-white text-royal' : 'bg-white text-muted'
+                }`}
+              >
+                {published ? 'Published' : 'Not published'}
+              </span>
+            )}
           </p>
           {url && (
             <a
@@ -2109,21 +2175,6 @@ function PayeeDialog({
   )
 }
 
-// The refund presets organizers pick from (owner's decision, 2026-10-26: presets only, and a way to ask for others).
-// The agreement's wording for each is in apps/api/src/join/agreement.ts (refundTerms).
-const REFUND_POLICIES = [
-  {
-    value: 'spot_filled',
-    label: 'Refund only if you fill their spot',
-    hint: 'If a guest drops out, they get back what the person who takes their spot pays. If nobody does, they get nothing back.',
-  },
-  {
-    value: 'first_payment_kept',
-    label: 'Keep the deposit',
-    hint: 'The deposit (the first payment) isn’t refunded. Anything paid after it comes back only if you fill their spot.',
-  },
-] as const
-
 /**
  * "Suggest other refund terms": organizers who need terms we don't offer say what they want, so we learn what to add
  * (owner's decision, 2026-10-26). It goes to the Travel HQ team; the Admin toolbox lists them.
@@ -2199,40 +2250,6 @@ function SuggestTerms({ tripId }: { tripId?: string }) {
     </>
   )
 }
-
-// What each way of giving spots means, for the organizer choosing one (owner's decision, 2026-10-24: keep all three,
-// each explained).
-const JOIN_MODES = [
-  {
-    value: 'accept_first',
-    label: 'You accept, then they pay',
-    hint: 'You pick who comes. Once a guest has signed, you accept them or turn them down, and only then do they see how to pay you. Nobody sends money without a spot. Best when you want to choose your crew.',
-  },
-  {
-    value: 'pay_first',
-    label: 'They pay, then you accept',
-    hint: 'Everyone who wants in signs and pays first, then you choose. You see who’s serious, but anyone you turn down after paying gets a full refund from you.',
-  },
-  {
-    value: 'first_come',
-    label: 'First to pay gets in',
-    hint: 'Spots go in the order you confirm payments arrived. You don’t choose; the money does. Best for popular trips where fairness matters more than picking. Anyone who pays after the trip fills gets a full refund from you.',
-  },
-] as const
-
-/** Who gets a spot on a trip that doesn't collect payments (issue #153): nobody pays first. */
-const JOIN_MODES_NO_PAYMENTS = [
-  {
-    value: 'accept_first',
-    label: 'You accept each guest',
-    hint: 'You pick who comes. Each guest who joins waits in Actions until you accept them or turn them down.',
-  },
-  {
-    value: 'first_come',
-    label: 'First to join gets in',
-    hint: 'Guests are in as soon as they join, while spots are left. After that, they go on the waitlist.',
-  },
-] as const
 
 /**
  * Whether the trip collects payments (issue #153; owner's decisions, 2026-12-07). No: Travel HQ runs the crew (who's

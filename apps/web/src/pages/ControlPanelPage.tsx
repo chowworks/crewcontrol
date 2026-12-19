@@ -41,6 +41,8 @@ import { Money } from '@/components/EditorParts'
 import { DangerZone } from './DeleteTrip'
 import { PeopleStrip } from './PeopleStrip'
 import { ActionsCard, GuestsCard, transferOf } from './TripGuests'
+import { ReadinessActionRow } from './Readiness'
+import { readinessOf } from '../lib/readiness'
 import type { OrganizerGoingInput } from './OrganizerGoing'
 import { useTripInterest } from './TripInterest'
 import { TripLinkCard } from './TripLink'
@@ -461,6 +463,10 @@ export function ControlPanelPage() {
             {...handlers}
             {...receiptHandlers}
             questionRows={[
+              // A trip not published yet: what it still misses (issue #181). Sample trips are always published.
+              ...(trip.published
+                ? []
+                : [<ReadinessActionRow key="readiness" tripId={trip.id} r={readinessOf(trip)} />]),
               ...vendors.actionRows,
               ...organizerDates.actionRows,
               // A gift nobody claimed in a week (issue #124).
