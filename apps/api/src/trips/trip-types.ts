@@ -2351,6 +2351,11 @@ export interface TripReminders {
   stopped: string[]
 }
 
+/** Guests who got a late payment email in the last 24 hours, by guest id, with when: Nudge waits for 24 hours. */
+export interface TripNudges {
+  last: Record<string, string>
+}
+
 /** The "Stop updates for this trip" page, reached from the link in a reminder. */
 export interface StopUpdatesView {
   tripName: string

@@ -15,6 +15,12 @@ export class RemindersController {
     return this.reminders.forTrip(id, caller)
   }
 
+  /** When each guest last got a late payment email, in the last 24 hours, for the Nudge button. */
+  @Get(':id/nudges')
+  nudges(@Param('id') id: string, @CurrentCaller() caller: Caller) {
+    return this.reminders.lastNudges(id, caller)
+  }
+
   /** The Nudge button on a late payment in Trip Control's Actions (issue #170). */
   @Post(':id/guests/:guestId/nudge')
   async nudge(

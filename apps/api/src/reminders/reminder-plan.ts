@@ -61,6 +61,30 @@ export function plusDays(date: string, days: number): string {
 export const LATE_NUDGE_DAYS = [1, 7] as const
 
 /**
+ * A late-payment email, from the schedule (late1, late7) or the Nudge button: a guest gets at most one of these every
+ * 24 hours, whoever sends it (owner's decision, 2026-12-19).
+ */
+export const isLateKey = (key: string) => key.startsWith('nudge:') || /:late\d+$/.test(key)
+export const LATE_EMAIL_GAP_MS = 24 * 60 * 60 * 1000
+
+/** When each guest last got a late-payment email, from the sent log. */
+export function lastLateEmails(
+  sends: { guestId: string; key: string; sentAt: Date }[]
+): Map<string, Date> {
+  const out = new Map<string, Date>()
+  for (const s of sends) {
+    if (!isLateKey(s.key)) continue
+    const had = out.get(s.guestId)
+    if (!had || s.sentAt > had) out.set(s.guestId, s.sentAt)
+  }
+  return out
+}
+
+/** Whether a guest last emailed about being late at `last` may get another at `now`. */
+export const mayEmailLate = (last: Date | undefined, now: Date) =>
+  !last || now.getTime() - last.getTime() >= LATE_EMAIL_GAP_MS
+
+/**
  * The days after someone started joining that a join nudge goes out (issue #176): 2 days later, and a week later. Each
  * may still go until the day before the next one's (the last, a week after it), so a run missed while the API was down
  * still sends it, but never both.

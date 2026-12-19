@@ -14,6 +14,7 @@ import {
   type ForwardedReceiptItem,
   type GiftInput,
   type Guest,
+  type LatePayment,
   type GuestEvent,
   type GuestUpdate,
   type MatchReceiptInput,
@@ -48,7 +49,7 @@ import { addOnTakers } from './TripMoney'
 import { NotReceivedReason, SignedCopy, UndoConfirm } from './ControlPanelPage'
 import { ReceiptActionRow, ReceiptProofButton } from './ForwardedReceipts'
 import { GuestDetails } from './GuestDetails'
-import { LatePaymentRow } from './LatePayments'
+import { LateLine, LatePaymentRow } from './LatePayments'
 import { GiftButton, GiftRows, canGift, giftFrom } from './TripGifts'
 import {
   GoingButton,
@@ -251,6 +252,7 @@ function GuestRow({
   n,
   trip,
   full,
+  late,
   onDetails,
   onNotGoing,
 }: {
@@ -258,6 +260,8 @@ function GuestRow({
   n: number
   trip: OrganizerTrip
   full: boolean
+  /** Behind on their plan (issue #170): the same line as their row in Actions, where Nudge is. */
+  late?: LatePayment
   onDetails: () => void
   /** On the organizer's own row, when they took a spot themselves. */
   onNotGoing?: () => Promise<boolean>
@@ -283,6 +287,7 @@ function GuestRow({
           {standing(g, trip, full)} · joined {day(g.createdAt)}
           {g.managedBy && ` · handled by ${g.managedBy.name}`}
         </div>
+        {late && <LateLine late={late} />}
         {/* An organizer going owes nothing until a charge for their share is added. */}
         {/* Nor does a guest whose spot was a gift (issue #124). */}
         {g.terms &&
@@ -1584,6 +1589,7 @@ export function GuestsCard(props: Props) {
   // The organizer looking is going already (issue #53): as an organizer, or accepted as a guest.
   const mine = trip.guests.find((g) => g.id === trip.myGuestId)
   const going = mine?.status === 'approved'
+  const lateBy = new Map(latePayments(trip).map((l) => [l.guest.id, l]))
   return (
     <section className="flex flex-col gap-4 rounded-2xl bg-white p-5 shadow-card sm:p-6">
       <h2 className="flex items-center gap-3 text-xl font-extrabold">
@@ -1647,6 +1653,7 @@ export function GuestsCard(props: Props) {
               n={i + 1}
               trip={trip}
               full={full}
+              late={lateBy.get(x.id)}
               onDetails={() => openDetails(x.id)}
               onNotGoing={
                 x.id === trip.myGuestId && x.organizer && x.status === 'approved'
@@ -1685,6 +1692,16 @@ export function ActionsCard(props: Props) {
   // Guests behind on their plan (issue #170), with Nudge.
   const late = latePayments(trip)
   const [nudgeError, setNudgeError] = useState<string | null>(null)
+  // When each late guest last got a late payment email: Nudge waits 24 hours after it.
+  const [nudged, setNudged] = useState<Record<string, string>>({})
+  const anyLate = late.length > 0
+  useEffect(() => {
+    if (!anyLate) return
+    api
+      .getNudges(trip.id)
+      .then((n) => setNudged(n.last))
+      .catch(() => setNudged({}))
+  }, [trip.id, anyLate])
   const count =
     rows.length + (spotOpen ? 1 : 0) + receipts.length + questionRows.length + late.length
   return (
@@ -1740,6 +1757,8 @@ export function ActionsCard(props: Props) {
               key={`late-${l.guest.id}`}
               tripId={trip.id}
               late={l}
+              nudgedAt={nudged[l.guest.id]}
+              onNudged={(at) => setNudged((n) => ({ ...n, [l.guest.id]: at }))}
               onDetails={() => openDetails(l.guest.id)}
               onError={setNudgeError}
             />
