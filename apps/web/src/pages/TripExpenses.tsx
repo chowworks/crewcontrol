@@ -41,14 +41,17 @@ export function Expenses({
   onChange,
   collected,
   agreed,
+  pendingAgreed = 0,
 }: {
   trip: OrganizerTrip
   expenses: Expense[]
   onChange: (next: Expense[]) => void
-  /** All money that arrived from guests. */
+  /** All money that arrived from guests, and what the organizer put in themselves. */
   collected: number
-  /** What the accepted guests agreed to pay. */
+  /** What the accepted guests agreed to pay, and what the organizer put in themselves. */
   agreed: number
+  /** What pending guests (signed, not accepted yet) agreed to pay. */
+  pendingAgreed?: number
 }) {
   const admin = useAdminView()
   const toast = useToast()
@@ -138,11 +141,16 @@ export function Expenses({
         {pays && stat('On hand now', onHand, onHand < 0)}
         {pays && stat('Left after bills', atEnd, atEnd < 0)}
       </div>
+      {pays && pendingAgreed > 0 && (
+        <p className="text-sm text-body">
+          {money(atEnd + pendingAgreed)} left after bills if your pending guests join.
+        </p>
+      )}
 
       {pays && (
         <p className="text-sm text-muted">
-          On hand now is all money in less what you’ve paid. Left after bills is what accepted
-          guests agreed to pay, less every cost.
+          On hand now is all money in, with what you put in, less what you’ve paid. Left after bills
+          is what accepted guests agreed to pay, with what you put in, less every cost.
         </p>
       )}
       {!admin && (
