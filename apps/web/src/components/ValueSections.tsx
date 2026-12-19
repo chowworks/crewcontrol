@@ -455,6 +455,7 @@ const CHORES = [
 ]
 
 export function ChoreList() {
+  const [listRef, seen] = useSeen<HTMLUListElement>()
   return (
     <Section>
       <div className="grid gap-10 md:grid-cols-[1fr_1.5fr] md:items-center">
@@ -469,14 +470,21 @@ export function ChoreList() {
             bill collector. Free, and your crew still pays you directly.
           </p>
         </div>
-        <ul className="flex flex-col gap-2 rounded-2xl bg-white/5 p-4 sm:p-5">
-          {CHORES.map((c) => (
+        <ul ref={listRef} className="flex flex-col gap-2 rounded-2xl bg-white/5 p-4 sm:p-5">
+          {CHORES.map((c, i) => (
             <li
               key={c.was}
               className="flex flex-col gap-1 rounded-xl bg-white px-4 py-3 text-ink sm:flex-row sm:items-center sm:justify-between sm:gap-4"
             >
-              <span className="text-muted line-through decoration-marigold decoration-[3px]">
+              <span className="relative w-fit text-muted">
                 {c.was}
+                <span
+                  aria-hidden="true"
+                  className={`strike-draw absolute left-0 right-0 top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-marigold ${
+                    seen ? 'strike-draw-on' : ''
+                  }`}
+                  style={{ animationDelay: `${i * 500}ms` }}
+                />
               </span>
               <span className="inline-flex shrink-0 items-center gap-2 font-semibold text-royal">
                 <c.icon className="h-4 w-4" aria-hidden="true" />
