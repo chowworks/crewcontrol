@@ -24,6 +24,8 @@ import {
   type TripReceipts,
   type TripRoom,
   type HelpPage,
+  EMPTY_ITINERARY,
+  itineraryForGuests,
 } from '@cc/types'
 import {
   ArrowDown,
@@ -62,6 +64,7 @@ import { useToast } from '@/components/Toast'
 import { PaymentPlanCard, sharesProblem } from '@/components/PaymentPlanCard'
 import { RoomsEditor, roomProblem } from '@/components/RoomsEditor'
 import { SectionsEditor } from '@/components/SectionsEditor'
+import { ItineraryEditor } from '@/components/ItineraryEditor'
 import { FormattingHint } from '@/components/RichText'
 import { COST_SPLIT_LABELS, PricingStep } from '@/components/TripPricing'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
@@ -105,12 +108,13 @@ const EMPTY: TripInput = {
   highlights: [],
   keyDates: [],
   sections: [],
+  itinerary: EMPTY_ITINERARY,
   maxGuests: null,
   joinMode: 'accept_first',
   refundPolicy: 'spot_filled',
   collectsPayments: true,
   // Late nudges are on for new trips (issue #170); trips from before stay as they were.
-  options: { ...DEFAULT_TRIP_OPTIONS, lateNudges: true },
+  options: { ...DEFAULT_TRIP_OPTIONS, lateNudges: true, joinNudges: true },
 }
 
 const field =
@@ -166,6 +170,13 @@ function previewOf(
     faq: [],
     // Drawn when the trip is saved; the page itself never shows it.
     previewImage: null,
+    // Only the trip's own days, as on the trip page (issue #174); one for accepted guests only shows with its lock.
+    itinerary:
+      trip.startDate && trip.endDate
+        ? itineraryForGuests(trip.itinerary, trip)
+        : trip.itinerary.days.length > 0
+          ? trip.itinerary
+          : null,
     // Dates only organizers see stay off the preview, as off the trip page (issue #117).
     keyDates: trip.keyDates
       .filter((k) => !k.organizersOnly)
@@ -245,9 +256,14 @@ function toInput(trip: OrganizerTrip): TripInput {
   }
 }
 
-/** Every photo on the trip, its sections' included: they share one limit (owner's decision, 2026-11-15). */
+/** The photos on the trip's sections and its itinerary's days. */
+const sectionPhotos = (trip: TripInput) => trip.sections.reduce((n, s) => n + s.photos.length, 0)
+const itineraryPhotos = (trip: TripInput) =>
+  trip.itinerary.days.reduce((n, d) => n + d.photos.length, 0)
+
+/** Every photo on the trip, its sections' and itinerary's included: they share one limit (owner's decision, 2026-11-15). */
 const photoCount = (trip: TripInput) =>
-  trip.photos.length + trip.sections.reduce((n, s) => n + s.photos.length, 0)
+  trip.photos.length + sectionPhotos(trip) + itineraryPhotos(trip)
 
 function move<T>(list: T[], from: number, to: number): T[] {
   const next = [...list]
@@ -579,7 +595,7 @@ export function EditTripPage() {
       if (files.length > room)
         setMessage({
           kind: 'error',
-          text: `A trip can have ${MAX_TRIP_PHOTOS} photos, your sections' included. Extra ones were skipped.`,
+          text: `A trip can have ${MAX_TRIP_PHOTOS} photos, your sections' and itinerary's included. Extra ones were skipped.`,
         })
     } catch (err) {
       setMessage({
@@ -1003,6 +1019,12 @@ export function EditTripPage() {
                       </label>
                     ))}
                   </fieldset>
+                  <Toggle
+                    checked={trip.options.joinNudges}
+                    onChange={(v) => setOption('joinNudges', v)}
+                    label="Nudge people who didn’t finish joining"
+                    hint={`Someone who signs in to join and doesn’t ${trip.collectsPayments ? 'sign' : 'press Join'} gets a friendly email 2 days later and again a week later. Never while the trip is full or after it starts, and never to someone with a gift waiting.`}
+                  />
                   {trip.collectsPayments && (
                     <fieldset className="flex flex-col gap-2.5">
                       <legend className="mb-1 text-sm font-semibold">
@@ -1065,7 +1087,8 @@ export function EditTripPage() {
                   />
                   <p className="text-sm text-muted">
                     The first photo is the cover. The section shows once there are two or more. Up
-                    to {MAX_TRIP_PHOTOS} photos on the trip, your sections&apos; photos included.
+                    to {MAX_TRIP_PHOTOS} photos on the trip, your sections&apos; and
+                    itinerary&apos;s included.
                   </p>
                   <PhotoList
                     photos={trip.photos}
@@ -1083,8 +1106,8 @@ export function EditTripPage() {
                   )}
                   {photoCount(trip) >= MAX_TRIP_PHOTOS ? (
                     <p className="text-sm text-muted">
-                      The trip has {MAX_TRIP_PHOTOS} photos, your sections&apos; included. Remove
-                      one to add more.
+                      The trip has {MAX_TRIP_PHOTOS} photos, your sections&apos; and
+                      itinerary&apos;s included. Remove one to add more.
                     </p>
                   ) : (
                     <label className="inline-flex min-h-[44px] w-fit cursor-pointer items-center gap-2 rounded-xl border border-royal px-4 font-semibold text-royal focus-within:ring-2 focus-within:ring-royal">
@@ -1171,10 +1194,20 @@ export function EditTripPage() {
                     </AddButton>
                   )}
                 </Card>
+                <Card title="Itinerary">
+                  <ItineraryEditor
+                    itinerary={trip.itinerary}
+                    startDate={trip.startDate}
+                    endDate={trip.endDate}
+                    tripName={trip.name}
+                    otherPhotos={trip.photos.length + sectionPhotos(trip)}
+                    onChange={(itinerary) => set('itinerary', itinerary)}
+                  />
+                </Card>
                 <Card title="Sections">
                   <SectionsEditor
                     sections={trip.sections}
-                    otherPhotos={trip.photos.length}
+                    otherPhotos={trip.photos.length + itineraryPhotos(trip)}
                     onChange={(sections) => set('sections', sections)}
                   />
                 </Card>

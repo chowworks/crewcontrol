@@ -59,7 +59,12 @@ export function StopUpdatesPage() {
           ) : view.stopped ? (
             <>
               <h1 className="text-2xl font-extrabold">Updates stopped</h1>
-              {view.interested ? (
+              {view.joining ? (
+                <p className="text-body">
+                  {view.firstName}, you won’t get emails reminding you to finish joining{' '}
+                  {view.tripName} any more.
+                </p>
+              ) : view.interested ? (
                 <p className="text-body">
                   {view.firstName}, you won’t get announcement emails for {view.tripName} any more.
                 </p>
@@ -77,7 +82,12 @@ export function StopUpdatesPage() {
           ) : (
             <>
               <h1 className="text-2xl font-extrabold">Stop updates for {view.tripName}?</h1>
-              {view.interested ? (
+              {view.joining ? (
+                <p className="text-body">
+                  {view.firstName}, you’ll stop getting emails reminding you to finish joining this
+                  trip. You can turn them back on here any time.
+                </p>
+              ) : view.interested ? (
                 <p className="text-body">
                   {view.firstName}, you’ll stop getting emailed announcements for this trip. You can
                   turn them back on here any time.

@@ -78,6 +78,7 @@ export interface TripState {
   highlights: unknown
   keyDates: unknown
   sections?: unknown
+  itinerary?: unknown
   maxGuests: number | null
   joinMode: string
   refundPolicy: string
@@ -230,6 +231,7 @@ export function tripChanges(before: TripState, after: TripState): TripFieldChang
     onOff(b.confirmReceipts)
   )
   add(!!a.lateNudges !== !!b.lateNudges, 'lateNudges', onOff(a.lateNudges), onOff(b.lateNudges))
+  add(!!a.joinNudges !== !!b.joinNudges, 'joinNudges', onOff(a.joinNudges), onOff(b.joinNudges))
   // Set from the Danger zone (issue #141): the trip's own percent, or the app's default.
   const buffer = (o: Partial<TripOptions>) =>
     typeof o.waitlistBufferPercent === 'number' ? `${o.waitlistBufferPercent}%` : 'the default'
@@ -239,6 +241,7 @@ export function tripChanges(before: TripState, after: TripState): TripFieldChang
   add(!same(before.highlights, after.highlights), 'highlights')
   add(!same(before.keyDates, after.keyDates), 'keyDates')
   add(!same(before.sections ?? [], after.sections ?? []), 'sections')
+  add(!same(before.itinerary ?? null, after.itinerary ?? null), 'itinerary')
   return out
 }
 

@@ -290,6 +290,26 @@ describe('render', () => {
     expect(cant.text).not.toContain('Zelle')
   })
 
+  it('nudges someone who started joining to finish, with no price and their own stop link (issue #176)', () => {
+    const k = emailKind('join_nudge')!
+    const out = render(k, {
+      join: {
+        firstName: 'Dana',
+        tripName: 'Aruba Crew Getaway 2028',
+        dates: 'Mar 3 – 8, 2028',
+        organizerName: 'Nia',
+        link: 'https://travel-hq.app/t/aruba-2028/join',
+      },
+      stopLink: 'https://travel-hq.app/stop/abc',
+    })
+    expect(out.subject).toContain('Still want in? Aruba Crew Getaway 2028')
+    expect(out.text).toContain('You started joining Aruba Crew Getaway 2028')
+    expect(out.html).toContain('https://travel-hq.app/t/aruba-2028/join')
+    expect(out.html).toContain('https://travel-hq.app/stop/abc')
+    expect(out.html).toContain('because you started joining')
+    expect(out.text).not.toContain('$')
+  })
+
   it('says sorry when an offered spot is no longer available', () => {
     const out = render(emailKind('offer_withdrawn')!, context)
     expect(out.text).toContain('We’re really sorry.')

@@ -310,6 +310,27 @@ describe('the default emails', () => {
     expect(out.text).toContain('Sent from the contact form')
   })
 
+  it('tells someone an itinerary was shared with them, own copy or managed (issue #174)', () => {
+    const kind = EMAIL_KINDS.find((k) => k.kind === 'itinerary_shared')!
+    const ctx = sampleFor(kind, 'can_pay')
+    const own = render(kind, ctx)
+    expect(own.subject).toBe('[Travel HQ] Nia Brooks shared an itinerary with you: Aruba, 5 days')
+    expect(own.text).toContain('It’s your own copy')
+    expect(own.text).toContain('Open Your itineraries (https://travel-hq.app/organize/itineraries)')
+    expect(own.text).toContain('Nia Brooks shared an itinerary with you on Travel HQ')
+    const managed = render(kind, {
+      itinerary: {
+        ...ctx.itinerary!,
+        managed: true,
+        signedUp: false,
+        link: 'https://travel-hq.app/sign-up',
+      },
+    })
+    expect(managed.text).toContain('It’s a managed copy')
+    expect(managed.text).toContain('dana.reyes@example.com')
+    expect(managed.text).toContain('Make your account (https://travel-hq.app/sign-up)')
+  })
+
   it('tells someone added to a trip how to get in, with or without an account', () => {
     const invite = EMAIL_KINDS.find((k) => k.kind === 'invite')!
     const ctx = sampleFor(invite, 'can_pay')

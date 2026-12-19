@@ -64,6 +64,8 @@ import {
   type TripRole,
   type TripRoom,
   type TripSummary,
+  type SavedItinerary,
+  type SavedItineraryInput,
   type AnnouncementInput,
   type GuestAnnouncements,
   type MyQuestion,
@@ -176,6 +178,9 @@ export const api = {
   listTrips: () => request<ListedTrip[]>('/trips'),
   deleteTrip: (id: string) => request<{ eraseOn: string }>(`/trips/${id}`, { method: 'DELETE' }),
   restoreTrip: (id: string) => request<void>(`/trips/${id}/restore`, { method: 'POST' }),
+  // A new draft from one of your trips (issue #177), every date moved to the new start.
+  copyTrip: (id: string, input: { name: string; startDate: string }) =>
+    request<{ id: string }>(`/trips/${id}/copy`, json('POST', input)),
   // `badge`: asked from a Home Screen app, which sets its icon's badge to the count (lib/badge.ts).
   myActions: (badge = false) => request<MyActions>(`/me/actions${badge ? '?badge=1' : ''}`),
   badgeKey: () => request<{ publicKey: string | null }>('/me/badge'),
@@ -490,6 +495,19 @@ export const api = {
   getTerms: () => request<PublicTerms>('/public/terms'),
   getMyTerms: () => request<MyTerms>('/me/terms'),
   acceptTerms: (input: AcceptTermsInput) => request<MyTerms>('/me/terms', json('POST', input)),
+  // The signed-in organizer's saved itineraries (issue #174).
+  listItineraries: () => request<SavedItinerary[]>('/itineraries'),
+  saveItinerary: (input: SavedItineraryInput) =>
+    request<SavedItinerary>('/itineraries', json('POST', input)),
+  deleteItinerary: (id: string) => request<void>(`/itineraries/${id}`, { method: 'DELETE' }),
+  updateItinerary: (id: string, input: SavedItineraryInput) =>
+    request<SavedItinerary>(`/itineraries/${id}`, json('PUT', input)),
+  shareItinerary: (id: string, email: string, managed: boolean) =>
+    request<void>(`/itineraries/${id}/share`, json('POST', { email, managed })),
+  stopSharingItinerary: (id: string, email: string) =>
+    request<void>(`/itineraries/${id}/stop-sharing`, json('POST', { email })),
+  ownItineraryCopy: (id: string) =>
+    request<SavedItinerary>(`/itineraries/${id}/own-copy`, json('POST', {})),
   uploadPhoto: (file: Blob, name: string) => {
     const form = new FormData()
     form.append('photo', file, name)

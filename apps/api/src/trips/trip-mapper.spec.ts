@@ -39,6 +39,7 @@ const trip: Trip = {
   highlights: [],
   keyDates: [],
   sections: [],
+  itinerary: { acceptedOnly: false, days: [] },
   options: { roomChoice: true },
   createdAt: new Date(),
   receiptsAddress: null,
@@ -151,6 +152,68 @@ describe('toPublicTrip', () => {
 
   it('reads a trip saved before sections as having none', () => {
     expect(toPublicTrip({ ...trip, sections: null as never, guests }).sections).toEqual([])
+  })
+
+  describe('itinerary (issue #174)', () => {
+    const day = (title: string) => ({ title, plans: [{ time: '7 PM', text: title }], photos: [] })
+    // The trip runs Fri Jun 18 to Mon Jun 21: four days.
+    const days = [
+      day('Arrive'),
+      day('Beach'),
+      day('Boat'),
+      day('Home'),
+      day('Day five'),
+      day('Day six'),
+    ]
+
+    it('shows only the trip’s own days, never the days past its end', () => {
+      const view = toPublicTrip({ ...trip, itinerary: { acceptedOnly: false, days }, guests })
+      expect(view.itinerary?.days.map((d) => d.title)).toEqual(['Arrive', 'Beach', 'Boat', 'Home'])
+      expect(JSON.stringify(view)).not.toContain('Day five')
+    })
+
+    it('never shows one for accepted guests only', () => {
+      const view = toPublicTrip({ ...trip, itinerary: { acceptedOnly: true, days }, guests })
+      expect(view.itinerary).toBeNull()
+      expect(JSON.stringify(view)).not.toContain('Arrive')
+    })
+
+    it('shows none when it has no days, or only empty ones', () => {
+      const empty = { title: '', plans: [], photos: [] }
+      expect(toPublicTrip({ ...trip, guests }).itinerary).toBeNull()
+      expect(
+        toPublicTrip({ ...trip, itinerary: { acceptedOnly: false, days: [empty] }, guests })
+          .itinerary
+      ).toBeNull()
+      expect(toPublicTrip({ ...trip, itinerary: null as never, guests }).itinerary).toBeNull()
+    })
+
+    it('hands days back with their keys in one order, however they were stored', () => {
+      const stored = [{ photos: [], plans: [{ text: 'Dinner', time: '7 PM' }], title: 'Arrive' }]
+      const org = toOrganizerTrip(
+        {
+          ...trip,
+          itinerary: { days: stored, acceptedOnly: false },
+          guests: [],
+          members: [],
+        } as never,
+        0
+      )
+      expect(JSON.stringify(org.itinerary)).toBe(
+        JSON.stringify({
+          acceptedOnly: false,
+          days: [{ title: 'Arrive', plans: [{ time: '7 PM', text: 'Dinner' }], photos: [] }],
+        })
+      )
+    })
+
+    it('keeps every day for the organizer', () => {
+      const org = toOrganizerTrip(
+        { ...trip, itinerary: { acceptedOnly: false, days }, guests: [], members: [] } as never,
+        0
+      )
+      expect(org.itinerary.days).toHaveLength(6)
+    })
   })
 
   it('never carries a guest’s stop-updates link', () => {

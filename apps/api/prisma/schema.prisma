@@ -65,6 +65,9 @@ model Trip {
   // TripSection[]: the organizer's own parts of the trip page, in order (issue #85, migration 20261115020000_trip_sections).
   // A section for accepted guests only never reaches the public page (toPublicTrip).
   sections            Json                 @default("[]")
+  // TripItinerary: the day-by-day plan (issue #174, migration 20261219010000_itineraries), days numbered from the
+  // trip's first day. Days past the trip's end and an itinerary for accepted guests only never reach the public page.
+  itinerary           Json                 @default("{\"acceptedOnly\": false, \"days\": []}")
   // TripOptions: settings that only change what the pages show (room choice, the sign-up lines). A setting the
   // database must enforce gets its own column instead.
   options             Json                 @default("{}")
@@ -104,6 +107,7 @@ model Trip {
   emailSends          EmailSend[]
   actionAlerts        ActionAlert[]
   interest            TripInterest[]
+  joinStarts          JoinStart[]
   roomPlan            RoomPlan?
 
   @@index([deletedAt])
@@ -565,6 +569,30 @@ model TermsAcceptance {
   @@unique([userId, kind, fingerprint])
 }
 
+// An itinerary an organizer saved to their own list (issue #174, migration 20261219010000_itineraries): it belongs to
+// the person, not a trip. A copy shared with someone who hasn't opened it yet waits under their email (no userId);
+// trusted work hands it to them when they next open Your itineraries signed in with that email.
+model SavedItinerary {
+  id           String   @id @default(cuid())
+  userId       String?
+  email        String?
+  title        String
+  days         Json // ItineraryDay[]
+  sharedByName String?
+  /// Who shared it (a user id), the itinerary it came from and the email it was shared to: kept after it is claimed,
+  /// so the sharer can stop sharing a managed copy and a repeat share sends no second email.
+  sharedById   String?
+  sharedFromId String?
+  sharedTo     String?
+  /// A managed copy: its days are read from sharedFromId, so it follows the sharer's changes.
+  managed      Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  @@index([userId])
+  @@index([email])
+  @@index([sharedFromId])
+}
+
 // app-wide values the platform admin sets in the Admin toolbox ("System Settings"), one row (id 1). Everyone
 // reads them; only the admin changes them (migration 20261026030000_system_settings).
 model SystemSettings {
@@ -951,6 +979,24 @@ model TripInterest {
 
   @@unique([tripId, userId])
   @@index([userId])
+}
+
+/// Someone who signed in on a trip's join page with no place on it yet (issue #176; migration 20261219010000_join_starts),
+/// so the hourly run can nudge them to finish joining when the trip's joinNudges option is on. `nudges` counts the
+/// nudges sent (at most 2). `fromGift`: they opened it from a gift link, so they're never nudged. Trusted work only.
+model JoinStart {
+  id               String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  tripId           String
+  userId           String
+  startedAt        DateTime  @default(now())
+  fromGift         Boolean   @default(false)
+  nudges           Int       @default(0)
+  // Their "Stop these emails" link's secret, and when they used it.
+  updatesToken     String    @unique @default(dbgenerated("(gen_random_uuid())::text"))
+  updatesStoppedAt DateTime?
+  trip             Trip      @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@unique([tripId, userId])
 }
 
 /// The room planner's draft (issue #93, paid; migration 20261120010000_room_plan): one per trip, the RoomPlanLayout
