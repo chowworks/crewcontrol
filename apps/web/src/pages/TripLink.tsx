@@ -1,5 +1,5 @@
 import type { OrganizerTrip } from '@cc/types'
-import { Copy, ExternalLink, FileImage, Megaphone, Share } from 'lucide-react'
+import { Copy, ExternalLink, FileImage, Megaphone } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useToast } from '@/components/Toast'
 
@@ -81,9 +81,8 @@ export function TripLinkCard({
           aria-label="Share to Instagram"
           className={outline}
         >
-          <Share className="h-4 w-4" aria-hidden="true" />
           <InstagramGlyph />
-          Instagram
+          Share
         </button>
         <a href={url} target="_blank" rel="noreferrer" className={outline}>
           <ExternalLink className="h-4 w-4" aria-hidden="true" />
@@ -94,7 +93,7 @@ export function TripLinkCard({
   )
 }
 
-/** Instagram's glyph in its own colours (owner's pick, 2026-12-18): lucide has no brand icons. */
+/** Instagram's glyph in its own colours beside "Share" (owner's pick, 2026-12-18): lucide has no brand icons. */
 function InstagramGlyph() {
   return (
     <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
