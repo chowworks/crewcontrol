@@ -55,6 +55,17 @@ Only owners can add people, so an organizer asks an owner.`,
     pages: ['control'],
   },
   {
+    key: 'copy-trip',
+    topic: 'start',
+    question: 'Can I copy a trip to run it again?',
+    answer: `Yes, if you own the trip. On Your trips, tap "More" on its row, then "Copy trip", give the copy a name and pick its new start date. You get a draft you can change before you publish it.
+
+Every date moves by the same amount as the start date: the trip's end, key dates and payment due dates. For example, a trip from June 5 to 8 with a deposit due April 1, copied to start June 12, ends June 15 with the deposit due April 8.
+
+The copy keeps the trip page (photos, highlights, sections, Trip Q&A answers everyone sees), the itinerary, the rooms and their prices, the price and payment plan, ways to pay, sign-up rules and refund terms. It starts with no guests, payments, signatures, Interested list, announcements, vendor costs, gifts or trip log, and you're its only owner. Add your co-organizers again with Manage People.`,
+    pages: ['editor:basics', 'control'],
+  },
+  {
     key: 'paid-features',
     topic: 'start',
     question: 'Does Travel HQ have paid features?',
