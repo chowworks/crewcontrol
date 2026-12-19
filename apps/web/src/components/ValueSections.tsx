@@ -19,19 +19,18 @@ import { Link } from 'react-router-dom'
 // ChoreList, QuestionsAnswered, OneLink, PriceTag. Pricing page: ZeroTag in its header, Beliefs, CutBill, then
 // TwoReceipts after the plans.
 
-// The worked example every option uses. Fees are from public pricing pages (December 2026): trip booking sites
-// charge about 4% (6% on starter plans), card checkout is 2.9% + 30¢ a payment, and payouts take 2–3 business days
-// (a first payout can take 7–14).
+// The worked example every section uses: a made-up site taking 10% (owner's pick, 2026-12-18). Public pricing pages
+// (December 2026) showed trip booking sites at about 4–6%, so the copy calls it an example and never cites a source.
 const GUESTS = 20
 const PRICE = 1500
 const PAYMENTS_EACH = 3
 const POT = GUESTS * PRICE
-const SITE_RATE = 0.04
+const SITE_RATE = 0.1
 const SITE_FEE = POT * SITE_RATE
 
 const usd = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`
 
-const FOOTNOTE = `Example: ${GUESTS} friends paying ${usd(PRICE)} each, in ${PAYMENTS_EACH} payments. Fees from public pricing pages: trip booking sites about 4% (6% on starter plans), card checkout 2.9% + 30¢ a payment.`
+const FOOTNOTE = `Example: ${GUESTS} friends paying ${usd(PRICE)} each, in ${PAYMENTS_EACH} payments, on a site that takes a 10% fee.`
 
 function Section({
   children,
@@ -231,7 +230,7 @@ export function PriceTag() {
             </span>
           </div>
           <p className="text-sm italic text-muted">
-            * A trip booking site taking 4% would keep {usd(SITE_FEE)} of a {usd(POT)} trip.
+            * A trip site taking 10% would keep {usd(SITE_FEE)} of a {usd(POT)} trip.
           </p>
           <Link
             to="/pricing"
