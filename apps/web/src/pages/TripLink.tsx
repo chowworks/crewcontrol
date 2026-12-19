@@ -1,5 +1,5 @@
 import type { OrganizerTrip } from '@cc/types'
-import { Copy, ExternalLink, FileImage, Megaphone, Share } from 'lucide-react'
+import { Copy, ExternalLink, FileImage, Megaphone } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useToast } from '@/components/Toast'
 
@@ -75,9 +75,14 @@ export function TripLinkCard({
           <FileImage className="h-4 w-4" aria-hidden="true" />
           Flyer
         </button>
-        <button type="button" onClick={onInstagram} className={outline}>
-          <Share className="h-4 w-4" aria-hidden="true" />
-          Share to Instagram
+        <button
+          type="button"
+          onClick={onInstagram}
+          aria-label="Share to Instagram"
+          className={outline}
+        >
+          <InstagramGlyph />
+          Instagram
         </button>
         <a href={url} target="_blank" rel="noreferrer" className={outline}>
           <ExternalLink className="h-4 w-4" aria-hidden="true" />
@@ -85,5 +90,25 @@ export function TripLinkCard({
         </a>
       </div>
     </section>
+  )
+}
+
+/** Instagram's camera glyph, drawn in lucide's line style (lucide has no brand icons). */
+function InstagramGlyph() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="h-4 w-4"
+      aria-hidden="true"
+    >
+      <rect x="3" y="3" width="18" height="18" rx="5" />
+      <circle cx="12" cy="12" r="4" />
+      <circle cx="17.5" cy="6.5" r="0.5" fill="currentColor" />
+    </svg>
   )
 }

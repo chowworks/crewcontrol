@@ -15,7 +15,7 @@ export const HELP_DEFAULTS: readonly HelpEntry[] = [
     topic: 'start',
     question: 'What are the next steps after I make my trip?',
     answer: `1. Finish the editor steps and publish the trip (six of them, or four on a trip that doesn't collect payments).
-2. Share the link from the purple row at the top of Trip Control, or share the trip flyer Travel HQ makes for you (Flyer or Share to Instagram, in the same row).
+2. Share the link from the purple row at the top of Trip Control, or share the trip flyer Travel HQ makes for you (Flyer or Instagram, in the same row).
 3. Guests sign the trip agreement. Depending on how you set sign-ups, you accept them and then they pay, they pay and then you accept them, or the first to pay get in. On a trip that doesn't collect payments they just join, and you accept them or the first to join get in.
 4. Confirm payments from your Actions as they come in. We email anyone who still owes 3 days before each due date and again on the day (change it in the Payments step). Anyone who misses one shows in your Actions.
 5. Post announcements to everyone who's going.`,
@@ -190,7 +190,7 @@ Someone already on the trip? Open their Details and tap "Gift this spot". It cov
     key: 'share-instagram',
     topic: 'tripPage',
     question: 'How do I share my trip on Instagram?',
-    answer: `Tap "Share to Instagram" in the purple row at the top of Trip Control, once the trip is published. Pick Story or Post, then tap Share to Instagram: your phone's share sheet opens with the picture, and you pick Instagram.
+    answer: `Tap "Instagram" in the purple row at the top of Trip Control, once the trip is published. Pick Story or Post, then tap Share to Instagram: your phone's share sheet opens with the picture, and you pick Instagram.
 
 Instagram only makes links tappable in a story's link sticker, so for a Story we copy the trip link for you. In your story, tap the sticker button, pick Link and paste it. For a Post we copy the caption instead (you can change it first), and you paste it in your post. Both pictures carry a code that opens the trip page.
 
