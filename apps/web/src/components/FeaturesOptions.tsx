@@ -36,7 +36,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useRef, useState, type ComponentType } from 'react'
-import { BookkeepingVisual, BuildTripWithPage } from '@/components/FeatureVisuals'
+import { BookkeepingVisual, BuildTripWithPage, InviteVisual } from '@/components/FeatureVisuals'
 
 type Feature = { name: string; line: string; icon: LucideIcon; paid?: boolean }
 type Stage = { title: string; line: string; features: Feature[] }
@@ -223,7 +223,7 @@ type Shot = { src?: string; phone?: boolean; alt: string; Visual?: ComponentType
 // One picture per step: two animations and two screens from the fictional Tulum sample trip.
 const SHOTS: Shot[] = [
   { Visual: BuildTripWithPage, alt: 'A trip page filling in, beside the finished page' },
-  { src: '/features/guests.webp', alt: 'Manage Guests on Trip Control' },
+  { Visual: InviteVisual, alt: 'The trip link in a group chat, then the guest list' },
   { Visual: BookkeepingVisual, alt: 'A payment landing in Trip Financials' },
   { src: '/features/itinerary-phone.webp', phone: true, alt: 'The itinerary on a phone' },
 ]

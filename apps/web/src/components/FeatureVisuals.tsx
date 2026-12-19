@@ -218,3 +218,70 @@ export function BuildTripWithPage() {
     </div>
   )
 }
+
+/* Step 2: the link goes into the group chat, the crew signs up, and the organizer says who's in. */
+const SIGNUPS = [
+  { name: 'Kendra W.', reply: 'I’m in!', at: 2 },
+  { name: 'Marcus T.', reply: 'Count me in', at: 3 },
+  { name: 'Priya S.', reply: 'Signing now', at: 4 },
+]
+export function InviteVisual() {
+  const t = useLoop(8, 700, 2600)
+  return (
+    <div className="mx-auto flex w-full max-w-[520px] flex-col gap-4">
+      <div className="rounded-2xl bg-ink p-4 text-white shadow-xl ring-1 ring-white/15">
+        <div className="text-xs font-semibold text-white/60">Simone’s 40th crew · group chat</div>
+        <div
+          className={`mt-3 ml-auto w-[78%] rounded-2xl rounded-br-sm bg-royal p-2 ${show(t >= 1)}`}
+        >
+          <div className="overflow-hidden rounded-xl bg-white text-ink">
+            <img src={COVER} alt="" className="h-20 w-full object-cover" />
+            <div className="p-2">
+              <div className="text-sm font-bold">Simone’s 40th in Tulum</div>
+              <div className="text-[11px] text-body">travel-hq.app · Feb 11–15 · $1,600</div>
+            </div>
+          </div>
+          <div className="px-1 pt-1.5 text-sm">Sign up here, spots are limited</div>
+        </div>
+        <div className="mt-2 flex flex-col gap-1.5">
+          {SIGNUPS.map((s) => (
+            <div
+              key={s.name}
+              className={`w-fit rounded-2xl rounded-bl-sm bg-white/10 px-3 py-1.5 text-sm ${show(t >= s.at)}`}
+            >
+              <span className="font-semibold text-marigold">{s.name.split(' ')[0]}</span> {s.reply}
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="rounded-2xl border border-line bg-white p-4 text-ink shadow-xl">
+        <div className="text-sm font-semibold text-body">Guest list</div>
+        <ul className="mt-2 divide-y divide-line text-sm">
+          {SIGNUPS.map((s, i) => {
+            const accepted = t >= 6 + (i === 0 ? 0 : 1) && i < 2
+            return (
+              <li
+                key={s.name}
+                className={`flex items-center justify-between py-2 ${show(t >= s.at + 1)}`}
+              >
+                <span>
+                  <span className="font-semibold">{s.name}</span>
+                  <span className="ml-2 text-xs text-body">Signed the agreement</span>
+                </span>
+                {accepted ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-royal px-2 py-0.5 text-xs font-semibold text-white">
+                    <Check className="h-3 w-3" aria-hidden="true" /> Accepted
+                  </span>
+                ) : (
+                  <span className="rounded-lg border border-royal px-2 py-0.5 text-xs font-semibold text-royal">
+                    Accept
+                  </span>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+    </div>
+  )
+}

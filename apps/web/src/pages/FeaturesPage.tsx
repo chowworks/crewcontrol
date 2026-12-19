@@ -14,7 +14,7 @@ export function FeaturesPage() {
       <div className="min-h-screen bg-ground text-ink">
         <MarketingHeader />
         <Layout />
-        <PlanCards />
+        <PlanCards boxed />
         <div className="h-16" />
         <ReviewSwitch current={layout} />
       </div>
