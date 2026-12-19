@@ -205,9 +205,11 @@ Photos, highlights, the itinerary, sections, key dates and rooms only show once 
     question: 'How do I know my trip is ready to publish?',
     answer: `Until the trip is published, the editor keeps a list of what guests would notice is missing: a cover photo and the trip dates, and on a trip that collects payments, the price, when each payment is due, and how guests pay you.
 
-Once you've finished a step, anything it still misses shows in red under that step's name, like "Add a cover photo". The Customization step shows the whole list, with what's done, and a few choices worth a second look: who gets a spot, the spots limit, refunds and payment reminders. Tap any line to go to the step that changes it.
+Once you've finished a step, anything it still misses shows in red under that step's name, like "Add a cover photo".
 
-Nothing stops you publishing. If something is missing when you turn on Published and save, we ask once and name what's missing. Trip Control also shows "Not published yet" in your Actions until you publish.`,
+When you turn on Published and save, we show the whole list once before guests can see the trip: what's done, what's missing, and a few choices worth a second look (who gets a spot, the spots limit, refunds and payment reminders). Tap any line to go to the step that changes it, or publish anyway. Nothing stops you publishing.
+
+Trip Control also shows "Not published yet" in your Actions until you publish.`,
     pages: ['editor:customization', 'editor:basics', 'control'],
   },
   {

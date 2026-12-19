@@ -1,9 +1,8 @@
-import { Check, ChevronRight, Circle, Eye, Rocket } from 'lucide-react'
+import { Check, ChevronRight, Circle, Eye } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Readiness, ReadinessItem } from '../lib/readiness'
 import { Dialog } from '../components/Dialog'
-import { IconCircle } from './TripGuests'
 
 /** The publish checklist's rows (issue #181): what's done, what's missing, and what's worth a second look. */
 export function ReadinessList({
@@ -81,22 +80,6 @@ export function ReadinessList({
       <p className="text-sm font-semibold text-muted">Worth a second look</p>
       <ul className="-mx-2 flex flex-col">{r.check.map((i) => row(i, true))}</ul>
     </div>
-  )
-}
-
-/** The checklist in its own card, headed "Ready to publish?". */
-export function ReadinessCard({ r, onStep }: { r: Readiness; onStep: (step: number) => void }) {
-  return (
-    <section className="flex flex-col gap-4 rounded-2xl bg-white p-5 shadow-card sm:p-6">
-      <h2 className="flex items-center gap-3 text-xl font-extrabold">
-        <IconCircle icon={Rocket} />
-        Ready to publish?
-      </h2>
-      {r.missing.length === 0 && (
-        <p className="text-body">Everything guests need is in. Publish when you’re ready.</p>
-      )}
-      <ReadinessList r={r} onStep={onStep} />
-    </section>
   )
 }
 

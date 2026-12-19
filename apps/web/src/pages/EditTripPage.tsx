@@ -77,7 +77,7 @@ import { defaultSignupNote, waitlisting } from '@/lib/signups'
 import { StepsFrame } from './EditTripSteps'
 import { JOIN_MODES, JOIN_MODES_NO_PAYMENTS, REFUND_POLICIES } from '../lib/tripChoices'
 import { finishedSteps, finishStep, readinessOf } from '../lib/readiness'
-import { missingInWords, ReadinessCard } from './Readiness'
+import { missingInWords, ReadinessList } from './Readiness'
 import { ReceiptsAddressCard } from './ForwardedReceipts'
 
 /** The trip link's shape, as the server checks it (parseSlug). */
@@ -523,11 +523,10 @@ export function EditTripPage() {
       !(await new Promise<boolean>((resolve) => setSplitAsk(() => resolve)))
     )
       return false
-    // Publishing with something missing asks once, naming what (issue #181); it never stops Publish.
+    // Publishing shows the readiness list once, naming anything missing (issue #181); it never stops Publish.
     if (
       trip.published &&
       !(JSON.parse(savedTrip) as TripInput).published &&
-      readiness.missing.length > 0 &&
       !(await new Promise<boolean>((resolve) => setPublishAsk(() => resolve)))
     )
       return false
@@ -642,7 +641,7 @@ export function EditTripPage() {
       {publishAsk && (
         <ConfirmDialog
           title={`Publish ${trip.name || 'this trip'}?`}
-          confirmLabel="Publish anyway"
+          confirmLabel={readiness.missing.length ? 'Publish anyway' : 'Publish'}
           onConfirm={() => {
             publishAsk(true)
             setPublishAsk(null)
@@ -652,8 +651,19 @@ export function EditTripPage() {
             setPublishAsk(null)
           }}
         >
-          <p>Still missing: {missingInWords(readiness)}.</p>
-          <p className="mt-2">Guests can open the trip page as soon as it’s published.</p>
+          <p>
+            {readiness.missing.length
+              ? `Still missing: ${missingInWords(readiness)}. Guests can open the trip page as soon as it’s published.`
+              : 'Everything guests need is in. Take a last look before guests can open the trip page.'}
+          </p>
+          <ReadinessList
+            r={readiness}
+            onStep={(n) => {
+              publishAsk(false)
+              setPublishAsk(null)
+              show(n)
+            }}
+          />
         </ConfirmDialog>
       )}
       {splitAsk && savedSplit && (
@@ -1216,7 +1226,6 @@ export function EditTripPage() {
 
             {step === 6 && (
               <>
-                {draft && <ReadinessCard r={readiness} onStep={(n) => void goTo(n)} />}
                 <Card title="Publishing">
                   <Toggle
                     checked={trip.published}
