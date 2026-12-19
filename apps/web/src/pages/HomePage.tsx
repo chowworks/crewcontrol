@@ -1,12 +1,4 @@
-import {
-  ArrowRight,
-  BadgeCheck,
-  CalendarCheck,
-  CircleDollarSign,
-  Link2,
-  Plus,
-  Users,
-} from 'lucide-react'
+import { ArrowRight, CalendarCheck, CircleDollarSign, Link2, Plus, Users } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { AccountMenu } from '@/components/AccountMenu'
 import { Logo } from '@/components/Logo'
@@ -15,7 +7,8 @@ import { SampleTripCards } from '@/components/SampleTripCards'
 import { useSignedIn } from '@/lib/auth'
 import { FAQ } from '@/lib/faq'
 import { ReviewSwitch } from '@/ReviewSwitch'
-import { VALUE_OPTIONS, ValueOption } from './HomeValueOptions'
+import { HomeNavLinks, NAV_OPTIONS } from '@/components/HomeNavOptions'
+import { ChoreList, OneLink, PriceTag, QuestionsAnswered } from '@/components/ValueSections'
 
 // The marketing page at /. The organizer's trip list lives at /organize.
 const DEMO_SLUG = 'tulum-40th-2027'
@@ -48,29 +41,35 @@ const CHAT = [
 
 export function HomePage() {
   const signedIn = useSignedIn()
-  // Design experiment (HomeValueOptions.tsx): ?value=a..f swaps the money section. Remove once one is picked.
-  const valueOption = useSearchParams()[0].get('value') ?? ''
+  // Design experiment (HomeNavOptions.tsx): ?nav=a|b|c swaps the header links. Remove once one is picked.
+  const navOption = useSearchParams()[0].get('nav') ?? ''
 
   return (
     <div className="min-h-screen bg-ground text-ink">
       <header className="mx-auto flex max-w-[1120px] items-center justify-between gap-3 px-5 py-4">
         <Logo />
         <nav className="flex items-center gap-1 sm:gap-2">
-          {!signedIn && (
-            <Link
-              to="/organize"
-              className="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-xl px-2 text-[15px] font-semibold text-royal hover:text-royal-dark sm:px-3"
-            >
-              Your trips
-            </Link>
+          {navOption ? (
+            <HomeNavLinks option={navOption} signedIn={signedIn} />
+          ) : (
+            <>
+              {!signedIn && (
+                <Link
+                  to="/organize"
+                  className="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-xl px-2 text-[15px] font-semibold text-royal hover:text-royal-dark sm:px-3"
+                >
+                  Your trips
+                </Link>
+              )}
+              <Link
+                to="/organize/new"
+                className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl bg-royal px-3 text-[15px] font-semibold text-white hover:bg-royal-dark sm:px-4"
+              >
+                <Plus className="hidden h-4 w-4 sm:block" aria-hidden="true" />
+                Add trip
+              </Link>
+            </>
           )}
-          <Link
-            to="/organize/new"
-            className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl bg-royal px-3 text-[15px] font-semibold text-white hover:bg-royal-dark sm:px-4"
-          >
-            <Plus className="hidden h-4 w-4 sm:block" aria-hidden="true" />
-            Add trip
-          </Link>
           <AccountMenu />
         </nav>
       </header>
@@ -141,8 +140,22 @@ export function HomePage() {
         </div>
       </section>
 
+      {/* Why Travel HQ */}
+      <QuestionsAnswered />
+      <ChoreList />
+      <OneLink />
+
+      {/* Real trip pages */}
+      <SampleTripCards look="flyer">
+        <h2 className="text-4xl font-extrabold">One page, any kind of trip</h2>
+        <p className="mt-2 text-lg text-body">
+          A beach house, a resort or a birthday villa. Tap a sample trip to open its page and see
+          exactly what your crew sees.
+        </p>
+      </SampleTripCards>
+
       {/* How it works */}
-      <section className="mx-auto max-w-[1120px] px-5 py-16">
+      <section id="how-it-works" className="mx-auto max-w-[1120px] scroll-mt-4 px-5 py-16">
         <h2 className="text-4xl font-extrabold">How a trip runs</h2>
         <p className="mt-2 text-lg text-body">They ask. You say yes. They pay you. Done.</p>
         <ol className="mt-8 grid gap-4 md:grid-cols-3">
@@ -161,49 +174,24 @@ export function HomePage() {
         </ol>
       </section>
 
-      {/* The money rule */}
-      {valueOption ? (
-        <ValueOption option={valueOption} />
-      ) : (
-        <section className="bg-ink py-16 text-white">
-          <div className="mx-auto grid max-w-[1120px] gap-10 px-5 md:grid-cols-[1.2fr_1fr] md:items-center">
-            <div className="flex flex-col gap-4">
-              <h2 className="text-4xl font-extrabold leading-tight">
-                Your crew pays you, like they always have.
-                <br />
-                <span className="text-marigold">We just handle the bookkeeping.</span>
-              </h2>
-              <p className="text-lg text-white/80">
-                Your crew pays you directly, the way they already do. Travel HQ records it, shows
-                each guest their balance, and keeps the plan straight.
-              </p>
-            </div>
-            <ul className="flex flex-col gap-3">
-              {[
-                'No processor fees, ever',
-                'Zelle, Cash App, Venmo or cash',
-                'Nothing to connect to your bank',
-              ].map((t) => (
-                <li
-                  key={t}
-                  className="flex items-center gap-3 rounded-xl bg-white/10 px-4 py-3 text-lg"
-                >
-                  <BadgeCheck className="h-6 w-6 shrink-0 text-marigold" aria-hidden="true" />
-                  {t}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-      )}
+      {/* Free, and no fees */}
+      <PriceTag />
 
-      {/* Real trip pages */}
-      <SampleTripCards>
-        <h2 className="text-4xl font-extrabold">One page, any kind of trip</h2>
-        <p className="mt-2 text-lg text-body">
-          A beach house, a resort or a birthday villa. Tap one to see what your crew sees.
-        </p>
-      </SampleTripCards>
+      {/* Closing call to action */}
+      <section className="mx-auto max-w-[1120px] px-5 pb-16">
+        <div className="flex flex-col items-start gap-5 rounded-[28px] bg-royal px-8 py-12 text-white sm:items-center sm:text-center">
+          <h2 className="max-w-[44rem] text-4xl font-extrabold leading-tight">
+            Plan the trip, without the spreadsheets, the text threads, or the million questions.
+          </h2>
+          <Link
+            to="/organize/new"
+            className="inline-flex min-h-[52px] items-center gap-2 rounded-xl bg-marigold px-6 text-lg font-semibold text-ink hover:brightness-95"
+          >
+            Start a trip
+            <ArrowRight className="h-5 w-5" aria-hidden="true" />
+          </Link>
+        </div>
+      </section>
 
       {/* Questions */}
       <section className="mx-auto max-w-[1120px] px-5 py-16">
@@ -225,23 +213,7 @@ export function HomePage() {
           ))}
         </dl>
       </section>
-
-      {/* Closing call to action */}
-      <section className="mx-auto max-w-[1120px] px-5 pb-16">
-        <div className="flex flex-col items-start gap-5 rounded-[28px] bg-royal px-8 py-12 text-white sm:items-center sm:text-center">
-          <h2 className="max-w-[44rem] text-4xl font-extrabold leading-tight">
-            Plan the trip, without the spreadsheets, the text threads, or the million questions.
-          </h2>
-          <Link
-            to="/organize/new"
-            className="inline-flex min-h-[52px] items-center gap-2 rounded-xl bg-marigold px-6 text-lg font-semibold text-ink hover:brightness-95"
-          >
-            Start a trip
-            <ArrowRight className="h-5 w-5" aria-hidden="true" />
-          </Link>
-        </div>
-      </section>
-      <ReviewSwitch param="value" options={VALUE_OPTIONS} />
+      <ReviewSwitch param="nav" options={NAV_OPTIONS} />
     </div>
   )
 }

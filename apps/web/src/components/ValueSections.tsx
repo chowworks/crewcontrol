@@ -12,10 +12,10 @@ import {
   Users,
   Wallet,
 } from 'lucide-react'
+import { Link } from 'react-router-dom'
 
-// DESIGN EXPERIMENT, review only (CLAUDE.md "Design experiments"): options for the homepage's money section, picked
-// with ?value=a..f on /. When the owner picks one, keep it, delete the rest, this comment, ReviewSwitch and the
-// parameter handling in HomePage.tsx.
+// The homepage's and the pricing page's "why Travel HQ" sections (picked by the owner, 2026-12-18). Homepage: G
+// QuestionsAnswered, I ChoreList, H OneLink, F PriceTag. Pricing page: A TwoReceipts, D CutBill.
 
 // The worked example every option uses. Fees are from public pricing pages (December 2026): trip booking sites
 // charge about 4% (6% on starter plans), card checkout is 2.9% + 30¢ a payment, and payouts take 2–3 business days
@@ -31,37 +31,17 @@ const usd = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`
 
 const FOOTNOTE = `Example: ${GUESTS} friends paying ${usd(PRICE)} each, in ${PAYMENTS_EACH} payments. Fees from public pricing pages: trip booking sites about 4% (6% on starter plans), card checkout 2.9% + 30¢ a payment.`
 
-export const VALUE_OPTIONS = [
-  { key: 'a', label: 'A' },
-  { key: 'd', label: 'D' },
-  { key: 'f', label: 'F' },
-  { key: 'g', label: 'G' },
-  { key: 'h', label: 'H' },
-  { key: 'i', label: 'I' },
-]
-
-export function ValueOption({ option }: { option: string }) {
-  switch (option) {
-    case 'a':
-      return <TwoReceipts />
-    case 'd':
-      return <CutBill />
-    case 'f':
-      return <PriceTag />
-    case 'g':
-      return <QuestionsAnswered />
-    case 'h':
-      return <OneLink />
-    case 'i':
-      return <ChoreList />
-    default:
-      return null
-  }
-}
-
-function Section({ children, light }: { children: React.ReactNode; light?: boolean }) {
+function Section({
+  children,
+  light,
+  ground,
+}: {
+  children: React.ReactNode
+  light?: boolean
+  ground?: boolean
+}) {
   return (
-    <section className={light ? 'bg-white py-16' : 'bg-ink py-16 text-white'}>
+    <section className={ground ? 'py-16' : light ? 'bg-white py-16' : 'bg-ink py-16 text-white'}>
       <div className="mx-auto max-w-[1120px] px-5">{children}</div>
     </section>
   )
@@ -74,7 +54,7 @@ function Footnote({ light }: { light?: boolean }) {
 }
 
 /* A: two receipts for the same trip, one through a booking site, one straight to you. */
-function TwoReceipts() {
+export function TwoReceipts() {
   const rows = (fee: string, arrives: string) => [
     [`${GUESTS} friends × ${usd(PRICE)}`, usd(POT)],
     ['Processing fee', fee],
@@ -159,7 +139,8 @@ function Receipt({
 }
 
 /* D: one friend's payment as a bill, with the fee cut off the end. */
-function CutBill() {
+/** `footnote` off when it sits right under TwoReceipts, which already shows the same note. */
+export function CutBill({ footnote = true }: { footnote?: boolean }) {
   const fee = PRICE * SITE_RATE
   return (
     <Section>
@@ -200,7 +181,7 @@ function CutBill() {
           </span>
         </div>
       </div>
-      <Footnote />
+      {footnote && <Footnote />}
     </Section>
   )
 }
@@ -228,7 +209,7 @@ function Bill({
 }
 
 /* F: a price tag. The whole trip runs free; the extras are paid; fees are zero either way. */
-function PriceTag() {
+export function PriceTag() {
   return (
     <Section light>
       <div className="grid gap-10 md:grid-cols-[1fr_1.2fr] md:items-center">
@@ -259,6 +240,12 @@ function PriceTag() {
           <p className="text-sm italic text-muted">
             * A trip booking site taking 4% would keep {usd(SITE_FEE)} of a {usd(POT)} trip.
           </p>
+          <Link
+            to="/pricing"
+            className="inline-flex min-h-[44px] w-fit items-center rounded-xl border-2 border-royal px-5 font-semibold text-royal hover:bg-royal-pale"
+          >
+            See pricing
+          </Link>
         </div>
       </div>
     </Section>
@@ -273,9 +260,9 @@ const QUESTIONS = [
   { who: 'You', text: "ok who hasn't paid yet 😩" },
 ]
 
-function QuestionsAnswered() {
+export function QuestionsAnswered() {
   return (
-    <Section light>
+    <Section ground>
       <h2 className="max-w-[44rem] text-4xl font-extrabold leading-tight">
         Every money question, answered before anyone asks.
       </h2>
@@ -293,7 +280,9 @@ function QuestionsAnswered() {
               <Num n={i + 1} />
               <div
                 className={`flex flex-col rounded-2xl px-4 py-2.5 ${
-                  m.who === 'You' ? 'rounded-br-md bg-royal text-white' : 'rounded-bl-md bg-ground'
+                  m.who === 'You'
+                    ? 'rounded-br-md bg-royal text-white'
+                    : 'rounded-bl-md bg-white shadow-card'
                 }`}
               >
                 <span
@@ -398,7 +387,7 @@ const REPLACES = [
   'The 300-message thread',
 ]
 
-function OneLink() {
+export function OneLink() {
   return (
     <Section>
       <div className="flex flex-col items-center text-center">
@@ -465,7 +454,7 @@ const CHORES = [
   { icon: Megaphone, was: 'Answer "what time do we land?" again', now: "It's on the trip page" },
 ]
 
-function ChoreList() {
+export function ChoreList() {
   return (
     <Section light>
       <div className="grid gap-10 md:grid-cols-[1fr_1.5fr] md:items-center">
