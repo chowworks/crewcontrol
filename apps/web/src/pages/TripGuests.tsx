@@ -297,7 +297,10 @@ function GuestRow({
         {g.terms &&
           g.status !== 'declined' &&
           (!(g.organizer || g.terms.giftCents > 0) || totalDueCents(g.terms) > 0) && (
-            <Paid terms={g.terms} />
+            <Paid
+              terms={g.terms}
+              organizer={g.organizer ? (g.id === trip.myGuestId ? 'your' : 'their') : null}
+            />
           )}
       </div>
       <div className="ml-auto flex gap-2">
@@ -883,7 +886,14 @@ export function IconCircle({ icon: Icon }: { icon: LucideIcon }) {
 }
 
 /** How much of what a guest owes (their price with any adjustments) has arrived, as a bar and in words. */
-function Paid({ terms }: { terms: NonNullable<Guest['terms']> }) {
+function Paid({
+  terms,
+  organizer = null,
+}: {
+  terms: NonNullable<Guest['terms']>
+  /** An organizer going on the trip: what they put in beside their share, not "paid" (owner's ask, 2026-12-19). */
+  organizer?: 'your' | 'their' | null
+}) {
   const due = totalDueCents(terms)
   const paid = due - terms.balanceCents
   const pct = due ? Math.min(100, Math.round((paid / due) * 100)) : 0
@@ -900,7 +910,9 @@ function Paid({ terms }: { terms: NonNullable<Guest['terms']> }) {
         <div className="h-full rounded-full bg-royal" style={{ width: `${pct}%` }} />
       </div>
       <span className="whitespace-nowrap text-sm text-body">
-        {money(paid)} of {money(due)} paid
+        {organizer
+          ? `Put in ${money(paid)} · ${organizer} share ${money(due)}`
+          : `${money(paid)} of ${money(due)} paid`}
       </span>
     </div>
   )

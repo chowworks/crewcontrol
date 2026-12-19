@@ -2,7 +2,15 @@
 // per guest, and the two spreadsheet exports. Everything comes from the trip already loaded: payments are a log
 // (confirmed, waiting, not received, refunded), and each guest's price comes from the agreement they signed, with the
 // organizer's credits and charges beside it (issue #17).
-import type { Expense, Guest, OrganizerTrip, Payment, TripRoom } from '@cc/types'
+import {
+  type Expense,
+  type Guest,
+  type OrganizerTrip,
+  type Payment,
+  type TripRoom,
+  ownPartOf,
+  totalDueCents,
+} from '@cc/types'
 import { DollarSign, Download, Scale } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useAdminView } from '@/components/AdminView'
@@ -50,6 +58,13 @@ function moneyOf(g: Guest) {
     left: g.terms ? Math.max(0, price - paid) : 0,
   }
 }
+
+/** What an organizer going on their own trip put in: what's arrived toward their share, which can be more than it. */
+const putInOf = (terms: NonNullable<Guest['terms']>) => totalDueCents(terms) - terms.balanceCents
+
+/** Pending guests' part of the Trip Financials bar: royal stripes, money that may still come. */
+const PENDING_STRIPES =
+  'repeating-linear-gradient(135deg, rgb(90 45 145 / 0.35) 0 3px, rgb(90 45 145 / 0.08) 3px 7px)'
 
 const STATUS: Record<Guest['status'], string> = {
   approved: 'Accepted',
@@ -237,8 +252,7 @@ export function MoneyCard({
   const rows = line.map((g) => ({ g, m: moneyOf(g) }))
   const accepted = rows.filter((r) => r.g.status === 'approved')
   const totals = {
-    // What the accepted crew agreed to pay, and what they still owe.
-    agreed: accepted.reduce((n, r) => n + r.m.price, 0),
+    // What the accepted crew still owe.
     owed: accepted.reduce((n, r) => n + r.m.left, 0),
     // Money that arrived (anyone's, waiting guests' too, never the organizer's own part), reported and not yet
     // confirmed, and sent back.
@@ -266,14 +280,37 @@ export function MoneyCard({
   // The picture of the trip's money (owner's ask, 2026-10-26: more visual, and no guest list, which Manage Guests
   // already shows): what the accepted crew agreed to pay, split into what arrived, what's waiting for the organizer
   // and what's still to come.
-  const acceptedPaid = accepted.reduce((n, r) => n + Math.min(r.m.paid, r.m.price), 0)
-  const acceptedWaiting = accepted.reduce(
+  // An organizer going on the trip isn't counted here (owner's ask, 2026-12-19): their share is covered by what they put
+  // in, which isn't money collected from the crew. It's said in a line of its own instead.
+  const crew = accepted.filter((r) => !r.g.organizer)
+  // Pending guests (signed, not accepted yet, not on the waitlist) count too, as their own part of the bar (owner's ask,
+  // 2026-12-19), so what's locked in stays apart from what may still come.
+  const pending = rows.filter(
+    (r) => r.g.status === 'interested' && r.g.terms && !r.g.waitlistedAt && !r.g.droppedOutAt
+  )
+  const counted = [...crew, ...pending]
+  const crewAgreed = counted.reduce((n, r) => n + r.m.price, 0)
+  const acceptedPaid = counted.reduce((n, r) => n + Math.min(r.m.paid, r.m.price), 0)
+  const acceptedWaiting = counted.reduce(
     (n, r) => n + Math.min(r.m.waiting, Math.max(0, r.m.price - r.m.paid)),
     0
   )
-  const toCome = Math.max(0, totals.agreed - acceptedPaid - acceptedWaiting)
-  const pct = (cents: number) => (totals.agreed ? (cents / totals.agreed) * 100 : 0)
-  const paidUp = accepted.filter((r) => r.g.terms && r.m.left === 0).length
+  const left = (r: (typeof rows)[number]) =>
+    Math.max(0, r.m.price - r.m.paid - Math.min(r.m.waiting, Math.max(0, r.m.price - r.m.paid)))
+  const pendingLeft = pending.reduce((n, r) => n + left(r), 0)
+  const toCome = crew.reduce((n, r) => n + left(r), 0)
+  const pct = (cents: number) => (crewAgreed ? (cents / crewAgreed) * 100 : 0)
+  const paidUp = crew.filter((r) => r.g.terms && r.m.left === 0).length
+  // What the organizer put in themselves ("You put in"): money in, which pays vendors, though not from the crew.
+  const putIn = ownPartOf(trip.options)
+  const organizersGoing = accepted
+    .filter((r) => r.g.organizer && r.g.terms && r.m.price > 0)
+    .map(({ g, m }) => ({
+      who: g.id === trip.myGuestId ? 'Your' : `${g.firstName}'s`,
+      share: m.price,
+      putIn: g.terms ? putInOf(g.terms) : 0,
+      you: g.id === trip.myGuestId,
+    }))
   // Where the money arrived, so it can be checked against Zelle, Cash App and the rest. A drop-out's refund comes off
   // the method of their payments, latest first, and shows as the marigold part of that bar (owner's ask, 2026-12-06).
   const byMethod = new Map<string, { kept: number; refunded: number }>()
@@ -308,9 +345,13 @@ export function MoneyCard({
     if (!x.claimedAt) giftLine(x.giverName).who.push(`${x.name} (not claimed yet)`)
   const gifted = [...gifts.values()].reduce((n, x) => n + x.cents, 0)
   const addOns = addOnTakers(trip)
-  const legend = (label: string, cents: number, swatch: string) => (
+  const legend = (label: string, cents: number, swatch: string, image?: string) => (
     <div className="flex items-center gap-2">
-      <span aria-hidden="true" className={`h-3 w-3 shrink-0 rounded-full ${swatch}`} />
+      <span
+        aria-hidden="true"
+        className={`h-3 w-3 shrink-0 rounded-full ${swatch}`}
+        style={image ? { backgroundImage: image } : undefined}
+      />
       <span className="text-sm text-muted">{label}</span>
       <span className="ml-auto font-semibold sm:ml-0">{money(cents)}</span>
     </div>
@@ -362,34 +403,53 @@ export function MoneyCard({
               <span className="font-display text-4xl font-extrabold text-ink">
                 {money(acceptedPaid)}
               </span>{' '}
-              of {money(totals.agreed)} collected
-              {totals.agreed > 0 && (
+              of {money(crewAgreed)} collected
+              {crewAgreed > 0 && (
                 <span className="text-muted"> · {Math.round(pct(acceptedPaid))}%</span>
               )}
             </p>
             <div
               role="img"
-              aria-label={`${money(acceptedPaid)} collected, ${money(acceptedWaiting)} waiting for you, ${money(toCome)} still to come, of ${money(totals.agreed)} agreed`}
+              aria-label={`${money(acceptedPaid)} collected, ${money(acceptedWaiting)} waiting for you, ${money(toCome)} still to come, ${money(pendingLeft)} from pending guests, of ${money(crewAgreed)} in all`}
               className="mt-3 flex h-4 overflow-hidden rounded-full bg-royal-pale"
             >
               <span className="h-full bg-royal" style={{ width: `${pct(acceptedPaid)}%` }} />
               <span className="h-full bg-royal/40" style={{ width: `${pct(acceptedWaiting)}%` }} />
+              <span
+                className="ml-auto h-full"
+                style={{ width: `${pct(pendingLeft)}%`, backgroundImage: PENDING_STRIPES }}
+              />
             </div>
             <div className="mt-3 flex flex-col gap-1.5 sm:flex-row sm:gap-6">
               {legend('Collected', acceptedPaid, 'bg-royal')}
               {legend('Waiting for you', acceptedWaiting, 'bg-royal/40')}
               {legend('Still to come', toCome, 'bg-royal-pale ring-1 ring-inset ring-royal/30')}
+              {pending.length > 0 &&
+                legend(
+                  'Pending guests',
+                  pendingLeft,
+                  'ring-1 ring-inset ring-royal/30',
+                  PENDING_STRIPES
+                )}
             </div>
             <p className="mt-2 text-sm text-muted">
-              Counts accepted guests: what they agreed to pay, with any credits and charges, and
-              what came in toward it.
+              Counts accepted guests, and pending guests who signed but aren't accepted yet: what
+              they agreed to pay, with any credits and charges, and what came in toward it.
               {gifts.size > 0 && ' A gifted spot counts as paid by whoever gave it.'}
             </p>
+            {organizersGoing.map((o) => (
+              <p key={o.who} className="mt-1 text-sm text-muted">
+                {o.who} {money(o.share)} share isn't counted here:{' '}
+                {o.putIn >= o.share
+                  ? `it's covered by the ${money(o.putIn)} ${o.you ? 'you' : 'they'} put in.`
+                  : `${o.you ? "you've" : "they've"} put in ${money(o.putIn)} of it.`}
+              </p>
+            ))}
           </div>
           <div
             className={`grid grid-cols-2 gap-3 ${gifts.size > 0 ? 'sm:grid-cols-5' : 'sm:grid-cols-4'}`}
           >
-            {stat('Paid in full', `${paidUp} of ${accepted.length}`)}
+            {stat('Paid in full', `${paidUp} of ${crew.length}`)}
             {stat('Waiting for you', money(totals.waiting))}
             {stat('All money in', money(totals.collected))}
             {gifts.size > 0 && stat('Gifted', money(gifted))}
@@ -490,8 +550,9 @@ export function MoneyCard({
             setExpenses(next)
             onExpensesChange?.()
           }}
-          collected={totals.collected}
-          agreed={totals.agreed}
+          collected={totals.collected + putIn}
+          agreed={crew.reduce((n, r) => n + r.m.price, 0) + putIn}
+          pendingAgreed={pending.reduce((n, r) => n + r.m.price, 0)}
         />
       )}
       <div className="flex flex-wrap gap-2">
