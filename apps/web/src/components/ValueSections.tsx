@@ -49,18 +49,24 @@ function Section({
   )
 }
 
-function Footnote({ light }: { light?: boolean }) {
-  return (
-    <p className={`mt-8 text-sm italic ${light ? 'text-muted' : 'text-white/60'}`}>* {FOOTNOTE}</p>
-  )
+function Footnote({ light, text = FOOTNOTE }: { light?: boolean; text?: string }) {
+  return <p className={`mt-8 text-sm italic ${light ? 'text-muted' : 'text-white/60'}`}>* {text}</p>
 }
+
+// The receipts use their own smaller trip with round totals, $10,000 vs $7,000 (owner's pick, 2026-12-19). The fee
+// is a made-up example and its footnote gives no rate.
+const R_GUESTS = 7
+const R_PRICE = 1000
+const R_POT = R_GUESTS * R_PRICE
+const R_FEES = 3000
+const R_FOOTNOTE = `Example: ${R_GUESTS} friends paying ${usd(R_PRICE)} each, on a site that adds ${usd(R_FEES)} in fees.`
 
 /* Pricing page: two receipts for the same trip, one through a booking site, one straight to you. */
 export function TwoReceipts() {
   // The big number is the total trip cost, so lower is better and lower is Travel HQ (owner's ask,
   // 2026-12-19: readers look for what they pay, not what they get).
   const rows = (fees: string, arrives: string) => [
-    [`${GUESTS} friends × ${usd(PRICE)}`, usd(POT)],
+    [`${R_GUESTS} friends × ${usd(R_PRICE)}`, usd(R_POT)],
     ['Processing fees', fees],
     ['Money arrives', arrives],
   ]
@@ -85,8 +91,8 @@ export function TwoReceipts() {
             </h3>
             <Receipt
               title="Your receipt"
-              rows={rows(`+${usd(SITE_FEE)}`, '2–3 business days')}
-              total={usd(POT + SITE_FEE)}
+              rows={rows(`+${usd(R_FEES)}`, '2–3 business days')}
+              total={usd(R_POT + R_FEES)}
             />
           </div>
           <div className="flex flex-col gap-3">
@@ -97,13 +103,13 @@ export function TwoReceipts() {
             <Receipt
               title="Your receipt"
               rows={rows('$0', 'When they hit send')}
-              total={usd(POT)}
-              stamp={`You saved ${usd(SITE_FEE)}`}
+              total={usd(R_POT)}
+              stamp={`You saved ${usd(R_FEES)}`}
             />
           </div>
         </div>
       </div>
-      <Footnote />
+      <Footnote text={R_FOOTNOTE} />
     </Section>
   )
 }
