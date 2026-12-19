@@ -67,7 +67,7 @@ function useParts(props: DetailsProps) {
         }}
         className={outlined}
       >
-        Add a credit or charge
+        {trip.addOns.length ? 'Add a charge, credit or add-on' : 'Add a charge or credit'}
       </button>
     ) : null
   // "Gift this spot" (issue #124): an organizer covers what a guest who signed has left to pay, in their own name.

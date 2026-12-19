@@ -262,7 +262,7 @@ Nothing else is formatting: # and other symbols show as typed. Links work for we
 
 Guests who can pay also see an "I've paid" button on their join page, where they type the amount and how they paid. That one always waits in your Actions for you to confirm.
 
-You can always record things yourself: on Trip Control, open the guest's Details in Manage Guests, then use Log a payment, or Add a credit or charge to lower or raise what they owe.`,
+You can always record things yourself: on Trip Control, open the guest's Details in Manage Guests, then use Log a payment, or Add a charge or credit to raise or lower what they owe.`,
     pages: ['editor:payments', 'control'],
   },
   {
@@ -406,7 +406,7 @@ For a bill to pay, like the house or a chef, add it under Vendor costs in Trip F
 
 Guests see your add-ons on the trip page. They can tick them when they sign, or add one later from their own trip page. Each one goes on their balance with their last payment, and you get an email when someone adds one after signing. Nobody signs anything again for it. Guests on the waitlist add them once a spot opens, and don't hold a place while they wait.
 
-To add one for a guest yourself, open their Details on Trip Control and choose Add a credit or charge, then Add-on. If their spot is a gift, they see nothing to pay and get no payment emails for it, so collect it yourself. To take one off, remove it in their Details. Trip Financials shows who has each add-on, and the Guests & Balances spreadsheet has a column for each.`,
+To add one for a guest yourself, open their Details on Trip Control and choose Add a charge, credit or add-on, then Add-on. If their spot is a gift, they see nothing to pay and get no payment emails for it, so collect it yourself. To take one off, remove it in their Details. Trip Financials shows who has each add-on, and the Guests & Balances spreadsheet has a column for each.`,
     pages: ['editor:pricing', 'control'],
   },
   {

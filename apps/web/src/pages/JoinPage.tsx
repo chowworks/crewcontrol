@@ -1058,6 +1058,8 @@ function MyPlace({
   const sentAny = paidCents > 0 || reported
   // A spot given as a gift with nothing left on it (issue #124): no payment steps at all.
   const gift = me.adjustments.find((a) => a.kind === 'gift' && !a.removedAt)
+  // What's on their balance beside the plan, oldest first: shown under it with the total.
+  const extras = me.adjustments.filter((a) => !a.removedAt)
   const allGift =
     me.status === 'approved' && gift !== undefined && me.terms !== null && giftCovers(me.terms)
   // Payment history, behind a button (owner's ask, 2026-12-06), whenever there's a line to list, paid in full too: an
@@ -1278,7 +1280,37 @@ function MyPlace({
                 </li>
               )
             })}
+            {/* Add-ons, charges and credits (issues #14, #17) come with the last payment: listed after the plan, then
+                the total, so the lines add up to what they owe (owner's ask, 2026-12-18). */}
+            {extras.length > 0 && (
+              <>
+                {extras.map((a) => (
+                  <li key={a.id} className="flex justify-between gap-3 border-t border-rule py-1.5">
+                    <span>
+                      {a.reason}
+                      {a.kind !== 'gift' && (
+                        <span className="text-muted">
+                          {' · '}
+                          {a.addOnId ? 'add-on' : a.kind}
+                        </span>
+                      )}
+                    </span>
+                    <span className="shrink-0 font-semibold text-ink">
+                      {a.kind === 'charge' ? '+' : '−'}
+                      {money(a.amountCents)}
+                    </span>
+                  </li>
+                ))}
+                <li className="flex justify-between border-t border-ink py-1.5 font-semibold text-ink">
+                  <span>Total</span>
+                  <span>{money(totalDueCents(me.terms))}</span>
+                </li>
+              </>
+            )}
           </ol>
+          {extras.some((a) => a.kind === 'charge') && (
+            <p className="text-muted">Add-ons and charges are due with your last payment.</p>
+          )}
           {!dated && (
             <p className="text-muted">
               {o} hasn’t set {plan.length > 1 ? 'due dates' : 'a due date'}.
