@@ -2,7 +2,7 @@ import type { PGlite } from '@electric-sql/pglite'
 import { appRoleGrantsSql } from './app-role-grants'
 import { dbTestsEnabled, insert, migratedDb } from './testing/tenant-db'
 
-// Joining closes on the organizer's time (migration 20261219020000_join_closes), on real Postgres as the restricted
+// Joining closes on the organizer's time (migration 20261219030000_join_closes), on real Postgres as the restricted
 // role: after it, someone joining goes on the waitlist, full or not; before it, or with none, nothing changes.
 const suite = dbTestsEnabled ? describe : describe.skip
 

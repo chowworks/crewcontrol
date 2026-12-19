@@ -414,7 +414,8 @@ function WantInTile({
             : trip.options.signupNote.trim() ||
               defaultSignupNote(trip.organizerName, trip.joinMode, trip.collectsPayments)}
         </p>
-        {(faces.length > 0 || spotsLeft !== null) && (
+        {/* Once joining has closed (issue #182), spots left would read as an invitation, so they're not shown. */}
+        {!trip.joinClosed && (faces.length > 0 || spotsLeft !== null) && (
           <div className="flex items-center gap-3">
             {faces.length > 0 && (
               <span className="flex">
