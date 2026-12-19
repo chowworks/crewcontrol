@@ -200,6 +200,19 @@ Photos, highlights, the itinerary, sections, key dates and rooms only show once 
     pages: ['editor:customization', 'editor:signups', 'control'],
   },
   {
+    key: 'publish-checklist',
+    topic: 'tripPage',
+    question: 'How do I know my trip is ready to publish?',
+    answer: `Until the trip is published, the editor keeps a list of what guests would notice is missing: a cover photo and the trip dates, and on a trip that collects payments, the price, when each payment is due, and how guests pay you.
+
+Once you've finished a step, anything it still misses shows in red under that step's name, like "Add a cover photo".
+
+The Customization step ends with the Publish panel: "Our review found 3 things guests would notice", each a link to the step that fixes it. Publish anyway if you're happy, or tap See the full review for what's done and a few choices worth a second look (who gets a spot, the spots limit, refunds and payment reminders). Nothing stops you publishing, and you can unpublish from the same panel.
+
+Trip Control also shows "Not published yet" in your Actions until you publish.`,
+    pages: ['editor:customization', 'editor:basics', 'control'],
+  },
+  {
     key: 'trip-started',
     topic: 'signups',
     question: 'What happens when my trip starts or ends?',
