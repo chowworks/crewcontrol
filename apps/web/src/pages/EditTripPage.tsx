@@ -73,14 +73,8 @@ import { deviceTimeZone, timeZoneOptions } from '@/lib/timeZones'
 import { defaultSignupNote, waitlisting } from '@/lib/signups'
 import { StepsFrame } from './EditTripSteps'
 import { JOIN_MODES, JOIN_MODES_NO_PAYMENTS, REFUND_POLICIES } from '../lib/tripChoices'
-import { readinessOf } from '../lib/readiness'
+import { finishedSteps, finishStep, readinessOf } from '../lib/readiness'
 import { missingInWords, ReadinessCard } from './Readiness'
-import {
-  ReadinessAside,
-  ReadinessChip,
-  ReadinessSwitch,
-  useReadinessLayout,
-} from './ReadinessVariants'
 import { ReceiptsAddressCard } from './ForwardedReceipts'
 
 /** The trip link's shape, as the server checks it (parseSlug). */
@@ -340,7 +334,9 @@ export function EditTripPage() {
   const readiness = readinessOf(trip)
   // The checklist shows on drafts only: once the saved trip is published, it's gone (issue #181).
   const draft = Boolean(id) && !(JSON.parse(savedTrip) as TripInput).published
-  const readinessLayout = useReadinessLayout()
+  // The steps the organizer has finished at least once on this device: only they show what's missing (issue #181).
+  const [finished, setFinished] = useState<number[]>([])
+  useEffect(() => setFinished(id ? finishedSteps(id) : []), [id])
   const roomsDirty = Boolean(id) && JSON.stringify(rooms) !== savedRooms
   const goingPending = Boolean(id) && goingWant === true && !going
   const dirty =
@@ -385,6 +381,7 @@ export function EditTripPage() {
   async function goTo(n: number) {
     if (n === step) return
     if (dirty && !(await save())) return
+    if (id) setFinished(finishStep(id, step))
     show(n)
   }
   const show = (n: number) => {
@@ -550,6 +547,7 @@ export function EditTripPage() {
         })
       } else {
         const created = await api.createTrip(withWays(trip), chosen)
+        finishStep(created.id, step)
         // A new trip is made on its first save, and the editor carries on at the next step.
         setSavedTrip(JSON.stringify(trip))
         navigate(`/organize/${created.id}?step=${next ?? STEPS.length}`, {
@@ -625,7 +623,6 @@ export function EditTripPage() {
         </div>
       </div>
 
-      {draft && <ReadinessSwitch />}
       {publishAsk && (
         <ConfirmDialog
           title={`Publish ${trip.name || 'this trip'}?`}
@@ -684,11 +681,6 @@ export function EditTripPage() {
           published={trip.published}
           preview={preview}
           onPreview={() => setPreview((p) => !p)}
-          chip={
-            draft && readinessLayout === 'b' ? (
-              <ReadinessChip r={readiness} onStep={(n) => void goTo(n)} />
-            ) : undefined
-          }
         />
       )}
       {preview ? (
@@ -699,15 +691,15 @@ export function EditTripPage() {
           steps={shown.map((n) => STEPS[n - 1])}
           step={at + 1}
           onStep={(i) => goTo(shown[i - 1])}
-          aside={
-            draft && readinessLayout === 'a' ? (
-              <ReadinessAside r={readiness} onStep={(n) => void goTo(n)} />
-            ) : undefined
-          }
           missing={
-            draft && readinessLayout === 'c'
+            draft
               ? Object.fromEntries(
-                  shown.map((n, i) => [i + 1, readiness.missing.filter((m) => m.step === n).length])
+                  shown.map((n, i) => [
+                    i + 1,
+                    finished.includes(n)
+                      ? readiness.missing.filter((m) => m.step === n).map((m) => m.todo)
+                      : [],
+                  ])
                 )
               : undefined
           }
@@ -1191,9 +1183,7 @@ export function EditTripPage() {
 
             {step === 6 && (
               <>
-                {draft && readinessLayout !== 'a' && (
-                  <ReadinessCard r={readiness} onStep={(n) => void goTo(n)} />
-                )}
+                {draft && <ReadinessCard r={readiness} onStep={(n) => void goTo(n)} />}
                 <Card title="Publishing">
                   <Toggle
                     checked={trip.published}
@@ -1518,7 +1508,6 @@ function TripBanner({
   published,
   preview,
   onPreview,
-  chip,
 }: {
   name: string
   cover?: string
@@ -1526,8 +1515,6 @@ function TripBanner({
   published: boolean
   preview: boolean
   onPreview: () => void
-  /** REVIEW: readiness option B's chip, in place of "Not published". */
-  chip?: ReactNode
 }) {
   return (
     <div className="mx-auto max-w-[1120px] px-5 pt-6">
@@ -1544,15 +1531,13 @@ function TripBanner({
             <span className="min-w-0 truncate font-extrabold text-ink">
               {name || 'Untitled trip'}
             </span>
-            {chip ?? (
-              <span
-                className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                  published ? 'bg-white text-royal' : 'bg-white text-muted'
-                }`}
-              >
-                {published ? 'Published' : 'Not published'}
-              </span>
-            )}
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                published ? 'bg-white text-royal' : 'bg-white text-muted'
+              }`}
+            >
+              {published ? 'Published' : 'Not published'}
+            </span>
           </p>
           {url && (
             <a

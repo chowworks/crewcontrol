@@ -11,6 +11,8 @@ export interface ReadinessItem {
   label: string
   /** Done: what's there ("Jun 10 to 13"). Missing: how to fix it ("Add a photo on Sign-ups and the trip page"). */
   line: string
+  /** Missing: a short to-do for the step it's on, in the editor's steps menu ("Add a cover photo"). */
+  todo: string
   /** The editor step (1 to 6) that fixes or changes it. */
   step: number
   done: boolean
@@ -51,6 +53,7 @@ export function readinessOf(trip: Trip): Readiness {
   const needed: ReadinessItem[] = [
     {
       key: 'cover',
+      todo: 'Add a cover photo',
       label: 'Cover photo',
       step: 2,
       done: trip.photos.length > 0,
@@ -61,6 +64,7 @@ export function readinessOf(trip: Trip): Readiness {
     },
     {
       key: 'dates',
+      todo: 'Add the trip dates',
       label: 'Trip dates',
       step: 1,
       done: Boolean(trip.startDate && trip.endDate),
@@ -74,6 +78,7 @@ export function readinessOf(trip: Trip): Readiness {
     needed.push(
       {
         key: 'price',
+        todo: 'Set the price',
         label: 'Price',
         step: 4,
         done: trip.costPerPersonCents > 0,
@@ -84,6 +89,7 @@ export function readinessOf(trip: Trip): Readiness {
       },
       {
         key: 'plan',
+        todo: 'Set due dates',
         label: 'Payment plan',
         step: 5,
         done: dueSet >= trip.installmentCount,
@@ -96,6 +102,7 @@ export function readinessOf(trip: Trip): Readiness {
       },
       {
         key: 'ways',
+        todo: 'Add ways to pay',
         label: 'Ways to pay',
         step: 5,
         done: trip.paymentMethods.length > 0,
@@ -117,6 +124,7 @@ export function readinessOf(trip: Trip): Readiness {
   const check: ReadinessItem[] = [
     {
       key: 'joinMode',
+      todo: '',
       label: 'Who gets a spot',
       step: 2,
       done: true,
@@ -124,6 +132,7 @@ export function readinessOf(trip: Trip): Readiness {
     },
     {
       key: 'spots',
+      todo: '',
       label: 'Spots',
       step: 2,
       done: trip.maxGuests !== null,
@@ -137,6 +146,7 @@ export function readinessOf(trip: Trip): Readiness {
     check.push(
       {
         key: 'refunds',
+        todo: '',
         label: 'Refunds',
         step: 2,
         done: true,
@@ -144,6 +154,7 @@ export function readinessOf(trip: Trip): Readiness {
       },
       {
         key: 'reminders',
+        todo: '',
         label: 'Payment reminders',
         step: 5,
         done: trip.paymentReminderDays !== null,
@@ -155,4 +166,30 @@ export function readinessOf(trip: Trip): Readiness {
     )
   const missing = needed.filter((i) => !i.done)
   return { needed, check, doneCount: needed.length - missing.length, missing }
+}
+
+// Which editor steps the organizer has finished (moved on from) at least once, per trip, on this device. Steps they
+// haven't reached yet don't nag about what's missing (owner's decision, 2026-12-18).
+const finishedKey = (tripId: string) => `travelhq:finished-steps:${tripId}`
+
+export function finishedSteps(tripId: string): number[] {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(finishedKey(tripId)) ?? '[]')
+    return Array.isArray(v) ? v.filter((n): n is number => typeof n === 'number') : []
+  } catch {
+    return []
+  }
+}
+
+/** Records a step as finished and returns the steps finished so far. */
+export function finishStep(tripId: string, step: number): number[] {
+  const steps = finishedSteps(tripId)
+  if (steps.includes(step)) return steps
+  const next = [...steps, step]
+  try {
+    localStorage.setItem(finishedKey(tripId), JSON.stringify(next))
+  } catch {
+    // Private browsing without storage: the steps just don't remember.
+  }
+  return next
 }
