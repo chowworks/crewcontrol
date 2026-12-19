@@ -54,10 +54,10 @@ function Footnote({ light, text = FOOTNOTE }: { light?: boolean; text?: string }
 }
 
 // The receipts switch between a small and a big trip (Reggie's idea, owner's ask, 2026-12-19). Small: $10,000 vs
-// $7,000 (owner's pick). Big: the 20-friend example above. The fees are made-up examples and the footnote gives no rate.
+// $7,000. Big: 20 friends, $39,000 vs $30,000 (both owner's picks). The fees are made-up examples and the footnote gives no rate.
 const RECEIPT_TRIPS = {
   small: { label: 'Small trip', guests: 7, price: 1000, fees: 3000 },
-  big: { label: 'Big trip', guests: GUESTS, price: PRICE, fees: SITE_FEE },
+  big: { label: 'Big trip', guests: GUESTS, price: PRICE, fees: 9000 },
 } as const
 type ReceiptTrip = keyof typeof RECEIPT_TRIPS
 
