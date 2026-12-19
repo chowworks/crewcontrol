@@ -153,6 +153,10 @@ export interface PublicTrip {
   signupsClosed: boolean
   /** The trip's last day has passed on its own clock (issue #88). */
   ended: boolean
+  /** When joining closes, as guests read it ("Fri, Mar 1 at 5:00 PM EST"), or null for no closing time (issue #182). */
+  joinCloses: string | null
+  /** That time has passed: someone joining now goes on the waitlist (issue #182). */
+  joinClosed: boolean
   /**
    * The floor plan the organizer shared (owner's decision, 2026-11-28): rooms, beds and places with no names and nothing
    * about who sleeps where, so every place looks the same; null while it isn't shared. Accepted guests see the named
@@ -859,6 +863,7 @@ export type TripChangeField =
   | 'saveTheDate'
   | 'collectsPayments'
   | 'timeZone'
+  | 'joinClosesAt'
   | 'roomChoice'
   | 'signupNote'
   | 'vendorCosts'
@@ -1084,6 +1089,12 @@ export interface TripInput {
    * (issue #88; owner's decision, 2026-11-15).
    */
   timeZone: string
+  /**
+   * When joining closes (issue #182; owner's decisions, 2026-12-18), on the trip's own clock: 'YYYY-MM-DDTHH:MM', or
+   * null for none. After it, someone joining goes on the waitlist (trip_waitlisting); guests already on the trip keep
+   * their spot, and gift links still work. Moving or clearing it reopens joining.
+   */
+  joinClosesAt: string | null
 }
 
 export interface OrganizerTrip extends TripInput {
@@ -1169,6 +1180,57 @@ export const tripStarted = (
 /** The trip's last day has passed on its own clock. */
 export const tripEnded = (trip: { endDate: string; timeZone: string }, now = new Date()): boolean =>
   tripToday(trip.timeZone, now) > trip.endDate
+
+/** Now on the trip's own clock, as 'YYYY-MM-DDTHH:MM' (issue #182). */
+export function tripNow(timeZone: string, now = new Date()): string {
+  const zone = knownTimeZone(timeZone) ? timeZone : DEFAULT_TIME_ZONE
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-CA', {
+      timeZone: zone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    })
+      .formatToParts(now)
+      .map((p) => [p.type, p.value])
+  )
+  return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`
+}
+
+/** The organizer's closing time has come (issue #182): someone joining now goes on the waitlist. */
+export const joiningClosed = (
+  trip: { joinClosesAt: string | null; timeZone: string },
+  now = new Date()
+): boolean => trip.joinClosesAt !== null && tripNow(trip.timeZone, now) >= trip.joinClosesAt
+
+/** How many days before joining closes the Interested list is reminded (issue #182; owner's decision, 2026-12-18). */
+export const JOIN_CLOSE_REMINDER_DAYS = 3
+
+/** "Fri, Mar 1 at 5:00 PM EST": a closing time ('YYYY-MM-DDTHH:MM', on the trip's clock) as guests read it. */
+export function closingTime(at: string, timeZone: string): string {
+  const d = new Date(`${at}:00Z`)
+  const date = d.toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  })
+  const time = d.toLocaleTimeString('en-US', {
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: 'UTC',
+  })
+  // The zone's short name ("EST") near that moment; close enough, since it only changes at a clock change.
+  const zone = knownTimeZone(timeZone) ? timeZone : DEFAULT_TIME_ZONE
+  const name =
+    new Intl.DateTimeFormat('en-US', { timeZone: zone, timeZoneName: 'short' })
+      .formatToParts(d)
+      .find((p) => p.type === 'timeZoneName')?.value ?? ''
+  return `${date} at ${time}${name ? ` ${name}` : ''}`
+}
 
 /** Photos on a trip, its sections' photos included (owner's decision, 2026-11-15, up from 15). */
 export const MAX_TRIP_PHOTOS = 50
