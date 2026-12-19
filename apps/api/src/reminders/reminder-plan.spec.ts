@@ -11,6 +11,7 @@ import {
   howLate,
   howSoon,
   isDue,
+  joinNudgeDue,
   organizerDateReminders,
   remindersFor,
   vendorReminder,
@@ -331,5 +332,22 @@ describe('organizerDateReminders', () => {
         label: 'Send rooming list',
       },
     ])
+  })
+})
+
+describe('join nudges (issue #176)', () => {
+  const started = new Date('2027-01-04T22:00:00Z')
+  const at = (iso: string) => new Date(iso)
+  it('is due 2 days after someone started, in the morning, and a week after', () => {
+    expect(joinNudgeDue(started, 0, at('2027-01-06T13:59:00Z'))).toBeNull()
+    expect(joinNudgeDue(started, 0, at('2027-01-06T14:00:00Z'))).toBe(1)
+    expect(joinNudgeDue(started, 1, at('2027-01-08T14:00:00Z'))).toBeNull()
+    expect(joinNudgeDue(started, 1, at('2027-01-11T14:00:00Z'))).toBe(2)
+    expect(joinNudgeDue(started, 2, at('2027-01-12T14:00:00Z'))).toBeNull()
+  })
+  it('sends the first late, but never both, and none once both windows passed', () => {
+    expect(joinNudgeDue(started, 0, at('2027-01-10T15:00:00Z'))).toBe(1)
+    expect(joinNudgeDue(started, 0, at('2027-01-12T15:00:00Z'))).toBe(2)
+    expect(joinNudgeDue(started, 0, at('2027-01-18T15:00:00Z'))).toBeNull()
   })
 })

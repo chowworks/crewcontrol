@@ -341,7 +341,13 @@ export function parseOptions(raw: unknown): TripOptions {
   if (typeof raw !== 'object' || Array.isArray(raw)) fail('options must be an object')
   const body = raw as Body
   const flag = (
-    key: 'roomChoice' | 'roomRequired' | 'vendorCosts' | 'confirmReceipts' | 'lateNudges'
+    key:
+      | 'roomChoice'
+      | 'roomRequired'
+      | 'vendorCosts'
+      | 'confirmReceipts'
+      | 'lateNudges'
+      | 'joinNudges'
   ) => (body[key] === undefined ? DEFAULT_TRIP_OPTIONS[key] : bool(body, key))
   const roomChoice = flag('roomChoice')
   return {
@@ -363,6 +369,7 @@ export function parseOptions(raw: unknown): TripOptions {
     confirmReceipts: flag('confirmReceipts'),
     waitlistBufferPercent: waitlistBufferOf(body.waitlistBufferPercent),
     lateNudges: flag('lateNudges'),
+    joinNudges: flag('joinNudges'),
   }
 }
 

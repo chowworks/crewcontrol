@@ -107,7 +107,7 @@ const EMPTY: TripInput = {
   refundPolicy: 'spot_filled',
   collectsPayments: true,
   // Late nudges are on for new trips (issue #170); trips from before stay as they were.
-  options: { ...DEFAULT_TRIP_OPTIONS, lateNudges: true },
+  options: { ...DEFAULT_TRIP_OPTIONS, lateNudges: true, joinNudges: true },
 }
 
 const field =
@@ -953,6 +953,12 @@ export function EditTripPage() {
                       </label>
                     ))}
                   </fieldset>
+                  <Toggle
+                    checked={trip.options.joinNudges}
+                    onChange={(v) => setOption('joinNudges', v)}
+                    label="Nudge people who didn’t finish joining"
+                    hint={`Someone who signs in to join and doesn’t ${trip.collectsPayments ? 'sign' : 'press Join'} gets a friendly email 2 days later and again a week later. Never while the trip is full or after it starts, and never to someone with a gift waiting.`}
+                  />
                   {trip.collectsPayments && (
                     <fieldset className="flex flex-col gap-2.5">
                       <legend className="mb-1 text-sm font-semibold">

@@ -126,6 +126,15 @@ The sign-in account is only for signing in: on the join form they can change the
     pages: ['editor:signups'],
   },
   {
+    key: 'join-nudges',
+    topic: 'signups',
+    question: 'What if someone starts joining and doesn’t finish?',
+    answer: `With "Nudge people who didn't finish joining" on in the editor's Sign-ups step, we email anyone who signed in to join and didn't sign (or press Join) a friendly reminder 2 days later and again a week later, then stop. New trips start with it on.
+
+We don't send them while the trip is full, after it starts, or to someone who already joined. Someone with a gift waiting for them never gets one, so the surprise stays safe. Each email has a link to stop them.`,
+    pages: ['editor:signups'],
+  },
+  {
     key: 'organizer-going',
     topic: 'signups',
     question: 'If I’m going on the trip too, how does that work?',

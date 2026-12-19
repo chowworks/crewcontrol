@@ -104,6 +104,7 @@ model Trip {
   emailSends          EmailSend[]
   actionAlerts        ActionAlert[]
   interest            TripInterest[]
+  joinStarts          JoinStart[]
   roomPlan            RoomPlan?
 
   @@index([deletedAt])
@@ -951,6 +952,24 @@ model TripInterest {
 
   @@unique([tripId, userId])
   @@index([userId])
+}
+
+/// Someone who signed in on a trip's join page with no place on it yet (issue #176; migration 20261219010000_join_starts),
+/// so the hourly run can nudge them to finish joining when the trip's joinNudges option is on. `nudges` counts the
+/// nudges sent (at most 2). `fromGift`: they opened it from a gift link, so they're never nudged. Trusted work only.
+model JoinStart {
+  id               String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  tripId           String
+  userId           String
+  startedAt        DateTime  @default(now())
+  fromGift         Boolean   @default(false)
+  nudges           Int       @default(0)
+  // Their "Stop these emails" link's secret, and when they used it.
+  updatesToken     String    @unique @default(dbgenerated("(gen_random_uuid())::text"))
+  updatesStoppedAt DateTime?
+  trip             Trip      @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@unique([tripId, userId])
 }
 
 /// The room planner's draft (issue #93, paid; migration 20261120010000_room_plan): one per trip, the RoomPlanLayout
