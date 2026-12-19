@@ -2,7 +2,7 @@ import { ArrowRight, Check, Plus, Sparkles } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { AccountMenu } from '@/components/AccountMenu'
 import { Logo } from '@/components/Logo'
-import { CutBill, TwoReceipts } from '@/components/ValueSections'
+import { Beliefs, FeeProof } from '@/components/ValueSections'
 
 // The public pricing page at /pricing (owner's ask, 2026-12-18). Prices for the paid extras aren't set yet, so the
 // page names them without a price and offers early access.
@@ -70,8 +70,14 @@ export function PricingPage() {
           Everything you need to run a group trip is free. Paid extras add the fun stuff. And your
           crew&apos;s money never passes through us, so there&apos;s nothing to take a cut of.
         </p>
+      </section>
 
-        <div className="mt-10 grid gap-5 md:grid-cols-2">
+      <Beliefs />
+      <FeeProof />
+
+      <section className="mx-auto max-w-[1120px] px-5 pt-16">
+        <h2 className="text-4xl font-extrabold">What you get</h2>
+        <div className="mt-8 grid gap-5 md:grid-cols-2">
           <div className="flex flex-col gap-5 rounded-[24px] bg-white p-7 shadow-card ring-2 ring-royal">
             <div className="flex flex-col gap-1">
               <span className="text-sm font-semibold uppercase tracking-wider text-muted">
@@ -131,9 +137,6 @@ export function PricingPage() {
           </div>
         </div>
       </section>
-
-      <TwoReceipts />
-      <CutBill footnote={false} />
 
       <section className="mx-auto max-w-[1120px] px-5 py-16">
         <h2 className="text-4xl font-extrabold">Pricing questions</h2>

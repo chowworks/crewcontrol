@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { AccountMenu } from '@/components/AccountMenu'
 import { Logo } from '@/components/Logo'
 import { SampleTripBadge } from '@/components/SampleTripBadge'
-import { SampleTripCards } from '@/components/SampleTripCards'
+import { SAMPLE_LOOKS, SAMPLE_OPTIONS, SampleTripCards } from '@/components/SampleTripCards'
 import { useSignedIn } from '@/lib/auth'
 import { FAQ } from '@/lib/faq'
 import { ReviewSwitch } from '@/ReviewSwitch'
@@ -42,7 +42,10 @@ const CHAT = [
 export function HomePage() {
   const signedIn = useSignedIn()
   // Design experiment (HomeNavOptions.tsx): ?nav=a|b|c swaps the header links. Remove once one is picked.
-  const navOption = useSearchParams()[0].get('nav') ?? ''
+  const [params] = useSearchParams()
+  const navOption = params.get('nav') ?? ''
+  // Design experiment (SampleTripCards.tsx): ?samples=a|b|c swaps the sample trips' look.
+  const samplesLook = SAMPLE_LOOKS[params.get('samples') ?? ''] ?? 'flyer'
 
   return (
     <div className="min-h-screen bg-ground text-ink">
@@ -146,7 +149,7 @@ export function HomePage() {
       <OneLink />
 
       {/* Real trip pages */}
-      <SampleTripCards look="flyer">
+      <SampleTripCards look={samplesLook}>
         <h2 className="text-4xl font-extrabold">One page, any kind of trip</h2>
         <p className="mt-2 text-lg text-body">
           A beach house, a resort or a birthday villa. Tap a sample trip to open its page and see
@@ -155,23 +158,27 @@ export function HomePage() {
       </SampleTripCards>
 
       {/* How it works */}
-      <section id="how-it-works" className="mx-auto max-w-[1120px] scroll-mt-4 px-5 py-16">
-        <h2 className="text-4xl font-extrabold">How a trip runs</h2>
-        <p className="mt-2 text-lg text-body">They ask. You say yes. They pay you. Done.</p>
-        <ol className="mt-8 grid gap-4 md:grid-cols-3">
-          {STEPS.map((s, i) => (
-            <li key={s.title} className="flex flex-col gap-3 rounded-2xl bg-white p-6 shadow-card">
-              <div className="flex items-center gap-3">
-                <span className="grid h-11 w-11 place-items-center rounded-xl bg-royal-pale text-royal">
-                  <s.icon className="h-6 w-6" aria-hidden="true" />
-                </span>
-                <span className="font-display text-sm font-extrabold text-muted">STEP {i + 1}</span>
-              </div>
-              <h3 className="text-xl font-extrabold">{s.title}</h3>
-              <p className="text-body">{s.body}</p>
-            </li>
-          ))}
-        </ol>
+      <section id="how-it-works" className="scroll-mt-4 bg-ink py-16 text-white">
+        <div className="mx-auto max-w-[1120px] px-5">
+          <h2 className="text-4xl font-extrabold">How a trip runs</h2>
+          <p className="mt-2 text-lg text-white/80">They ask. You say yes. They pay you. Done.</p>
+          <ol className="mt-8 grid gap-4 md:grid-cols-3">
+            {STEPS.map((s, i) => (
+              <li key={s.title} className="flex flex-col gap-3 rounded-2xl bg-white p-6 text-ink">
+                <div className="flex items-center gap-3">
+                  <span className="grid h-11 w-11 place-items-center rounded-xl bg-royal-pale text-royal">
+                    <s.icon className="h-6 w-6" aria-hidden="true" />
+                  </span>
+                  <span className="font-display text-sm font-extrabold text-muted">
+                    STEP {i + 1}
+                  </span>
+                </div>
+                <h3 className="text-xl font-extrabold">{s.title}</h3>
+                <p className="text-body">{s.body}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
       </section>
 
       {/* Free, and no fees */}
@@ -213,7 +220,8 @@ export function HomePage() {
           ))}
         </dl>
       </section>
-      <ReviewSwitch param="nav" options={NAV_OPTIONS} />
+      <ReviewSwitch param="nav" label="Header" options={NAV_OPTIONS} />
+      <ReviewSwitch param="samples" label="Trips" options={SAMPLE_OPTIONS} row={1} />
     </div>
   )
 }

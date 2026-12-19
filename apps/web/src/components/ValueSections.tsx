@@ -12,10 +12,12 @@ import {
   Users,
   Wallet,
 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
-// The homepage's and the pricing page's "why Travel HQ" sections (picked by the owner, 2026-12-18). Homepage: G
-// QuestionsAnswered, I ChoreList, H OneLink, F PriceTag. Pricing page: A TwoReceipts, D CutBill.
+// The homepage's and the pricing page's "why Travel HQ" sections (picked by the owner, 2026-12-18). Homepage:
+// QuestionsAnswered, ChoreList, OneLink, PriceTag. Pricing page: Beliefs, then FeeProof (the receipts and the cut bill
+// side by side).
 
 // The worked example every option uses. Fees are from public pricing pages (December 2026): trip booking sites
 // charge about 4% (6% on starter plans), card checkout is 2.9% + 30¢ a payment, and payouts take 2–3 business days
@@ -50,46 +52,6 @@ function Section({
 function Footnote({ light }: { light?: boolean }) {
   return (
     <p className={`mt-8 text-sm italic ${light ? 'text-muted' : 'text-white/60'}`}>* {FOOTNOTE}</p>
-  )
-}
-
-/* A: two receipts for the same trip, one through a booking site, one straight to you. */
-export function TwoReceipts() {
-  const rows = (fee: string, arrives: string) => [
-    [`${GUESTS} friends × ${usd(PRICE)}`, usd(POT)],
-    ['Processing fee', fee],
-    ['Money arrives', arrives],
-  ]
-  return (
-    <Section>
-      <div className="grid gap-10 md:grid-cols-[1fr_1.4fr] md:items-center">
-        <div className="flex flex-col gap-4">
-          <h2 className="text-4xl font-extrabold leading-tight">
-            Same trip. Same crew.
-            <br />
-            <span className="text-marigold">Very different receipt.</span>
-          </h2>
-          <p className="text-lg text-white/80">
-            Trip sites take a cut of every payment and hold the money for days. With Travel HQ your
-            crew pays you directly, so the whole pot is yours the moment they hit send.
-          </p>
-        </div>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Receipt
-            title="Through a trip booking site"
-            rows={rows(`−${usd(SITE_FEE)}`, '2–3 business days')}
-            total={usd(POT - SITE_FEE)}
-          />
-          <Receipt
-            title="Straight to you, with Travel HQ"
-            rows={rows('$0', 'When they hit send')}
-            total={usd(POT)}
-            stamp={`You keep ${usd(SITE_FEE)}`}
-          />
-        </div>
-      </div>
-      <Footnote />
-    </Section>
   )
 }
 
@@ -135,54 +97,6 @@ function Receipt({
         </span>
       )}
     </div>
-  )
-}
-
-/* D: one friend's payment as a bill, with the fee cut off the end. */
-/** `footnote` off when it sits right under TwoReceipts, which already shows the same note. */
-export function CutBill({ footnote = true }: { footnote?: boolean }) {
-  const fee = PRICE * SITE_RATE
-  return (
-    <Section>
-      <h2 className="text-4xl font-extrabold leading-tight">
-        Every payment through a trip site gets a haircut.
-        <span className="text-marigold"> Ours don&apos;t.</span>
-      </h2>
-      <div className="mt-10 grid gap-8 md:grid-cols-2">
-        <div className="flex flex-col gap-3">
-          <span className="text-sm font-semibold uppercase tracking-wider text-white/60">
-            Kendra&apos;s payment, through a trip site
-          </span>
-          <div className="flex items-center">
-            <Bill amount={usd(PRICE - fee)} className="flex-1 rounded-r-none" />
-            <div className="relative flex h-32 flex-col justify-center border-l-2 border-dashed border-white/70">
-              <Scissors
-                className="absolute -left-[13px] -top-4 h-6 w-6 rotate-90 text-white"
-                aria-hidden="true"
-              />
-            </div>
-            <div className="ml-3 flex h-24 w-20 rotate-12 flex-col items-center justify-center rounded-lg bg-red-500/80 text-center">
-              <span className="font-display text-xl font-extrabold">−{usd(fee)}</span>
-              <span className="text-xs">fee</span>
-            </div>
-          </div>
-          <span className="text-white/70">
-            Times {GUESTS} friends: <strong className="text-white">{usd(SITE_FEE)} gone</strong>.
-          </span>
-        </div>
-        <div className="flex flex-col gap-3">
-          <span className="text-sm font-semibold uppercase tracking-wider text-marigold">
-            Kendra&apos;s payment, with Travel HQ
-          </span>
-          <Bill amount={usd(PRICE)} whole />
-          <span className="text-white/70">
-            Times {GUESTS} friends: <strong className="text-marigold">all {usd(POT)}</strong>,
-            straight to you.
-          </span>
-        </div>
-      </div>
-      {footnote && <Footnote />}
-    </Section>
   )
 }
 
@@ -388,6 +302,7 @@ const REPLACES = [
 ]
 
 export function OneLink() {
+  const [listRef, seen] = useSeen<HTMLUListElement>()
   return (
     <Section>
       <div className="flex flex-col items-center text-center">
@@ -414,13 +329,19 @@ export function OneLink() {
       </ul>
       <div className="mt-8 flex flex-col items-center gap-3 md:flex-row md:justify-center">
         <span className="font-semibold text-white/70">Instead of</span>
-        <ul className="flex flex-wrap justify-center gap-2">
-          {REPLACES.map((r) => (
-            <li
-              key={r}
-              className="rounded-full bg-white/5 px-3 py-1 text-white/60 line-through decoration-marigold decoration-2"
-            >
-              {r}
+        <ul ref={listRef} className="flex flex-wrap justify-center gap-2" aria-label="Crossed out">
+          {REPLACES.map((r, i) => (
+            <li key={r} className="rounded-full bg-white/5 px-3 py-1 text-white/60">
+              <span className="relative">
+                {r}
+                <span
+                  aria-hidden="true"
+                  className={`strike-draw absolute left-0 right-0 top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-marigold ${
+                    seen ? 'strike-draw-on' : ''
+                  }`}
+                  style={{ animationDelay: `${300 + i * 450}ms` }}
+                />
+              </span>
             </li>
           ))}
         </ul>
@@ -486,6 +407,142 @@ export function ChoreList() {
           ))}
         </ul>
       </div>
+    </Section>
+  )
+}
+
+/** True once the element has scrolled into view, so an animation starts where the visitor can see it. */
+function useSeen<T extends Element>(): [React.RefObject<T>, boolean] {
+  const ref = useRef<T>(null)
+  const [seen, setSeen] = useState(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || seen) return
+    if (typeof IntersectionObserver === 'undefined') {
+      setSeen(true)
+      return
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setSeen(true)
+          io.disconnect()
+        }
+      },
+      { threshold: 0.6 }
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [seen])
+  return [ref, seen]
+}
+
+/* Pricing page: why running a trip should be free. */
+const BELIEFS = [
+  {
+    icon: Wallet,
+    title: "Your crew's money isn't our business",
+    line: 'Payments go straight from your friends to you. We never hold them, so we never take a cut.',
+  },
+  {
+    icon: Users,
+    title: 'Organizing is already a favor',
+    line: "The friend doing all the work shouldn't pay for the privilege. Running a trip start to finish costs $0.",
+  },
+  {
+    icon: Sparkles,
+    title: 'We earn it with extras',
+    line: 'When we charge, it’s for extras you choose, like the room planner or gifting a spot. Never a slice of a payment.',
+  },
+]
+
+export function Beliefs() {
+  return (
+    <Section light>
+      <h2 className="max-w-[44rem] text-4xl font-extrabold leading-tight">
+        Why it&apos;s free. <span className="text-royal">On purpose.</span>
+      </h2>
+      <p className="mt-2 max-w-[44rem] text-lg text-body">
+        Most trip tools make money by sitting between your friends and your money. We built Travel
+        HQ the other way around.
+      </p>
+      <ul className="mt-8 grid gap-4 md:grid-cols-3">
+        {BELIEFS.map((b) => (
+          <li key={b.title} className="flex flex-col gap-3 rounded-2xl bg-ground p-6">
+            <span className="grid h-11 w-11 place-items-center rounded-full bg-royal-pale text-royal">
+              <b.icon className="h-6 w-6" aria-hidden="true" />
+            </span>
+            <h3 className="text-xl font-extrabold">{b.title}</h3>
+            <p className="text-body">{b.line}</p>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  )
+}
+
+/** Pricing page: A (the receipts) and D (the haircut) side by side, one example, one footnote. */
+export function FeeProof() {
+  const rows = (fee: string, arrives: string) => [
+    [`${GUESTS} × ${usd(PRICE)}`, usd(POT)],
+    ['Processing fee', fee],
+    ['Money arrives', arrives],
+  ]
+  const fee = PRICE * SITE_RATE
+  return (
+    <Section>
+      <h2 className="max-w-[44rem] text-4xl font-extrabold leading-tight">
+        Don&apos;t take our word for it.
+        <span className="text-marigold"> Do the math.</span>
+      </h2>
+      <p className="mt-2 max-w-[44rem] text-lg text-white/80">
+        Same trip, same crew, two ways to collect.
+      </p>
+      <div className="mt-10 grid gap-6 lg:grid-cols-2">
+        <div className="flex flex-col gap-4 rounded-2xl bg-white/5 p-5">
+          <span className="text-sm font-semibold uppercase tracking-wider text-white/60">
+            The whole trip
+          </span>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Receipt
+              title="Through a trip site"
+              rows={rows(`−${usd(SITE_FEE)}`, '2–3 days')}
+              total={usd(POT - SITE_FEE)}
+            />
+            <Receipt
+              title="With Travel HQ"
+              rows={rows('$0', 'When sent')}
+              total={usd(POT)}
+              stamp={`Keep ${usd(SITE_FEE)}`}
+            />
+          </div>
+          <span className="mt-auto text-marigold">
+            That&apos;s {usd(SITE_FEE)} back in the trip, for the dinner on the last night.
+          </span>
+        </div>
+        <div className="flex flex-col gap-4 rounded-2xl bg-white/5 p-5">
+          <span className="text-sm font-semibold uppercase tracking-wider text-white/60">
+            One friend&apos;s payment
+          </span>
+          <div className="flex items-center">
+            <Bill amount={usd(PRICE - fee)} className="flex-1 rounded-r-none" />
+            <div className="relative flex h-32 flex-col justify-center border-l-2 border-dashed border-white/70">
+              <Scissors
+                className="absolute -left-[13px] -top-4 h-6 w-6 rotate-90 text-white"
+                aria-hidden="true"
+              />
+            </div>
+            <div className="ml-3 flex h-20 w-16 shrink-0 rotate-12 flex-col items-center justify-center rounded-lg bg-red-500/80 text-center">
+              <span className="font-display text-lg font-extrabold">−{usd(fee)}</span>
+              <span className="text-xs">fee</span>
+            </div>
+          </div>
+          <span className="text-white/70">Through a trip site</span>
+          <Bill amount={usd(PRICE)} whole />
+          <span className="text-marigold">With Travel HQ: all of it, straight to you</span>
+        </div>
+      </div>
+      <Footnote />
     </Section>
   )
 }

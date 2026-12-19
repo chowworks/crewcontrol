@@ -5,9 +5,15 @@ import { Link, useLocation } from 'react-router-dom'
 export function ReviewSwitch({
   param,
   options,
+  label,
+  row = 0,
 }: {
   param: string
   options: { key: string; label: string }[]
+  /** Names the experiment when a page has more than one switch. */
+  label?: string
+  /** Stacks a second switch above the first. */
+  row?: number
 }) {
   const location = useLocation()
   const params = new URLSearchParams(location.search)
@@ -24,8 +30,12 @@ export function ReviewSwitch({
   return (
     <nav
       aria-label="Design options"
-      className="fixed bottom-4 left-4 z-50 flex items-center gap-1 rounded-full bg-ink/90 p-1 text-sm font-semibold text-white shadow-lg"
+      style={{ bottom: 16 + row * 52 }}
+      className="fixed left-4 z-50 flex items-center gap-1 rounded-full bg-ink/90 p-1 text-sm font-semibold text-white shadow-lg"
     >
+      {label && (
+        <span className="px-2 text-xs uppercase tracking-wider text-white/60">{label}</span>
+      )}
       {[{ key: '', label: 'Now' }, ...options].map((o) => (
         <Link
           key={o.key}

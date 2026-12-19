@@ -40,7 +40,22 @@
   .gift-float {
     animation: gift-float 4s ease-in-out infinite alternate;
   }
+  /* The homepage's "Instead of" list (components/ValueSections.tsx): a marigold line draws through each item in turn
+     once the list scrolls into view. */
+  .strike-draw {
+    transform: scaleX(0);
+    transform-origin: left center;
+  }
+  .strike-draw-on {
+    animation: strike-draw 0.45s ease-out both;
+  }
   @media (prefers-reduced-motion: reduce) {
+    .strike-draw {
+      transform: none;
+    }
+    .strike-draw-on {
+      animation: none;
+    }
     .gift-lid-off,
     .gift-reveal,
     .gift-confetti,
@@ -50,6 +65,11 @@
   }
 }
 
+@keyframes strike-draw {
+  to {
+    transform: scaleX(1);
+  }
+}
 @keyframes gift-lid-off {
   to {
     transform: translate(40px, -120px) rotate(35deg);

@@ -8,6 +8,7 @@ export const NAV_OPTIONS = [
   { key: 'a', label: 'A' },
   { key: 'b', label: 'B' },
   { key: 'c', label: 'C' },
+  { key: 'd', label: 'D' },
 ]
 
 const TEXT =
@@ -66,6 +67,26 @@ export function HomeNavLinks({ option, signedIn }: { option: string; signedIn: b
         <Link to="/faq" className={TEXT}>
           FAQ
         </Link>
+        {start('Start a trip')}
+      </>
+    )
+  if (option === 'd')
+    return (
+      <>
+        <a href="#how-it-works" className={TEXT}>
+          How it works
+        </a>
+        <Link to="/pricing" className={TEXT}>
+          Pricing
+        </Link>
+        <Link to="/faq" className={TEXT}>
+          FAQ
+        </Link>
+        {!signedIn && (
+          <Link to="/sign-in" className={OUTLINE}>
+            Sign in
+          </Link>
+        )}
         {start('Start a trip')}
       </>
     )
