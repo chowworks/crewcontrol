@@ -210,11 +210,11 @@ export function CutBill() {
                 −{usd(fee)}
               </span>
               <span
-                className={`text-sm font-semibold transition-opacity duration-500 ${
+                className={`px-2 text-xs font-semibold leading-tight transition-opacity duration-500 ${
                   cut ? 'opacity-100' : 'opacity-0'
                 }`}
               >
-                fee
+                processing fee
               </span>
             </div>
           </div>
