@@ -405,7 +405,8 @@ function WantInTile({
     <div className="relative overflow-hidden rounded-2xl bg-royal p-6 text-white shadow-card">
       <TileArt />
       <div className="relative flex flex-col gap-3">
-        <h2 className="font-display text-[28px] font-extrabold leading-tight">
+        {/* Clear of the tile's art, as on Save the date: a long heading wraps instead of running under it. */}
+        <h2 className="pr-16 font-display text-[28px] font-extrabold leading-tight">
           {full ? 'Join the waitlist' : 'Want in?'}
         </h2>
         <p className="max-w-[22ch] whitespace-pre-line text-[15px] text-white/85">
