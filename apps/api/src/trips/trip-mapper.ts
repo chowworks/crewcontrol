@@ -58,6 +58,7 @@ import {
   type TripReceipts,
   type TripSummary,
   offersWholeRoom,
+  isLateKey,
 } from './trip-types'
 
 /** A vendor expense as its organizers see it: never the reminder marks. */
@@ -92,6 +93,19 @@ type TripWithGuests = TripRow & {
   gifts?: (GiftRow & { notes?: GiftNoteRow[] })[]
   /** Who runs the trip, when the query asked: an organizer going on it counts as one only while still on this list. */
   members?: { userId: string }[]
+  /** Sent reminders, when the query asked: the late payment ones say when each guest was last emailed about it. */
+  reminderSends?: { guestId: string; key: string; sentAt?: Date }[]
+}
+
+/** When each guest last got a late payment email (isLateKey), by guest id. */
+function lateEmailedAt(sends: TripWithGuests['reminderSends']): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const s of sends ?? []) {
+    if (!s.sentAt || !isLateKey(s.key)) continue
+    const at = s.sentAt.toISOString()
+    if (!out[s.guestId] || at > out[s.guestId]) out[s.guestId] = at
+  }
+  return out
 }
 
 /** A gift link as the trip's organizers see it (issue #124). */
@@ -613,6 +627,7 @@ export function toOrganizerTrip(
     defaultWaitlistBufferPercent: waitlistBufferPercent,
     questionsWaiting: row.questions?.length ?? 0,
     changeRequestsOpen: (row.changeRequests ?? []).map((r) => r.id),
+    lateEmailedAt: lateEmailedAt(row.reminderSends),
     expensesDue: (row.expenses ?? []).map(toExpense),
     myGuestId: (callerUserId && row.guests.find((g) => g.userId === callerUserId)?.id) || null,
     gifts: (row.gifts ?? []).filter((g) => !g.cancelledAt).map((g) => toTripGift(g, callerUserId)),

@@ -1,5 +1,6 @@
 import {
   DEFAULT_TRIP_OPTIONS,
+  lateActions,
   latePayments,
   owedBy,
   paymentPlan,
@@ -11,7 +12,10 @@ import {
   howLate,
   howSoon,
   isDue,
+  isLateKey,
   joinNudgeDue,
+  lastLateEmails,
+  mayEmailLate,
   organizerDateReminders,
   remindersFor,
   vendorReminder,
@@ -349,5 +353,68 @@ describe('join nudges (issue #176)', () => {
     expect(joinNudgeDue(started, 0, at('2027-01-10T15:00:00Z'))).toBe(1)
     expect(joinNudgeDue(started, 0, at('2027-01-12T15:00:00Z'))).toBe(2)
     expect(joinNudgeDue(started, 0, at('2027-01-18T15:00:00Z'))).toBeNull()
+  })
+})
+
+describe("one late payment email every 24 hours (owner's decision, 2026-12-19)", () => {
+  it('counts the scheduled late emails and Nudge, never a key date that says "late"', () => {
+    expect(isLateKey('payment:1:2027-01-15:late1')).toBe(true)
+    expect(isLateKey('payment:1:2027-01-15:late7')).toBe(true)
+    expect(isLateKey('nudge:1:2027-01-15:2027-01-16')).toBe(true)
+    expect(isLateKey('payment:1:2027-01-15:due')).toBe(false)
+    expect(isLateKey('date:2027-03-01:late checkout')).toBe(false)
+  })
+
+  it('keeps the latest late email per guest', () => {
+    const last = lastLateEmails([
+      {
+        guestId: 'kendra',
+        key: 'payment:1:2027-01-15:late1',
+        sentAt: new Date('2027-01-16T14:00:00Z'),
+      },
+      {
+        guestId: 'kendra',
+        key: 'nudge:1:2027-01-15:2027-01-17',
+        sentAt: new Date('2027-01-17T23:58:00Z'),
+      },
+      {
+        guestId: 'kendra',
+        key: 'payment:1:2027-01-15:due',
+        sentAt: new Date('2027-01-18T14:00:00Z'),
+      },
+      { guestId: 'marcus', key: 'payment:2:2027-02-15', sentAt: new Date('2027-02-12T14:00:00Z') },
+    ])
+    expect(last.get('kendra')).toEqual(new Date('2027-01-17T23:58:00Z'))
+    expect(last.has('marcus')).toBe(false)
+  })
+
+  it('waits a full 24 hours, across midnight UTC too', () => {
+    // Nudged at 6:58 PM in New York; 7:02 PM is a new UTC day but not a new 24 hours.
+    const last = new Date('2027-01-17T23:58:00Z')
+    expect(mayEmailLate(last, new Date('2027-01-18T00:02:00Z'))).toBe(false)
+    expect(mayEmailLate(last, new Date('2027-01-18T23:57:00Z'))).toBe(false)
+    expect(mayEmailLate(last, new Date('2027-01-18T23:58:00Z'))).toBe(true)
+    expect(mayEmailLate(undefined, new Date('2027-01-18T00:02:00Z'))).toBe(true)
+  })
+})
+
+describe("lateActions (owner's decision, 2026-12-19)", () => {
+  const trip = (lateEmailedAt: Record<string, string>) => ({
+    guests: [guest('kendra'), guest('marcus')],
+    joinMode: 'accept_first' as const,
+    paymentDueDates: [],
+    collectsPayments: true,
+    timeZone: 'America/New_York',
+    endDate: '2027-03-20',
+    lateEmailedAt,
+  })
+  const ids = (t: ReturnType<typeof trip>, now: string) =>
+    lateActions(t, new Date(now)).map((l) => l.guest.id)
+
+  it('leaves out a guest emailed about it in the last 24 hours, and brings them back after', () => {
+    const t = trip({ kendra: '2027-01-05T15:00:00Z' })
+    expect(ids(t, '2027-01-06T14:59:00Z')).toEqual(['marcus'])
+    expect(ids(t, '2027-01-06T15:00:00Z')).toEqual(['kendra', 'marcus'])
+    expect(ids(trip({}), '2027-01-06T12:00:00Z')).toEqual(['kendra', 'marcus'])
   })
 })

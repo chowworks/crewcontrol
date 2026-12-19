@@ -431,9 +431,11 @@ A guest whose spot was a gift just comes off the trip, with nothing to refund, a
     question: 'What happens when a guest pays late?',
     answer: `Nobody is dropped from the trip automatically. That's always your call.
 
-The day after a due date, anyone who still owes shows in your Actions on Trip Control, with a line like "Late: $250 for payment 1 of 2, due Dec 15". Tap Nudge to email them a friendly reminder with how to pay, at most once a day, or Details to see their payments. They leave your Actions once they pay or tap "I've paid".
+The day after a due date, anyone who still owes shows in your Actions on Trip Control, with a line like "Late: $250 for payment 1 of 2, due Dec 15", and the same line under their name in Manage Guests. Tap Nudge to email them a friendly reminder with how to pay, or Details to see their payments. They leave your Actions once they pay or tap "I've paid".
 
 With "Nudge guests who are late" ticked in the editor's Payments step, we also email them on our own a day after the due date and again a week after. New trips start with it on.
+
+A guest gets at most one late payment email every 24 hours, from us or from Nudge, whoever on the trip taps it. After one goes, they leave your Actions for those 24 hours and come back if they still owe; Manage Guests says when they were emailed.
 
 If you decide to take someone off the trip, open their Details, go to Trip Status & Room, and tap Dropped out or Turn down.`,
     pages: ['control', 'editor:payments'],

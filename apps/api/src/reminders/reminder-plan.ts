@@ -1,3 +1,4 @@
+export { isLateKey, mayEmailLate } from '../trips/trip-types'
 import {
   JOIN_CLOSE_REMINDER_DAYS,
   closingZone,
@@ -5,6 +6,7 @@ import {
   type ClosingTrip,
   dueDatesOf,
   getsPaymentNudges,
+  isLateKey,
   owedBy,
   VENDOR_REMINDER_DAYS,
   type Guest,
@@ -59,6 +61,19 @@ export function plusDays(date: string, days: number): string {
 
 /** The days after a missed due date that a late nudge goes out (issue #170): a day later, and a week later. */
 export const LATE_NUDGE_DAYS = [1, 7] as const
+
+/** When each guest last got a late payment email (isLateKey), from the sent log. */
+export function lastLateEmails(
+  sends: { guestId: string; key: string; sentAt: Date }[]
+): Map<string, Date> {
+  const out = new Map<string, Date>()
+  for (const s of sends) {
+    if (!isLateKey(s.key)) continue
+    const had = out.get(s.guestId)
+    if (!had || s.sentAt > had) out.set(s.guestId, s.sentAt)
+  }
+  return out
+}
 
 /**
  * The days after someone started joining that a join nudge goes out (issue #176): 2 days later, and a week later. Each

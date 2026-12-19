@@ -39,6 +39,8 @@ import {
   joinNudgeDue,
   JOIN_NUDGE_DAYS,
   lastDay,
+  lastLateEmails,
+  mayEmailLate,
   organizerDateReminders,
   remindersFor,
   vendorReminder,
@@ -56,7 +58,7 @@ const withGuests = {
     include: { agreement: true, payments: true, adjustments: true },
   },
   rooms: { orderBy: { position: 'asc' } },
-  reminderSends: { select: { guestId: true, key: true } },
+  reminderSends: { select: { guestId: true, key: true, sentAt: true } },
   members: { select: { userId: true } },
 } satisfies Prisma.TripInclude
 
@@ -120,9 +122,16 @@ export class RemindersService implements OnApplicationBootstrap, OnModuleDestroy
         const trip = toOrganizerTrip(row, 0)
         const raw = new Map(row.guests.map((g) => [g.id, g]))
         const had = new Set(row.reminderSends.map((s) => `${s.guestId} ${s.key}`))
+        // A late email waits while the guest had one in the last 24 hours (a Nudge, say); it goes on a later run.
+        const lastLate = lastLateEmails(row.reminderSends)
         const due = remindersFor(trip, trip.guests, (g) =>
           Boolean(raw.get(g.id)?.updatesStoppedAt)
-        ).filter((x) => isDue(x.reminder, now) && !had.has(`${x.guest.id} ${x.reminder.key}`))
+        ).filter(
+          (x) =>
+            isDue(x.reminder, now) &&
+            !had.has(`${x.guest.id} ${x.reminder.key}`) &&
+            (x.reminder.kind !== 'late' || mayEmailLate(lastLate.get(x.guest.id), now))
+        )
         if (due.length === 0) continue
         const replyTo = (await this.trips.organizerContact(trip.id))?.email || undefined
         for (const x of due) {
@@ -455,8 +464,9 @@ export class RemindersService implements OnApplicationBootstrap, OnModuleDestroy
   }
 
   /**
-   * Trip Control's Nudge button on a late payment (issue #170): emails the guest the late payment nudge now, at most once
-   * a day, and it shows under Sent in the Reminders section. Not to a guest who stopped updates for this trip.
+   * Trip Control's Nudge button on a late payment (issue #170): emails the guest the late payment nudge now, and it
+   * shows under Sent in the Reminders section. At most one late email (this or the scheduled ones) every 24 hours, for
+   * all the trip's organizers together. Not to a guest who stopped updates for this trip.
    */
   async nudge(tripId: string, guestId: string, caller: Caller, now = new Date()): Promise<void> {
     const trip = await this.trips.get(tripId, caller)
@@ -469,6 +479,8 @@ export class RemindersService implements OnApplicationBootstrap, OnModuleDestroy
         select: { updatesToken: true, updatesStoppedAt: true },
       })
       if (!raw) throw new BadRequestException('They’re not on this trip any more.')
+      if (!mayEmailLate(trip.lateEmailedAt?.[guestId], now))
+        throw new ConflictException(`${first} got a late payment email in the last 24 hours.`)
       if (raw.updatesStoppedAt)
         throw new ConflictException(
           `${first} stopped reminders for this trip, so we can’t email them. Text them instead.`
@@ -485,7 +497,7 @@ export class RemindersService implements OnApplicationBootstrap, OnModuleDestroy
         owedCents: late.owedCents,
       }
       if (!(await this.claim(trip, x)))
-        throw new ConflictException(`${first} was already nudged today.`)
+        throw new ConflictException(`${first} got a late payment email in the last 24 hours.`)
       const replyTo = (await this.trips.organizerContact(trip.id))?.email || undefined
       await this.send(trip, x, raw.updatesToken, replyTo, now)
     })
