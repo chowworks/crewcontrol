@@ -188,6 +188,25 @@ describe('toPublicTrip', () => {
       expect(toPublicTrip({ ...trip, itinerary: null as never, guests }).itinerary).toBeNull()
     })
 
+    it('hands days back with their keys in one order, however they were stored', () => {
+      const stored = [{ photos: [], plans: [{ text: 'Dinner', time: '7 PM' }], title: 'Arrive' }]
+      const org = toOrganizerTrip(
+        {
+          ...trip,
+          itinerary: { days: stored, acceptedOnly: false },
+          guests: [],
+          members: [],
+        } as never,
+        0
+      )
+      expect(JSON.stringify(org.itinerary)).toBe(
+        JSON.stringify({
+          acceptedOnly: false,
+          days: [{ title: 'Arrive', plans: [{ time: '7 PM', text: 'Dinner' }], photos: [] }],
+        })
+      )
+    })
+
     it('keeps every day for the organizer', () => {
       const org = toOrganizerTrip(
         { ...trip, itinerary: { acceptedOnly: false, days }, guests: [], members: [] } as never,

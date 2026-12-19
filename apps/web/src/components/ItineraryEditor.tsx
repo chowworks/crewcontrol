@@ -23,7 +23,7 @@ import { useToast } from '@/components/Toast'
 import { api } from '@/lib/api'
 import { shrinkPhoto } from '@/lib/resize'
 
-const iconButton = 'rounded-lg p-2.5 text-muted hover:bg-ground hover:text-ink disabled:opacity-30'
+const iconButton = 'rounded-lg p-3 text-muted hover:bg-ground hover:text-ink disabled:opacity-30'
 const outlined =
   'inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-royal px-4 font-semibold text-royal hover:bg-royal-pale disabled:opacity-60'
 const filled =
@@ -102,9 +102,7 @@ export function ItineraryEditor({
             return (
               <li
                 key={i}
-                className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border p-3 ${
-                  after ? 'border-[#B42318]' : 'border-rule'
-                }`}
+                className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-rule p-3"
               >
                 <span className="flex min-w-0 flex-[1_1_160px] flex-col">
                   <span className="text-sm font-semibold text-royal">

@@ -78,6 +78,7 @@ export function ItinerariesPage() {
             {error}
           </p>
         )}
+        {!list && !error && <p className="text-muted">Loading…</p>}
         {list && list.length === 0 && (
           <p className="rounded-xl bg-white p-6 text-body">
             No itineraries yet. Plan a trip&apos;s days in the trip editor, then tap Save to my
@@ -192,7 +193,7 @@ function ShareDialog({
         </p>
         <ul className="flex list-disc flex-col gap-1 pl-6 text-body marker:text-royal">
           <li>
-            It shows up in their Your itineraries when they sign in to Travel HQ with this email.
+            It shows up when they sign in to Travel HQ with this email and open Your itineraries.
           </li>
           <li>We don&apos;t email them, so let them know it&apos;s there.</li>
         </ul>

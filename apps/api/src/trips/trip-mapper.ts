@@ -46,6 +46,7 @@ import {
   type TripPhoto,
   type TripSection,
   type TripItinerary,
+  type ItineraryDay,
   EMPTY_ITINERARY,
   itineraryForGuests,
   type TripReceipts,
@@ -156,9 +157,24 @@ const photos = (row: TripRow) => row.photos as unknown as TripPhoto[]
 export const sectionsOf = (row: Pick<TripRow, 'sections'>): TripSection[] =>
   (row.sections as unknown as TripSection[] | null) ?? []
 
+/**
+ * Itinerary days as stored, rebuilt with their keys in one order: Postgres keeps JSON keys in its own order, and the
+ * editor compares days as text to tell whether anything changed.
+ */
+export const itineraryDaysOf = (days: unknown): ItineraryDay[] =>
+  ((days as ItineraryDay[] | null) ?? []).map((d) => ({
+    title: d.title,
+    plans: d.plans.map((p) => ({ time: p.time, text: p.text })),
+    photos: d.photos.map((p) => ({ url: p.url, caption: p.caption })),
+  }))
+
 /** The trip's itinerary as stored (issue #174); a trip saved before it has none. */
-export const itineraryOf = (row: Pick<TripRow, 'itinerary'>): TripItinerary =>
-  (row.itinerary as unknown as TripItinerary | null) ?? EMPTY_ITINERARY
+export const itineraryOf = (row: Pick<TripRow, 'itinerary'>): TripItinerary => {
+  const stored = row.itinerary as unknown as TripItinerary | null
+  return stored
+    ? { acceptedOnly: stored.acceptedOnly, days: itineraryDaysOf(stored.days) }
+    : EMPTY_ITINERARY
+}
 
 /**
  * Every photo on the trip, its sections' and then its itinerary's after its own: what the export takes and deletion

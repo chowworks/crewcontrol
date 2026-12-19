@@ -168,7 +168,12 @@ function previewOf(
     // Drawn when the trip is saved; the page itself never shows it.
     previewImage: null,
     // Only the trip's own days, as on the trip page (issue #174); one for accepted guests only shows with its lock.
-    itinerary: itineraryForGuests(trip.itinerary, trip),
+    itinerary:
+      trip.startDate && trip.endDate
+        ? itineraryForGuests(trip.itinerary, trip)
+        : trip.itinerary.days.length > 0
+          ? trip.itinerary
+          : null,
     // Dates only organizers see stay off the preview, as off the trip page (issue #117).
     keyDates: trip.keyDates
       .filter((k) => !k.organizersOnly)
@@ -569,7 +574,7 @@ export function EditTripPage() {
       if (files.length > room)
         setMessage({
           kind: 'error',
-          text: `A trip can have ${MAX_TRIP_PHOTOS} photos, your sections' included. Extra ones were skipped.`,
+          text: `A trip can have ${MAX_TRIP_PHOTOS} photos, your sections' and itinerary's included. Extra ones were skipped.`,
         })
     } catch (err) {
       setMessage({
@@ -1026,7 +1031,8 @@ export function EditTripPage() {
                   />
                   <p className="text-sm text-muted">
                     The first photo is the cover. The section shows once there are two or more. Up
-                    to {MAX_TRIP_PHOTOS} photos on the trip, your sections&apos; photos included.
+                    to {MAX_TRIP_PHOTOS} photos on the trip, your sections&apos; and
+                    itinerary&apos;s included.
                   </p>
                   <PhotoList
                     photos={trip.photos}
@@ -1044,8 +1050,8 @@ export function EditTripPage() {
                   )}
                   {photoCount(trip) >= MAX_TRIP_PHOTOS ? (
                     <p className="text-sm text-muted">
-                      The trip has {MAX_TRIP_PHOTOS} photos, your sections&apos; included. Remove
-                      one to add more.
+                      The trip has {MAX_TRIP_PHOTOS} photos, your sections&apos; and
+                      itinerary&apos;s included. Remove one to add more.
                     </p>
                   ) : (
                     <label className="inline-flex min-h-[44px] w-fit cursor-pointer items-center gap-2 rounded-xl border border-royal px-4 font-semibold text-royal focus-within:ring-2 focus-within:ring-royal">

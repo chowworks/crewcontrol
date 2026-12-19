@@ -56,6 +56,10 @@ export function ItineraryView({
                 ))}
               </ul>
             )}
+            {/* A blank day between planned ones keeps the day numbers honest. */}
+            {!day.title && day.plans.length === 0 && day.photos.length === 0 && (
+              <p className="text-muted">Nothing planned yet.</p>
+            )}
             <SectionPhotos photos={day.photos} label={dayLabel(startDate, i + 1)} />
           </li>
         ))}
