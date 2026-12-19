@@ -53,20 +53,23 @@ function Footnote({ light, text = FOOTNOTE }: { light?: boolean; text?: string }
   return <p className={`mt-8 text-sm italic ${light ? 'text-muted' : 'text-white/60'}`}>* {text}</p>
 }
 
-// The receipts use their own smaller trip with round totals, $10,000 vs $7,000 (owner's pick, 2026-12-19). The fee
-// is a made-up example and its footnote gives no rate.
-const R_GUESTS = 7
-const R_PRICE = 1000
-const R_POT = R_GUESTS * R_PRICE
-const R_FEES = 3000
-const R_FOOTNOTE = `Example: ${R_GUESTS} friends paying ${usd(R_PRICE)} each, on a site that adds ${usd(R_FEES)} in fees.`
+// The receipts switch between a small and a big trip (Reggie's idea, owner's ask, 2026-12-19). Small: $10,000 vs
+// $7,000 (owner's pick). Big: the 20-friend example above. The fees are made-up examples and the footnote gives no rate.
+const RECEIPT_TRIPS = {
+  small: { label: 'Small trip', guests: 7, price: 1000, fees: 3000 },
+  big: { label: 'Big trip', guests: GUESTS, price: PRICE, fees: SITE_FEE },
+} as const
+type ReceiptTrip = keyof typeof RECEIPT_TRIPS
 
 /* Pricing page: two receipts for the same trip, one through a booking site, one straight to you. */
 export function TwoReceipts() {
+  const [size, setSize] = useState<ReceiptTrip>('small')
+  const trip = RECEIPT_TRIPS[size]
+  const pot = trip.guests * trip.price
   // The big number is the total trip cost, so lower is better and lower is Travel HQ (owner's ask,
   // 2026-12-19: readers look for what they pay, not what they get).
   const rows = (fees: string, arrives: string) => [
-    [`${R_GUESTS} friends × ${usd(R_PRICE)}`, usd(R_POT)],
+    [`${trip.guests} friends × ${usd(trip.price)}`, usd(pot)],
     ['Processing fees', fees],
     ['Money arrives', arrives],
   ]
@@ -84,32 +87,56 @@ export function TwoReceipts() {
             crew pays you directly, so the whole pot is yours the moment they hit send.
           </p>
         </div>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <div className="flex flex-col gap-3">
-            <h3 className="flex min-h-[40px] items-center text-xl font-extrabold text-white/80">
-              A typical trip planning site
-            </h3>
-            <Receipt
-              title="Your receipt"
-              rows={rows(`+${usd(R_FEES)}`, '2–3 business days')}
-              total={usd(R_POT + R_FEES)}
-            />
+        <div className="flex flex-col gap-5">
+          <div
+            role="radiogroup"
+            aria-label="Trip size"
+            className="flex w-fit gap-1 self-center rounded-full bg-white/10 p-1"
+          >
+            {(Object.keys(RECEIPT_TRIPS) as ReceiptTrip[]).map((key) => (
+              <button
+                key={key}
+                type="button"
+                role="radio"
+                aria-checked={size === key}
+                onClick={() => setSize(key)}
+                className={`min-h-[44px] rounded-full px-5 text-base font-bold transition-colors ${
+                  size === key ? 'bg-marigold text-ink' : 'text-white/80 hover:text-white'
+                }`}
+              >
+                {RECEIPT_TRIPS[key].label}
+              </button>
+            ))}
           </div>
-          <div className="flex flex-col gap-3">
-            <h3 className="flex min-h-[40px] items-center gap-2 text-xl font-extrabold text-marigold">
-              <LogoMark className="h-8 w-8" />
-              Travel HQ
-            </h3>
-            <Receipt
-              title="Your receipt"
-              rows={rows('$0', 'When they hit send')}
-              total={usd(R_POT)}
-              stamp={`You saved ${usd(R_FEES)}`}
-            />
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div className="flex flex-col gap-3">
+              <h3 className="flex min-h-[40px] items-center text-xl font-extrabold text-white/80">
+                A typical trip planning site
+              </h3>
+              <Receipt
+                title="Your receipt"
+                rows={rows(`+${usd(trip.fees)}`, '2–3 business days')}
+                total={usd(pot + trip.fees)}
+              />
+            </div>
+            <div className="flex flex-col gap-3">
+              <h3 className="flex min-h-[40px] items-center gap-2 text-xl font-extrabold text-marigold">
+                <LogoMark className="h-8 w-8" />
+                Travel HQ
+              </h3>
+              <Receipt
+                title="Your receipt"
+                rows={rows('$0', 'When they hit send')}
+                total={usd(pot)}
+                stamp={`You saved ${usd(trip.fees)}`}
+              />
+            </div>
           </div>
         </div>
       </div>
-      <Footnote text={R_FOOTNOTE} />
+      <Footnote
+        text={`Example: ${trip.guests} friends paying ${usd(trip.price)} each, on a site that adds ${usd(trip.fees)} in fees.`}
+      />
     </Section>
   )
 }
