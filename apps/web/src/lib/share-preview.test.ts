@@ -56,7 +56,7 @@ describe('trip share preview', () => {
 
   it("keeps Travel HQ's share image for a trip without photos", () => {
     const out = tripSharePage(html, { ...trip, photos: [] }, 'https://travel-hq.app/t/aruba')
-    expect(meta(out, 'og:image')).toBe('https://travel-hq.app/share-image.png?v=1')
+    expect(meta(out, 'og:image')).toBe('https://travel-hq.app/share-image.png?v=2')
     expect(out).toContain('og:image:width')
   })
 })
