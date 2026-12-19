@@ -1,5 +1,5 @@
-import { Check, ChevronRight, Circle, Eye } from 'lucide-react'
-import { useState } from 'react'
+import { Check, ChevronRight, Circle, Eye, Rocket, Sparkles } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { Readiness, ReadinessItem } from '../lib/readiness'
 import { Dialog } from '../components/Dialog'
@@ -153,5 +153,97 @@ export function ReadinessActionRow({ tripId, r }: { tripId: string; r: Readiness
       </div>
       {open && <ReadinessDialog r={r} stepHref={href} onClose={() => setOpen(false)} />}
     </li>
+  )
+}
+
+/**
+ * The last thing on the editor's last step (issue #181, owner's ask 2026-12-18): a bold Publish panel. A draft shows
+ * what our review found missing, each a link to its step, and Publish; a published trip shows it's live, and Unpublish.
+ */
+export function PublishPanel({
+  r,
+  published,
+  busy,
+  onPublish,
+  onStep,
+  live,
+}: {
+  r: Readiness
+  published: boolean
+  busy: boolean
+  onPublish: (published: boolean) => void
+  onStep: (step: number) => void
+  /** On a published trip: the guest link and its Copy button. */
+  live?: ReactNode
+}) {
+  const [review, setReview] = useState(false)
+  const n = r.missing.length
+  const lightButton =
+    'inline-flex min-h-[44px] items-center justify-center rounded-xl border border-white px-4 font-semibold text-white hover:bg-white/10 disabled:opacity-60'
+  return (
+    <section className="flex flex-col gap-4 rounded-2xl bg-gradient-to-br from-royal to-royal-dark p-6 text-white shadow-card sm:p-8">
+      <h2 className="flex items-center gap-3 text-2xl font-extrabold">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/15">
+          <Sparkles className="h-6 w-6 text-marigold" aria-hidden="true" />
+        </span>
+        {published ? 'Your trip is live' : 'Ready to go live?'}
+      </h2>
+      {published ? (
+        <>
+          <p>Guests can open the trip page now. Share the link with your crew.</p>
+          {live}
+          <button
+            type="button"
+            onClick={() => onPublish(false)}
+            disabled={busy}
+            className={`${lightButton} self-start`}
+          >
+            Unpublish
+          </button>
+        </>
+      ) : (
+        <>
+          <p className="text-lg">
+            {n === 0
+              ? 'Our review found nothing missing. Your crew will see everything they need.'
+              : `Our review found ${n === 1 ? '1 thing' : `${n} things`} guests would notice:`}
+          </p>
+          {n > 0 && (
+            <ul className="flex flex-col gap-2">
+              {r.missing.map((i) => (
+                <li key={i.key}>
+                  <button
+                    type="button"
+                    onClick={() => onStep(i.step)}
+                    className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl bg-white/10 px-4 py-2 text-left font-semibold hover:bg-white/20"
+                  >
+                    <span>{i.todo}</span>
+                    <ChevronRight className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => onPublish(true)}
+              disabled={busy}
+              className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-marigold px-6 text-lg font-extrabold text-ink hover:brightness-95 disabled:opacity-60"
+            >
+              <Rocket className="h-5 w-5" aria-hidden="true" />
+              {n === 0 ? 'Publish trip' : 'Publish anyway'}
+            </button>
+            <button type="button" onClick={() => setReview(true)} className={lightButton}>
+              See the full review
+            </button>
+          </div>
+          <p className="text-sm text-white/80">
+            Guests can open the trip page as soon as it’s published. You can unpublish any time.
+          </p>
+        </>
+      )}
+      {review && <ReadinessDialog r={r} onStep={onStep} onClose={() => setReview(false)} />}
+    </section>
   )
 }

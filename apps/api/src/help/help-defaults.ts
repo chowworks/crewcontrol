@@ -207,7 +207,7 @@ Photos, highlights, the itinerary, sections, key dates and rooms only show once 
 
 Once you've finished a step, anything it still misses shows in red under that step's name, like "Add a cover photo".
 
-When you turn on Published and save, we show the whole list once before guests can see the trip: what's done, what's missing, and a few choices worth a second look (who gets a spot, the spots limit, refunds and payment reminders). Tap any line to go to the step that changes it, or publish anyway. Nothing stops you publishing.
+The Customization step ends with the Publish panel: "Our review found 3 things guests would notice", each a link to the step that fixes it. Publish anyway if you're happy, or tap See the full review for what's done and a few choices worth a second look (who gets a spot, the spots limit, refunds and payment reminders). Nothing stops you publishing, and you can unpublish from the same panel.
 
 Trip Control also shows "Not published yet" in your Actions until you publish.`,
     pages: ['editor:customization', 'editor:basics', 'control'],

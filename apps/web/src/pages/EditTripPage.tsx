@@ -77,7 +77,7 @@ import { defaultSignupNote, waitlisting } from '@/lib/signups'
 import { StepsFrame } from './EditTripSteps'
 import { JOIN_MODES, JOIN_MODES_NO_PAYMENTS, REFUND_POLICIES } from '../lib/tripChoices'
 import { finishedSteps, finishStep, readinessOf } from '../lib/readiness'
-import { missingInWords, ReadinessList } from './Readiness'
+import { PublishPanel } from './Readiness'
 import { ReceiptsAddressCard } from './ForwardedReceipts'
 
 /** The trip link's shape, as the server checks it (parseSlug). */
@@ -332,8 +332,8 @@ export function EditTripPage() {
   // before anyone is added. Unticking asks first when it removes someone.
   const [paidElsewhereTicked, setPaidElsewhereTicked] = useState(false)
   const [untickAsk, setUntickAsk] = useState(false)
-  // Saving with Published just turned on while something is missing waits on this answer (issue #181).
-  const [publishAsk, setPublishAsk] = useState<((yes: boolean) => void) | null>(null)
+  // Publish and Unpublish on the last step save at once, after the change renders (issue #181).
+  const [saveSoon, setSaveSoon] = useState(false)
   const toAdminView = useAdminFallback(id ?? '', 'edit')
   // What was last loaded or saved, to tell whether anything on screen is unsaved.
   const [savedTrip, setSavedTrip] = useState(JSON.stringify(EMPTY))
@@ -523,13 +523,6 @@ export function EditTripPage() {
       !(await new Promise<boolean>((resolve) => setSplitAsk(() => resolve)))
     )
       return false
-    // Publishing shows the readiness list once, naming anything missing (issue #181); it never stops Publish.
-    if (
-      trip.published &&
-      !(JSON.parse(savedTrip) as TripInput).published &&
-      !(await new Promise<boolean>((resolve) => setPublishAsk(() => resolve)))
-    )
-      return false
     setSaving(true)
     setMessage(null)
     try {
@@ -606,6 +599,13 @@ export function EditTripPage() {
     }
   }
 
+  useEffect(() => {
+    if (!saveSoon) return
+    setSaveSoon(false)
+    void save()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per Publish or Unpublish press
+  }, [saveSoon])
+
   if (loading) return <div className="min-h-screen bg-ground" aria-busy="true" />
 
   const guestUrl = slug ? `${window.location.origin}/t/${slug}` : ''
@@ -638,34 +638,6 @@ export function EditTripPage() {
         </div>
       </div>
 
-      {publishAsk && (
-        <ConfirmDialog
-          title={`Publish ${trip.name || 'this trip'}?`}
-          confirmLabel={readiness.missing.length ? 'Publish anyway' : 'Publish'}
-          onConfirm={() => {
-            publishAsk(true)
-            setPublishAsk(null)
-          }}
-          onCancel={() => {
-            publishAsk(false)
-            setPublishAsk(null)
-          }}
-        >
-          <p>
-            {readiness.missing.length
-              ? `Still missing: ${missingInWords(readiness)}. Guests can open the trip page as soon as it’s published.`
-              : 'Everything guests need is in. Take a last look before guests can open the trip page.'}
-          </p>
-          <ReadinessList
-            r={readiness}
-            onStep={(n) => {
-              publishAsk(false)
-              setPublishAsk(null)
-              show(n)
-            }}
-          />
-        </ConfirmDialog>
-      )}
       {splitAsk && savedSplit && (
         <ConfirmDialog
           title={`Save “${COST_SPLIT_LABELS[trip.options.costSplit]}”?`}
@@ -1226,13 +1198,7 @@ export function EditTripPage() {
 
             {step === 6 && (
               <>
-                <Card title="Publishing">
-                  <Toggle
-                    checked={trip.published}
-                    onChange={(v) => set('published', v)}
-                    label="Published"
-                    hint="Guests can open the trip page only once it is published."
-                  />
+                <Card title="Customization">
                   <label className="flex flex-col gap-1.5 text-sm font-semibold">
                     Trip link
                     <span className="flex items-stretch overflow-hidden rounded-[10px] border border-[#5B6B80] bg-white focus-within:ring-2 focus-within:ring-royal">
@@ -1263,18 +1229,30 @@ export function EditTripPage() {
                       the new one with your crew.
                     </p>
                   )}
-                  {trip.published && guestUrl && (
-                    <div className="flex flex-wrap items-center gap-3">
-                      <p className="min-w-0 flex-1 break-all text-sm text-body">
-                        Guest link:{' '}
-                        <a href={guestUrl} className="font-semibold text-royal">
+                </Card>
+                <PublishPanel
+                  r={readiness}
+                  published={(JSON.parse(savedTrip) as TripInput).published}
+                  busy={saving || uploading}
+                  onStep={(n) => void goTo(n)}
+                  onPublish={(v) => {
+                    set('published', v)
+                    setSaveSoon(true)
+                  }}
+                  live={
+                    guestUrl && (
+                      <div className="flex flex-wrap items-center gap-3 rounded-xl bg-white p-3">
+                        <a
+                          href={guestUrl}
+                          className="min-w-0 flex-1 break-all text-sm font-semibold text-royal"
+                        >
                           {guestUrl}
                         </a>
-                      </p>
-                      <CopyLink url={guestUrl} />
-                    </div>
-                  )}
-                </Card>
+                        <CopyLink url={guestUrl} />
+                      </div>
+                    )
+                  }
+                />
               </>
             )}
 
