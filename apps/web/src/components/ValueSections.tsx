@@ -372,7 +372,7 @@ const CHORES = [
     now: 'They sign when they join',
   },
   { icon: Banknote, was: 'Fix the spreadsheet. Again.', now: 'Totals, ready to download' },
-  { icon: Megaphone, was: 'Answer "what time do we land?" again', now: "It's on the trip page" },
+  { icon: Megaphone, was: 'Answer "what day do we leave?" again', now: "It's on the trip page" },
 ]
 
 export function ChoreList() {
