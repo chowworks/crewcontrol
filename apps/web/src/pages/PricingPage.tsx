@@ -26,7 +26,7 @@ const EXTRAS: [string, string][] = [
   ['Trip Guest Questionnaire:', ' sizes, allergies, flights'],
   ['Organizer-only key dates:', ' your own deadlines'],
   ['Some payments paid a different way:', ' like the resort'],
-  ['Home Screen badge:', ' a red count when something needs you'],
+  ['Mobile app shortcut:', ' a red count of your Actions'],
 ]
 
 const QUESTIONS = [
