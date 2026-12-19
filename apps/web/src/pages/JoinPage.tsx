@@ -1309,7 +1309,13 @@ function MyPlace({
             )}
           </ol>
           {extras.some((a) => a.kind === 'charge') && (
-            <p className="text-muted">Add-ons and charges are due with your last payment.</p>
+            <p className="text-muted">
+              Add-ons and charges are due with your last payment
+              {plan.at(-1)?.dueOn
+                ? `, by ${dateRange(plan.at(-1)!.dueOn!, plan.at(-1)!.dueOn!)}`
+                : ''}
+              .
+            </p>
           )}
           {!dated && (
             <p className="text-muted">
