@@ -57,11 +57,11 @@ function Footnote({ light }: { light?: boolean }) {
 
 /* Pricing page: two receipts for the same trip, one through a booking site, one straight to you. */
 export function TwoReceipts() {
-  // The big number is what the trip costs you in fees, so lower is better and lower is Travel HQ (owner's ask,
+  // The big number is the total trip cost, so lower is better and lower is Travel HQ (owner's ask,
   // 2026-12-19: readers look for what they pay, not what they get).
-  const rows = (got: string, arrives: string) => [
+  const rows = (fees: string, arrives: string) => [
     [`${GUESTS} friends × ${usd(PRICE)}`, usd(POT)],
-    ['You get', got],
+    ['Processing fees', fees],
     ['Money arrives', arrives],
   ]
   return (
@@ -85,8 +85,8 @@ export function TwoReceipts() {
             </h3>
             <Receipt
               title="Your receipt"
-              rows={rows(usd(POT - SITE_FEE), '2–3 business days')}
-              total={`−${usd(SITE_FEE)}`}
+              rows={rows(`+${usd(SITE_FEE)}`, '2–3 business days')}
+              total={usd(POT + SITE_FEE)}
             />
           </div>
           <div className="flex flex-col gap-3">
@@ -96,9 +96,9 @@ export function TwoReceipts() {
             </h3>
             <Receipt
               title="Your receipt"
-              rows={rows(usd(POT), 'When they hit send')}
-              total="$0"
-              stamp={`You save ${usd(SITE_FEE)}`}
+              rows={rows('$0', 'When they hit send')}
+              total={usd(POT)}
+              stamp={`You saved ${usd(SITE_FEE)}`}
             />
           </div>
         </div>
@@ -131,7 +131,7 @@ function Receipt({
         <div key={k} className="flex justify-between gap-3 text-[15px]">
           <span className="text-body">{k}</span>
           <span
-            className={`font-semibold ${v.startsWith('−') ? 'text-red-600' : ''} ${
+            className={`font-semibold ${v.startsWith('−') || v.startsWith('+') ? 'text-red-600' : ''} ${
               v === '$0' ? 'text-royal' : ''
             }`}
           >
@@ -141,15 +141,15 @@ function Receipt({
       ))}
       <div className="border-t border-dashed border-line" />
       <div className="flex items-baseline justify-between">
-        <span className="font-semibold">Fees</span>
+        <span className="font-semibold">Total trip cost</span>
         <span
-          className={`whitespace-nowrap font-display text-4xl font-extrabold ${total.startsWith('−') ? 'text-red-600' : 'text-royal'}`}
+          className={`whitespace-nowrap font-display text-4xl font-extrabold ${stamp ? 'text-royal' : ''}`}
         >
           {total}
         </span>
       </div>
       {stamp && (
-        <span className="absolute -right-3 -top-4 rotate-[8deg] bg-marigold border-ink text-ink rounded-lg border-2 px-2 py-1 font-display text-sm font-extrabold uppercase ">
+        <span className="absolute -bottom-4 -right-3 rotate-[-6deg] bg-marigold border-ink text-ink rounded-lg border-2 px-2 py-1 font-display text-sm font-extrabold uppercase ">
           {stamp}
         </span>
       )}
