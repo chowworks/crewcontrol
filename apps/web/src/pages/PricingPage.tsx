@@ -50,7 +50,7 @@ export function PricingPage() {
       <section className="mx-auto grid max-w-[1120px] items-center gap-10 px-5 pb-16 pt-8 md:grid-cols-[1.3fr_1fr] md:pt-14">
         <div>
           <h1 className="max-w-[44rem] text-[44px] font-extrabold leading-[1.02] tracking-tight sm:text-6xl">
-            Free to run your trip.
+            Free to plan your trip.
             <br />
             <span className="text-royal">Fees? Never.</span>
           </h1>
