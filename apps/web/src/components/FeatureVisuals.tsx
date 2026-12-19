@@ -192,3 +192,29 @@ export function BookkeepingVisual() {
     </div>
   )
 }
+
+/* Step 1 with the finished page beside it: the published page on a laptop, the phone building in front. */
+export function BuildTripWithPage() {
+  return (
+    <div className="relative mx-auto h-[470px] w-full max-w-[520px] sm:h-[560px]">
+      <div className="absolute right-0 top-0 w-[82%] overflow-hidden rounded-2xl border border-line bg-white shadow-xl">
+        <div className="flex items-center gap-1.5 border-b border-line bg-ground px-4 py-2.5">
+          <span className="h-2.5 w-2.5 rounded-full bg-line" />
+          <span className="h-2.5 w-2.5 rounded-full bg-line" />
+          <span className="h-2.5 w-2.5 rounded-full bg-line" />
+          <span className="ml-3 truncate rounded-md bg-white px-2 py-0.5 text-[11px] text-body">
+            travel-hq.app/t/simones-40th
+          </span>
+        </div>
+        <img
+          src="/features/trip-desktop.webp"
+          alt="The finished trip page on a laptop"
+          className="block w-full"
+        />
+      </div>
+      <div className="absolute bottom-0 left-0 origin-bottom-left scale-[0.62] sm:scale-[0.75]">
+        <BuildTripVisual />
+      </div>
+    </div>
+  )
+}

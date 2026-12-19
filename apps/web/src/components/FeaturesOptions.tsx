@@ -36,7 +36,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useRef, useState, type ComponentType } from 'react'
-import { BookkeepingVisual, BuildTripVisual } from '@/components/FeatureVisuals'
+import { BookkeepingVisual, BuildTripWithPage } from '@/components/FeatureVisuals'
 
 type Feature = { name: string; line: string; icon: LucideIcon; paid?: boolean }
 type Stage = { title: string; line: string; features: Feature[] }
@@ -44,7 +44,7 @@ type Stage = { title: string; line: string; features: Feature[] }
 // The four steps, their features and lines (owner's review, 2026-12-19). Free first, paid extras marked.
 const STAGES: Stage[] = [
   {
-    title: 'Build your trip page',
+    title: 'Build your trip',
     line: 'Ready in minutes. Make it yours.',
     features: [
       {
@@ -88,7 +88,7 @@ const STAGES: Stage[] = [
   },
   {
     title: 'Invite your crew',
-    line: 'One link. They sign up, you say who’s in.',
+    line: 'One link. They sign up, you control who’s in.',
     features: [
       { name: 'One link to share', line: 'Drop it in the group chat.', icon: Link2 },
       {
@@ -177,8 +177,8 @@ const STAGES: Stage[] = [
     ],
   },
   {
-    title: 'Get everyone there',
-    line: 'Everyone knows the plan. Nobody’s in your DMs.',
+    title: 'Keep everyone in the loop',
+    line: 'Every question, answered before anyone asks.',
     features: [
       {
         name: 'Itinerary on every phone',
@@ -222,7 +222,7 @@ const STAGES: Stage[] = [
 type Shot = { src?: string; phone?: boolean; alt: string; Visual?: ComponentType }
 // One picture per step: two animations and two screens from the fictional Tulum sample trip.
 const SHOTS: Shot[] = [
-  { Visual: BuildTripVisual, phone: true, alt: 'A trip page filling in' },
+  { Visual: BuildTripWithPage, alt: 'A trip page filling in, beside the finished page' },
   { src: '/features/guests.webp', alt: 'Manage Guests on Trip Control' },
   { Visual: BookkeepingVisual, alt: 'A payment landing in Trip Financials' },
   { src: '/features/itinerary-phone.webp', phone: true, alt: 'The itinerary on a phone' },
