@@ -27,7 +27,6 @@ import {
   type OrganizerTrip,
   type StopUpdatesView,
   type TripKeyDate,
-  type TripNudges,
   type TripReminders,
 } from '../trips/trip-types'
 import { TripsService } from '../trips/trips.service'
@@ -41,7 +40,6 @@ import {
   JOIN_NUDGE_DAYS,
   lastDay,
   lastLateEmails,
-  LATE_EMAIL_GAP_MS,
   mayEmailLate,
   organizerDateReminders,
   remindersFor,
@@ -481,8 +479,7 @@ export class RemindersService implements OnApplicationBootstrap, OnModuleDestroy
         select: { updatesToken: true, updatesStoppedAt: true },
       })
       if (!raw) throw new BadRequestException('They’re not on this trip any more.')
-      const last = (await this.lateEmailTimes(tripId, guestId)).get(guestId)
-      if (!mayEmailLate(last, now))
+      if (!mayEmailLate(trip.lateEmailedAt?.[guestId], now))
         throw new ConflictException(`${first} got a late payment email in the last 24 hours.`)
       if (raw.updatesStoppedAt)
         throw new ConflictException(
@@ -504,28 +501,6 @@ export class RemindersService implements OnApplicationBootstrap, OnModuleDestroy
       const replyTo = (await this.trips.organizerContact(trip.id))?.email || undefined
       await this.send(trip, x, raw.updatesToken, replyTo, now)
     })
-  }
-
-  /** When each guest on the trip last got a late payment email, so Trip Control can say so on Nudge. */
-  async lastNudges(tripId: string, caller: Caller, now = new Date()): Promise<TripNudges> {
-    await this.trips.get(tripId, caller)
-    const last = await this.lateEmailTimes(tripId)
-    const out: TripNudges = { last: {} }
-    for (const [guestId, at] of last)
-      if (now.getTime() - at.getTime() < LATE_EMAIL_GAP_MS) out.last[guestId] = at.toISOString()
-    return out
-  }
-
-  private async lateEmailTimes(tripId: string, guestId?: string): Promise<Map<string, Date>> {
-    const sends = await this.prisma.reminderSend.findMany({
-      where: {
-        tripId,
-        ...(guestId ? { guestId } : {}),
-        OR: [{ key: { startsWith: 'nudge:' } }, { key: { contains: ':late' } }],
-      },
-      select: { guestId: true, key: true, sentAt: true },
-    })
-    return lastLateEmails(sends)
   }
 
   /** Trip Control's Reminders section: what goes out when and to whom, what went, and who stopped them. */

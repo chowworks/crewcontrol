@@ -1275,6 +1275,8 @@ export interface OrganizerTrip extends TripInput {
   waitlistBufferPercent: number
   /** System Settings' waitlist buffer, what the trip uses when it has none of its own (issue #141). */
   defaultWaitlistBufferPercent: number
+  /** When each guest last got a late payment email, Nudge or scheduled, by guest id (ISO time). */
+  lateEmailedAt?: Record<string, string>
   /** Guests' questions nobody has answered yet (issue #13): each is one of Trip Control's Actions. */
   questionsWaiting: number
   /** The ids of guests' trip change requests still open (issue #82): each is one of Trip Control's Actions. */
@@ -2025,6 +2027,24 @@ export function latePayments(
   return out.sort((a, b) => a.dueOn.localeCompare(b.dueOn))
 }
 
+/**
+ * A late payment email, scheduled (a day and a week after a due date) or from Nudge: a guest gets at most one every 24
+ * hours, whoever sends it, and a guest who had one leaves Actions for those 24 hours (owner's decisions, 2026-12-19).
+ */
+export const isLateKey = (key: string) => key.startsWith('nudge:') || /:late\d+$/.test(key)
+export const LATE_EMAIL_GAP_MS = 24 * 60 * 60 * 1000
+
+/** Whether a guest last emailed about being late at `last` (ISO or Date) may get another at `now`. */
+export const mayEmailLate = (last: Date | string | undefined, now = new Date()) =>
+  !last || now.getTime() - new Date(last).getTime() >= LATE_EMAIL_GAP_MS
+
+/** The late guests in Trip Control's Actions: those not emailed about it in the last 24 hours. */
+export const lateActions = (
+  trip: Parameters<typeof latePayments>[0] & Pick<OrganizerTrip, 'lateEmailedAt'>,
+  now = new Date()
+): LatePayment[] =>
+  latePayments(trip, now).filter((l) => mayEmailLate(trip.lateEmailedAt?.[l.guest.id], now))
+
 /** How many days a gift link waits unclaimed before it joins the Actions (issue #124, owner's decision 2026-11-28). */
 export const GIFT_REMINDER_DAYS = 7
 
@@ -2046,7 +2066,7 @@ export const tripActionCount = (trip: OrganizerTrip): number =>
   vendorPaymentsDue(trip).length +
   organizerDatesDue(trip).length +
   giftsWaiting(trip).length +
-  latePayments(trip).length
+  lateActions(trip).length
 
 /** The red count in the account menu: each trip or trip page that needs the signed-in person, and how many things. */
 export interface MyActions {
@@ -2349,11 +2369,6 @@ export interface TripReminders {
   sent: SentReminder[]
   /** Guests who stopped updates for this trip, by name: reminders skip them. */
   stopped: string[]
-}
-
-/** Guests who got a late payment email in the last 24 hours, by guest id, with when: Nudge waits for 24 hours. */
-export interface TripNudges {
-  last: Record<string, string>
 }
 
 /** The "Stop updates for this trip" page, reached from the link in a reminder. */

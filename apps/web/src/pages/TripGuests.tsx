@@ -5,6 +5,7 @@ import {
   confirmedCents,
   guestActions,
   latePayments,
+  lateActions,
   roomsPricedApart,
   spotsTaken,
   totalDueCents,
@@ -253,6 +254,7 @@ function GuestRow({
   trip,
   full,
   late,
+  emailedAt,
   onDetails,
   onNotGoing,
 }: {
@@ -262,6 +264,8 @@ function GuestRow({
   full: boolean
   /** Behind on their plan (issue #170): the same line as their row in Actions, where Nudge is. */
   late?: LatePayment
+  /** When they last got a late payment email: for 24 hours it says so, as they're not in Actions then. */
+  emailedAt?: string
   onDetails: () => void
   /** On the organizer's own row, when they took a spot themselves. */
   onNotGoing?: () => Promise<boolean>
@@ -287,7 +291,7 @@ function GuestRow({
           {standing(g, trip, full)} · joined {day(g.createdAt)}
           {g.managedBy && ` · handled by ${g.managedBy.name}`}
         </div>
-        {late && <LateLine late={late} />}
+        {late && <LateLine late={late} emailedAt={emailedAt} />}
         {/* An organizer going owes nothing until a charge for their share is added. */}
         {/* Nor does a guest whose spot was a gift (issue #124). */}
         {g.terms &&
@@ -1654,6 +1658,7 @@ export function GuestsCard(props: Props) {
               trip={trip}
               full={full}
               late={lateBy.get(x.id)}
+              emailedAt={trip.lateEmailedAt?.[x.id]}
               onDetails={() => openDetails(x.id)}
               onNotGoing={
                 x.id === trip.myGuestId && x.organizer && x.status === 'approved'
@@ -1690,18 +1695,11 @@ export function ActionsCard(props: Props) {
   const receipts = props.onMatchReceipt && props.onDismissReceipt ? trip.receipts.unmatched : []
   const questionRows = props.questionRows ?? []
   // Guests behind on their plan (issue #170), with Nudge.
-  const late = latePayments(trip)
-  const [nudgeError, setNudgeError] = useState<string | null>(null)
-  // When each late guest last got a late payment email: Nudge waits 24 hours after it.
+  // A guest emailed about it in the last 24 hours leaves Actions until then (owner's decision, 2026-12-19); one nudged
+  // here leaves at once.
   const [nudged, setNudged] = useState<Record<string, string>>({})
-  const anyLate = late.length > 0
-  useEffect(() => {
-    if (!anyLate) return
-    api
-      .getNudges(trip.id)
-      .then((n) => setNudged(n.last))
-      .catch(() => setNudged({}))
-  }, [trip.id, anyLate])
+  const late = lateActions({ ...trip, lateEmailedAt: { ...trip.lateEmailedAt, ...nudged } })
+  const [nudgeError, setNudgeError] = useState<string | null>(null)
   const count =
     rows.length + (spotOpen ? 1 : 0) + receipts.length + questionRows.length + late.length
   return (
@@ -1757,7 +1755,6 @@ export function ActionsCard(props: Props) {
               key={`late-${l.guest.id}`}
               tripId={trip.id}
               late={l}
-              nudgedAt={nudged[l.guest.id]}
               onNudged={(at) => setNudged((n) => ({ ...n, [l.guest.id]: at }))}
               onDetails={() => openDetails(l.guest.id)}
               onError={setNudgeError}

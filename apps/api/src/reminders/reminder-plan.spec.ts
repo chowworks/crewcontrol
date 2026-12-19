@@ -1,5 +1,6 @@
 import {
   DEFAULT_TRIP_OPTIONS,
+  lateActions,
   latePayments,
   owedBy,
   paymentPlan,
@@ -394,5 +395,26 @@ describe("one late payment email every 24 hours (owner's decision, 2026-12-19)",
     expect(mayEmailLate(last, new Date('2027-01-18T23:57:00Z'))).toBe(false)
     expect(mayEmailLate(last, new Date('2027-01-18T23:58:00Z'))).toBe(true)
     expect(mayEmailLate(undefined, new Date('2027-01-18T00:02:00Z'))).toBe(true)
+  })
+})
+
+describe("lateActions (owner's decision, 2026-12-19)", () => {
+  const trip = (lateEmailedAt: Record<string, string>) => ({
+    guests: [guest('kendra'), guest('marcus')],
+    joinMode: 'accept_first' as const,
+    paymentDueDates: [],
+    collectsPayments: true,
+    timeZone: 'America/New_York',
+    endDate: '2027-03-20',
+    lateEmailedAt,
+  })
+  const ids = (t: ReturnType<typeof trip>, now: string) =>
+    lateActions(t, new Date(now)).map((l) => l.guest.id)
+
+  it('leaves out a guest emailed about it in the last 24 hours, and brings them back after', () => {
+    const t = trip({ kendra: '2027-01-05T15:00:00Z' })
+    expect(ids(t, '2027-01-06T14:59:00Z')).toEqual(['marcus'])
+    expect(ids(t, '2027-01-06T15:00:00Z')).toEqual(['kendra', 'marcus'])
+    expect(ids(trip({}), '2027-01-06T12:00:00Z')).toEqual(['kendra', 'marcus'])
   })
 })

@@ -435,7 +435,7 @@ The day after a due date, anyone who still owes shows in your Actions on Trip Co
 
 With "Nudge guests who are late" ticked in the editor's Payments step, we also email them on our own a day after the due date and again a week after. New trips start with it on.
 
-A guest gets at most one late payment email every 24 hours, from us or from Nudge, whoever on the trip taps it. After one goes, the button reads Nudged and says when you can nudge again.
+A guest gets at most one late payment email every 24 hours, from us or from Nudge, whoever on the trip taps it. After one goes, they leave your Actions for those 24 hours and come back if they still owe; Manage Guests says when they were emailed.
 
 If you decide to take someone off the trip, open their Details, go to Trip Status & Room, and tap Dropped out or Turn down.`,
     pages: ['control', 'editor:payments'],

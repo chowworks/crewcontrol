@@ -140,6 +140,11 @@ export const withGuests = {
     // The notes guests left for each (owner's decisions, 2026-12-06).
     include: { notes: { orderBy: { createdAt: 'asc' } } },
   },
+  // The late payment emails (issue #170): a guest emailed in the last 24 hours leaves Actions until then.
+  reminderSends: {
+    where: { OR: [{ key: { startsWith: 'nudge:' } }, { key: { contains: ':late' } }] },
+    select: { guestId: true, key: true, sentAt: true },
+  },
 } satisfies Prisma.TripInclude
 
 /** What a money step on a trip that doesn't collect payments (issue #153) answers. */

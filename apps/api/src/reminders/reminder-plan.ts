@@ -1,3 +1,4 @@
+export { isLateKey, mayEmailLate } from '../trips/trip-types'
 import {
   JOIN_CLOSE_REMINDER_DAYS,
   closingZone,
@@ -5,6 +6,7 @@ import {
   type ClosingTrip,
   dueDatesOf,
   getsPaymentNudges,
+  isLateKey,
   owedBy,
   VENDOR_REMINDER_DAYS,
   type Guest,
@@ -60,14 +62,7 @@ export function plusDays(date: string, days: number): string {
 /** The days after a missed due date that a late nudge goes out (issue #170): a day later, and a week later. */
 export const LATE_NUDGE_DAYS = [1, 7] as const
 
-/**
- * A late-payment email, from the schedule (late1, late7) or the Nudge button: a guest gets at most one of these every
- * 24 hours, whoever sends it (owner's decision, 2026-12-19).
- */
-export const isLateKey = (key: string) => key.startsWith('nudge:') || /:late\d+$/.test(key)
-export const LATE_EMAIL_GAP_MS = 24 * 60 * 60 * 1000
-
-/** When each guest last got a late-payment email, from the sent log. */
+/** When each guest last got a late payment email (isLateKey), from the sent log. */
 export function lastLateEmails(
   sends: { guestId: string; key: string; sentAt: Date }[]
 ): Map<string, Date> {
@@ -79,10 +74,6 @@ export function lastLateEmails(
   }
   return out
 }
-
-/** Whether a guest last emailed about being late at `last` may get another at `now`. */
-export const mayEmailLate = (last: Date | undefined, now: Date) =>
-  !last || now.getTime() - last.getTime() >= LATE_EMAIL_GAP_MS
 
 /**
  * The days after someone started joining that a join nudge goes out (issue #176): 2 days later, and a week later. Each
