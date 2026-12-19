@@ -28,11 +28,13 @@ import { JoinPage } from './pages/JoinPage'
 import { LimitedPreviewPage } from './pages/LimitedPreviewPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { ItinerariesPage } from './pages/ItinerariesPage'
+import { YourPeoplePage } from './pages/YourPeoplePage'
 import { PaidFeaturesPage } from './pages/PaidFeaturesPage'
 import { PeoplePage } from './pages/PeoplePage'
 import { PrivacyPage } from './pages/PrivacyPage'
 import { RoomPlannerPage } from './pages/RoomPlannerPage'
 import { SignInPage } from './pages/SignInPage'
+import { StopInvitesPage } from './pages/StopInvitesPage'
 import { StopUpdatesPage } from './pages/StopUpdatesPage'
 import { TermsPage } from './pages/TermsPage'
 import { TripsPage } from './pages/TripsPage'
@@ -57,6 +59,7 @@ export default function App() {
         <Route path="/faq" element={<FaqPage />} />
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/stop/:token" element={<StopUpdatesPage />} />
+        <Route path="/stop-invites/:token" element={<StopInvitesPage />} />
         <Route path="/gift/:token" element={<GiftPage />} />
         <Route path="/t/:slug" element={<GuestTripPage />} />
         <Route
@@ -223,6 +226,16 @@ export default function App() {
           element={
             <RequireSignIn>
               <AdminMembershipsPage />
+            </RequireSignIn>
+          }
+        />
+        <Route
+          path="/organize/people"
+          element={
+            <RequireSignIn>
+              <OrganizerTerms>
+                <YourPeoplePage />
+              </OrganizerTerms>
             </RequireSignIn>
           }
         />

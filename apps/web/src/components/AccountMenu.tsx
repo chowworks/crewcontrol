@@ -11,7 +11,7 @@ import { isHomeScreenApp, setIconBadge } from '@/lib/badge'
 /**
  * The account control at the far right of the header, in the shape of Audit Differently's: an avatar and first
  * name that open a short menu. Page actions (New trip, Add trip) sit to its left as buttons; the menu holds who
- * you are, Your trips, Your itineraries, the Admin toolbox for admins, then Your Membership and Sign out. Nothing shows when signed out.
+ * you are, Your trips, Your people, Your itineraries, the Admin toolbox for admins, then Your Membership and Sign out. Nothing shows when signed out.
  *
  * A red count on the pill says how many things need you across the app (owner's decision, 2026-10-24): on the trips
  * you run, what each one's Actions lists; on trips you joined, a payment that's due. The menu lists each with its
@@ -196,6 +196,10 @@ function SignedInMenu() {
             )}
             <Link to="/organize" className={item}>
               Your trips
+            </Link>
+            {/* A paid feature (owner's decision, 2026-12-18): its page says so, the menu doesn't. */}
+            <Link to="/organize/people" className={item}>
+              Your people
             </Link>
             <Link to="/organize/itineraries" className={item}>
               Your itineraries

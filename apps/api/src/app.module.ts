@@ -6,6 +6,7 @@ import { RequestsModule } from './requests/requests.module'
 import { QuestionsModule } from './questions/questions.module'
 import { InterestModule } from './interest/interest.module'
 import { ItinerariesModule } from './itineraries/itineraries.module'
+import { YourPeopleModule } from './your-people/your-people.module'
 import { AuthModule } from './auth/auth.module'
 import { ContactModule } from './contact/contact.module'
 import { TenantMiddleware } from './core/tenant.middleware'
@@ -40,6 +41,7 @@ import { TripsModule } from './trips/trips.module'
     RequestsModule,
     InterestModule,
     ItinerariesModule,
+    YourPeopleModule,
     AlertsModule,
     HelpModule,
     MembershipsModule,

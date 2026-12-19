@@ -603,6 +603,37 @@ model SavedItinerary {
   @@index([sharedFromId])
 }
 
+/// Someone an organizer imported into Your people (migration 20261219040000_imported_people): a person who may never
+/// have used Travel HQ. The organizer's own: they read, add and remove only their own rows.
+model ImportedPerson {
+  id        String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  userId    String
+  firstName String   @default("")
+  lastName  String   @default("")
+  email     String // lowercased
+  phone     String   @default("")
+  createdAt DateTime @default(now())
+  removedAt DateTime?
+
+  @@unique([userId, email])
+}
+
+/// Someone an organizer invited from Your people (issue #183, migration 20261219030000_your_people): the secret in
+/// their "Stop invites" link, the trips they were invited to, and when they stopped invites from this organizer. The
+/// organizer reads their own rows; only trusted work writes them.
+model InviteContact {
+  id             String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  userId         String
+  email          String // lowercased
+  token          String    @unique @default(dbgenerated("(gen_random_uuid())::text"))
+  invitedTripIds String[]  @default([])
+  lastInvitedAt  DateTime?
+  stoppedAt      DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@unique([userId, email])
+}
+
 // app-wide values the platform admin sets in the Admin toolbox ("System Settings"), one row (id 1). Everyone
 // reads them; only the admin changes them (migration 20261026030000_system_settings).
 model SystemSettings {

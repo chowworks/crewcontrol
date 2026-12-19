@@ -46,6 +46,7 @@ const GROUP_NAMES: Record<VariableGroup, string> = {
   dropOut: 'Dropped out',
   help: 'Help question',
   itinerary: 'Shared itinerary',
+  peopleInvite: 'Invite from Your people',
 }
 
 const PREVIEW_GUESTS: EmailPreviewGuest[] = ['can_pay', 'not_yet', 'waitlisted']
@@ -194,6 +195,33 @@ export class EmailsService {
       this.logger.error(
         `The "invite" email failed: ${err instanceof Error ? err.message : 'unknown'}`
       )
+    }
+  }
+
+  /**
+   * An invite from Your people (issue #183), with the person's own "Stop invites" link and Reply-To the organizer. True
+   * when it went (or was logged instead, with no Resend key); a failure is logged, never thrown, so one bad address
+   * doesn't stop the rest.
+   */
+  async sendPeopleInvite(
+    peopleInvite: NonNullable<EmailContext['peopleInvite']>,
+    stopLink: string,
+    to: string,
+    replyTo?: string,
+    tripId?: string
+  ): Promise<boolean> {
+    try {
+      const email = render(await this.template(this.kindOf('people_invite')), {
+        peopleInvite,
+        stopLink,
+      })
+      const result = await this.deliver('people_invite', { to, replyTo, ...email }, { id: tripId })
+      return result.sent || result.reason === 'mocked'
+    } catch (err) {
+      this.logger.error(
+        `The "people_invite" email failed: ${err instanceof Error ? err.message : 'unknown'}`
+      )
+      return false
     }
   }
 

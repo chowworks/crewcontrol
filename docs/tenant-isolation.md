@@ -53,6 +53,13 @@ Which of that the page shows stays the job of `toPublicTrip` and its spec.
   copy waits under that email with no owner, which only trusted work writes or reads (after the API checked the sharer
   owns what they share), and trusted work hands it to them. A row is someone's or waiting, never both
   (`SavedItinerary_owner_check`). A trip's own itinerary is a column on `Trip`, under the Trip policies.
+- **Your people's invite records are the organizer's** (`InviteContact`, migration `20261219030000_your_people`, issue
+  #183). One row per organizer and email they invited from Your people: the "Stop invites" secret, the trips invited
+  to and when the person stopped invites. The organizer reads only their own rows; only trusted work writes them, so
+  an organizer can't undo someone's "Stop invites". The list itself reads the guests and Interested list of trips the
+  caller owns, under the Trip policies: nothing new is readable.
+- **People an organizer imported are the organizer's** (`ImportedPerson`, migration `20261219040000_imported_people`):
+  a small list uploaded on Your people. An organizer reads, adds and removes only their own rows; nobody changes one.
 - **The tenant is the trip.** A guest belongs to exactly one trip, and so will everything later hung off a trip
   (rooms, payments, messages). Each such row names its trip itself (`tripId`, a real foreign key), so unlike Audit
   Differently there is no copied tenant column and no `_1_set_tenant` trigger.

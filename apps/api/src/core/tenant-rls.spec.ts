@@ -2063,6 +2063,68 @@ suite('trip isolation', () => {
       )
     ).rejects.toThrow(/TripMember_role_check/)
   })
+  it('lets an organizer read only their own invite records, and never write one (issue #183)', async () => {
+    await insert(db, 'InviteContact', { id: 'IC-u1', userId: 'u1', email: 'dana@example.com' })
+    await insert(db, 'InviteContact', { id: 'IC-u2', userId: 'u2', email: 'dana@example.com' })
+    try {
+      await as(await person('u1'), async () => {
+        expect(await ids('InviteContact')).toEqual(['IC-u1'])
+        // Nobody undoes someone's Stop invites, adds a record or deletes one, not even their own.
+        expect(
+          await attempt(`UPDATE "InviteContact" SET "stoppedAt" = NULL WHERE id = 'IC-u1'`)
+        ).toEqual({ rows: 0 })
+        expect(
+          await attempt(
+            `INSERT INTO "InviteContact" (id, "userId", email) VALUES ('IC-x', 'u1', 'x@example.com')`
+          )
+        ).toEqual({ error: refused })
+        expect(await attempt(`DELETE FROM "InviteContact"`)).toEqual({ rows: 0 })
+      })
+      await as({ system: true }, async () => {
+        expect(
+          await attempt(`UPDATE "InviteContact" SET "stoppedAt" = now() WHERE id = 'IC-u2'`)
+        ).toEqual({ rows: 1 })
+        expect(
+          await attempt(
+            `INSERT INTO "InviteContact" (id, "userId", email) VALUES ('IC-y', 'u1', 'Y@example.com')`
+          )
+        ).toEqual({ error: expect.stringMatching(/InviteContact_email_check/) })
+      })
+    } finally {
+      await db.query(`DELETE FROM "InviteContact"`)
+    }
+  })
+  it('keeps each organizer’s imported people to that organizer (issue #183)', async () => {
+    await insert(db, 'ImportedPerson', { id: 'IP-u2', userId: 'u2', email: 'jo@example.com' })
+    try {
+      await as(await person('u1'), async () => {
+        expect(
+          await attempt(
+            `INSERT INTO "ImportedPerson" (id, "userId", email) VALUES ('IP-u1', 'u1', 'jo@example.com')`
+          )
+        ).toEqual({ rows: 1 })
+        // Nobody adds someone to another organizer's list, reads it, changes a row or deletes one.
+        expect(
+          await attempt(
+            `INSERT INTO "ImportedPerson" (id, "userId", email) VALUES ('IP-x', 'u2', 'x@example.com')`
+          )
+        ).toEqual({ error: refused })
+        expect(await ids('ImportedPerson')).toEqual(['IP-u1'])
+        expect(
+          await attempt(`UPDATE "ImportedPerson" SET "firstName" = 'X' WHERE id = 'IP-u1'`)
+        ).toEqual({ rows: 0 })
+        // Not even their own: a removed row stays so it still counts toward the limit (owner's decision, 2026-12-19).
+        expect(await attempt(`DELETE FROM "ImportedPerson"`)).toEqual({ rows: 0 })
+      })
+      await as({ system: true }, async () => {
+        expect(
+          await attempt(`UPDATE "ImportedPerson" SET "removedAt" = now() WHERE id = 'IP-u2'`)
+        ).toEqual({ rows: 1 })
+      })
+    } finally {
+      await db.query(`DELETE FROM "ImportedPerson"`)
+    }
+  })
   it('keeps each saved itinerary to its owner, and a shared copy to trusted work until it is claimed (issue #174)', async () => {
     const save = (id: string, user: string) =>
       attempt(

@@ -165,6 +165,21 @@ export interface EmailContext {
     /** When joining closes (issue #182), "Fri, Mar 1 at 5:00 PM EST", in "Joining closes soon"; "" in the others. */
     closes?: string
   }
+  /**
+   * In an invite from Your people (issue #183), to someone who was on another trip the organizer runs: the trip they're
+   * invited to, the one they were on, and who invites them. Its stopLink stops invites from this organizer.
+   */
+  peopleInvite?: {
+    firstName: string
+    organizerName: string
+    tripName: string
+    /** "Jun 12 – 19, 2027", or "" while the trip has no dates. */
+    dates: string
+    /** The trip page. */
+    link: string
+    /** A trip of the organizer's they joined (or, failing that, asked about), by name. */
+    pastTripName: string
+  }
   /** In a join nudge (issue #176), to someone who started joining a trip and didn't finish. */
   join?: {
     firstName: string
@@ -354,6 +369,7 @@ export type VariableGroup =
   | 'dropOut'
   | 'help'
   | 'itinerary'
+  | 'peopleInvite'
 
 export interface Variable {
   path: string
@@ -464,6 +480,14 @@ export const VARIABLES: Record<VariableGroup, Variable[]> = {
       label: 'Link to the trip (the join page once sign-ups are open, the trip page before)',
     },
     { path: 'interest.closes', label: 'When joining closes (in “Joining closes soon”)' },
+  ],
+  peopleInvite: [
+    { path: 'peopleInvite.firstName', label: 'Their first name' },
+    { path: 'peopleInvite.organizerName', label: 'Organizer’s name' },
+    { path: 'peopleInvite.tripName', label: 'Trip they’re invited to' },
+    { path: 'peopleInvite.dates', label: 'Its dates, written out (blank without dates)' },
+    { path: 'peopleInvite.link', label: 'Link to the trip page' },
+    { path: 'peopleInvite.pastTripName', label: 'A trip of yours they joined or asked about' },
   ],
   join: [
     { path: 'join.firstName', label: 'Their first name' },
@@ -823,64 +847,72 @@ export function render(
   const pays = context.trip?.collectsPayments !== false
   const payLine = pays ? ` Travel HQ never handles money: you pay ${organizer} directly.` : ''
   const footer =
-    context.stopLink && context.join
-      ? // A join nudge (issue #176): they started joining and aren't on the trip.
-        `You’re getting this because you started joining ${Handlebars.escapeExpression(context.join.tripName)}, ` +
-        `which ${Handlebars.escapeExpression(context.join.organizerName)} runs on Travel HQ. ` +
-        `Don’t want reminders like this one? <a href="${Handlebars.escapeExpression(context.stopLink)}" style="color:#5A2D91;">Stop these emails</a>.`
-      : context.stopLink && context.interest
-        ? // An announcement to the Interested list (issue #77): no trip context, since they aren't on the trip.
-          `You’re getting this update because you said you’re interested in ${Handlebars.escapeExpression(context.interest.tripName)}, ` +
-          `which ${Handlebars.escapeExpression(context.interest.organizerName)} runs on Travel HQ. ` +
-          `Don’t want updates like this one? <a href="${Handlebars.escapeExpression(context.stopLink)}" style="color:#5A2D91;">Stop updates for this trip</a>.`
-        : context.stopLink
-          ? `You’re getting this ${context.announcement ? 'update' : 'reminder'} because you’re on ${trip}, which ${organizer} runs on Travel HQ. ` +
-            `Don’t want ${context.announcement ? 'updates' : 'reminders'} like this one? <a href="${Handlebars.escapeExpression(context.stopLink)}" style="color:#5A2D91;">Stop updates for this trip</a>.` +
-            payLine
-          : context.deletion
-            ? `You’re getting this because you signed the trip agreement for ${trip}, which ${organizer} deleted from Travel HQ. ` +
-              `Travel HQ never handles money: payments go to ${organizer} directly.`
-            : context.guest?.signedBy
-              ? // Someone signed a traveler up (issue #46): the same line fits the one who signed and the traveler.
-                `You’re getting this because ${Handlebars.escapeExpression(context.guest.signedBy)} ` +
-                (pays
-                  ? `signed the trip agreement for ${Handlebars.escapeExpression(context.guest.firstName)} on ${trip}`
-                  : `signed ${Handlebars.escapeExpression(context.guest.firstName)} up for ${trip}`) +
-                `, which ${organizer} runs on Travel HQ.` +
-                payLine
-              : context.trip
-                ? `You’re getting this because you ${pays ? 'signed the trip agreement for' : 'joined'} ${trip}, which ${organizer} runs on Travel HQ. ` +
-                  `While you’re on the trip, you’ll get emails about your spot${pays ? ' and your payments' : ''}. To stop them, reply to this email to ask ` +
-                  `${organizer} to take you off the trip.` +
+    context.stopLink && context.peopleInvite
+      ? // An invite from Your people (issue #183): its link stops invites from this organizer, not from Travel HQ.
+        (context.peopleInvite.pastTripName
+          ? `You’re getting this because you joined or asked about ${Handlebars.escapeExpression(context.peopleInvite.pastTripName)}, ` +
+            `which ${Handlebars.escapeExpression(context.peopleInvite.organizerName)} runs on Travel HQ. `
+          : // Someone the organizer imported: no trip of theirs yet.
+            `You’re getting this because ${Handlebars.escapeExpression(context.peopleInvite.organizerName)} added you to their list on Travel HQ. `) +
+        `Don’t want invites like this one? <a href="${Handlebars.escapeExpression(context.stopLink)}" style="color:#5A2D91;">Stop invites from ${Handlebars.escapeExpression(context.peopleInvite.organizerName)}</a>.`
+      : context.stopLink && context.join
+        ? // A join nudge (issue #176): they started joining and aren't on the trip.
+          `You’re getting this because you started joining ${Handlebars.escapeExpression(context.join.tripName)}, ` +
+          `which ${Handlebars.escapeExpression(context.join.organizerName)} runs on Travel HQ. ` +
+          `Don’t want reminders like this one? <a href="${Handlebars.escapeExpression(context.stopLink)}" style="color:#5A2D91;">Stop these emails</a>.`
+        : context.stopLink && context.interest
+          ? // An announcement to the Interested list (issue #77): no trip context, since they aren't on the trip.
+            `You’re getting this update because you said you’re interested in ${Handlebars.escapeExpression(context.interest.tripName)}, ` +
+            `which ${Handlebars.escapeExpression(context.interest.organizerName)} runs on Travel HQ. ` +
+            `Don’t want updates like this one? <a href="${Handlebars.escapeExpression(context.stopLink)}" style="color:#5A2D91;">Stop updates for this trip</a>.`
+          : context.stopLink
+            ? `You’re getting this ${context.announcement ? 'update' : 'reminder'} because you’re on ${trip}, which ${organizer} runs on Travel HQ. ` +
+              `Don’t want ${context.announcement ? 'updates' : 'reminders'} like this one? <a href="${Handlebars.escapeExpression(context.stopLink)}" style="color:#5A2D91;">Stop updates for this trip</a>.` +
+              payLine
+            : context.deletion
+              ? `You’re getting this because you signed the trip agreement for ${trip}, which ${organizer} deleted from Travel HQ. ` +
+                `Travel HQ never handles money: payments go to ${organizer} directly.`
+              : context.guest?.signedBy
+                ? // Someone signed a traveler up (issue #46): the same line fits the one who signed and the traveler.
+                  `You’re getting this because ${Handlebars.escapeExpression(context.guest.signedBy)} ` +
+                  (pays
+                    ? `signed the trip agreement for ${Handlebars.escapeExpression(context.guest.firstName)} on ${trip}`
+                    : `signed ${Handlebars.escapeExpression(context.guest.firstName)} up for ${trip}`) +
+                  `, which ${organizer} runs on Travel HQ.` +
                   payLine
-                : invite
-                  ? `You’re getting this because ${invite.by} added you to help run ${invite.trip} on Travel HQ. ` +
-                    `If you weren’t expecting it, reply to this email to tell ${invite.by}.`
-                  : context.alert
-                    ? `You’re getting this because you run trips on Travel HQ and something on them needs you. ` +
-                      `We email you at most once every ${context.alert.windowHours === 1 ? 'hour' : `${context.alert.windowHours} hours`}, and only about what’s new; ` +
-                      'everything waiting is in the Actions on each trip’s Trip Control.'
-                    : context.vendor
-                      ? `You’re getting this because you help run ${Handlebars.escapeExpression(context.vendor.tripName)} on Travel HQ and this vendor payment has a due date. ` +
-                        'Mark it paid, or take its due date off, and these reminders stop. Travel HQ never handles money: you pay the vendor directly.'
-                      : context.organizerDate
-                        ? `You’re getting this because you help run ${Handlebars.escapeExpression(context.organizerDate.tripName)} on Travel HQ and this key date, which only organizers see, has a reminder. ` +
-                          'Guests don’t get it. To stop it, change the date’s reminder in the trip editor.'
-                        : context.giftClaimed
-                          ? `You’re getting this because you help run ${Handlebars.escapeExpression(context.giftClaimed.tripName)} on Travel HQ and a spot on it was given as a gift.`
-                          : context.addOn
-                            ? `You’re getting this because you own ${Handlebars.escapeExpression(context.addOn.tripName)} on Travel HQ and a guest added an add-on. Travel HQ never handles money: they pay you directly.`
-                            : context.help
-                              ? 'You’re getting this because you asked Travel HQ a question from the Help button. Reply to this email to ask a follow-up.'
-                              : context.itinerary
-                                ? `You’re getting this because ${Handlebars.escapeExpression(context.itinerary.sharerName)} shared an itinerary with you on Travel HQ. ` +
-                                  `If you weren’t expecting it, reply to this email to tell ${Handlebars.escapeExpression(context.itinerary.sharerName)}.`
-                                : question
-                                  ? question.answered
-                                    ? `You’re getting this because you asked a question about ${question.trip} on Travel HQ.`
-                                    : `You’re getting this because someone asked a question about ${question.trip}, which you run on Travel HQ. ` +
-                                      'Reply to this email to answer them directly.'
-                                  : 'Sent from the contact form on Travel HQ. Reply to answer them.'
+                : context.trip
+                  ? `You’re getting this because you ${pays ? 'signed the trip agreement for' : 'joined'} ${trip}, which ${organizer} runs on Travel HQ. ` +
+                    `While you’re on the trip, you’ll get emails about your spot${pays ? ' and your payments' : ''}. To stop them, reply to this email to ask ` +
+                    `${organizer} to take you off the trip.` +
+                    payLine
+                  : invite
+                    ? `You’re getting this because ${invite.by} added you to help run ${invite.trip} on Travel HQ. ` +
+                      `If you weren’t expecting it, reply to this email to tell ${invite.by}.`
+                    : context.alert
+                      ? `You’re getting this because you run trips on Travel HQ and something on them needs you. ` +
+                        `We email you at most once every ${context.alert.windowHours === 1 ? 'hour' : `${context.alert.windowHours} hours`}, and only about what’s new; ` +
+                        'everything waiting is in the Actions on each trip’s Trip Control.'
+                      : context.vendor
+                        ? `You’re getting this because you help run ${Handlebars.escapeExpression(context.vendor.tripName)} on Travel HQ and this vendor payment has a due date. ` +
+                          'Mark it paid, or take its due date off, and these reminders stop. Travel HQ never handles money: you pay the vendor directly.'
+                        : context.organizerDate
+                          ? `You’re getting this because you help run ${Handlebars.escapeExpression(context.organizerDate.tripName)} on Travel HQ and this key date, which only organizers see, has a reminder. ` +
+                            'Guests don’t get it. To stop it, change the date’s reminder in the trip editor.'
+                          : context.giftClaimed
+                            ? `You’re getting this because you help run ${Handlebars.escapeExpression(context.giftClaimed.tripName)} on Travel HQ and a spot on it was given as a gift.`
+                            : context.addOn
+                              ? `You’re getting this because you own ${Handlebars.escapeExpression(context.addOn.tripName)} on Travel HQ and a guest added an add-on. Travel HQ never handles money: they pay you directly.`
+                              : context.help
+                                ? 'You’re getting this because you asked Travel HQ a question from the Help button. Reply to this email to ask a follow-up.'
+                                : context.itinerary
+                                  ? `You’re getting this because ${Handlebars.escapeExpression(context.itinerary.sharerName)} shared an itinerary with you on Travel HQ. ` +
+                                    `If you weren’t expecting it, reply to this email to tell ${Handlebars.escapeExpression(context.itinerary.sharerName)}.`
+                                  : question
+                                    ? question.answered
+                                      ? `You’re getting this because you asked a question about ${question.trip} on Travel HQ.`
+                                      : `You’re getting this because someone asked a question about ${question.trip}, which you run on Travel HQ. ` +
+                                        'Reply to this email to answer them directly.'
+                                    : 'Sent from the contact form on Travel HQ. Reply to answer them.'
   return {
     subject,
     html: layout(body, footer, logoSrc),

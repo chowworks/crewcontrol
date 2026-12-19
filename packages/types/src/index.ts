@@ -2111,6 +2111,7 @@ export type HelpPage =
   | 'features'
   | 'planner'
   | 'itineraries'
+  | 'people'
 
 export const HELP_PAGES: { value: HelpPage; label: string }[] = [
   { value: 'editor:basics', label: 'Editor: Trip basics' },
@@ -2123,6 +2124,7 @@ export const HELP_PAGES: { value: HelpPage; label: string }[] = [
   { value: 'features', label: 'Your Membership' },
   { value: 'planner', label: 'Room planner' },
   { value: 'itineraries', label: 'Your itineraries' },
+  { value: 'people', label: 'Your people' },
 ]
 
 /** The sections of "All topics", in order. */
@@ -2356,6 +2358,126 @@ export interface StopUpdatesView {
   interested: boolean
   /** The link is from a join nudge (issue #176): someone who started joining and never finished. */
   joining: boolean
+}
+
+// ── Your people (issue #183) ──────────────────────────────────────────────────
+
+/** Where someone stood on one trip, in the words Trip Control uses. */
+export type YourPersonStatus =
+  | 'accepted'
+  | 'pending'
+  | 'waitlist'
+  | 'dropped_out'
+  | 'declined'
+  | 'interested'
+  /** On no trip yet: the organizer imported them (a filter only, never a trip's status). */
+  | 'imported'
+
+export const YOUR_PERSON_STATUSES: { value: YourPersonStatus; label: string }[] = [
+  { value: 'accepted', label: 'Accepted' },
+  { value: 'pending', label: 'Pending' },
+  { value: 'waitlist', label: 'Waitlist' },
+  { value: 'dropped_out', label: 'Dropped out' },
+  { value: 'declined', label: 'Turned down' },
+  { value: 'interested', label: 'Interested' },
+  { value: 'imported', label: 'Imported' },
+]
+
+/** One trip someone was on, and where they stood. */
+export interface YourPersonTrip {
+  tripId: string
+  tripName: string
+  /** The trip's first day (YYYY-MM-DD), or null while it has no dates. */
+  startDate: string | null
+  status: YourPersonStatus
+}
+
+/**
+ * One person on Your people (owner's decisions, 2026-12-18): everyone on the guest lists and Interested lists of the
+ * trips the organizer owns, one row per email, with the trips they were on.
+ */
+export interface YourPerson {
+  /** Their email, lowercased: the row's key. */
+  id: string
+  firstName: string
+  lastName: string
+  email: string
+  phone: string
+  trips: YourPersonTrip[]
+  /** The trips they were invited to from Your people. */
+  invitedTripIds: string[]
+  /** They used "Stop invites" in one of this organizer's invites, so they can't be invited. */
+  stopped: boolean
+  /** Emails to them bounced or were marked spam, so they can't be invited. */
+  cantEmail: boolean
+  /**
+   * The organizer imported them. Until they're on one of the organizer's trips they get one invite at most, and the
+   * organizer can remove them.
+   */
+  imported: boolean
+}
+
+/** How many people one organizer can import themselves; a bigger list is emailed in (owner's decision, 2026-12-18). */
+export const MAX_IMPORTED_PEOPLE = 50
+
+/** One row of an imported list. */
+export interface ImportedPersonInput {
+  firstName: string
+  lastName: string
+  email: string
+  phone: string
+}
+
+export interface ImportPeopleResult {
+  added: number
+  /** Already on Your people (from a trip, or imported before). */
+  alreadyOnList: number
+}
+
+/** A trip the organizer owns that people can be invited to: published, not over. */
+export interface InviteTrip {
+  id: string
+  name: string
+  startDate: string | null
+}
+
+export interface YourPeopleView {
+  /** The organizer has the paid feature; without it the list is empty and the page says it's paid. */
+  has: boolean
+  people: YourPerson[]
+  inviteTrips: InviteTrip[]
+  /** How many more people the organizer can import. Removing someone doesn't give the spot back. */
+  importsLeft: number
+}
+
+export interface PeopleInviteInput {
+  tripId: string
+  /** The people ticked, by email. */
+  emails: string[]
+}
+
+/** What an invite did: how many went, and how many were left out and why. */
+export interface PeopleInviteResult {
+  sent: number
+  /** Already on the trip (its guests or its Interested list). */
+  alreadyOn: number
+  /** Invited to this trip before. */
+  alreadyInvited: number
+  /** Stopped invites from this organizer. */
+  stopped: number
+  /**
+   * Couldn't be emailed (emails to them bounced or were marked spam, an address mail can't reach, or the send failed):
+   * not marked invited.
+   */
+  failed: number
+}
+
+/** The "Stop invites" page, from the link in an invite email. */
+export interface StopInvitesView {
+  organizerName: string
+  stopped: boolean
+  /** The link's secret now: stopping gives it a new one, so only the page that stopped can undo it. */
+  token: string
 }
 
 // ── Announcements (issue #12) ──────────────────────────────────────────────────
@@ -2840,6 +2962,7 @@ export type PaidFeature =
   | 'organizer_dates'
   | 'split_payments'
   | 'add_ons'
+  | 'your_people'
 
 /**
  * Paid features, in the order the admin sees them. `bucket` groups them in Manage Memberships; it is only a
@@ -2913,6 +3036,13 @@ export const PAID_FEATURES: {
     title: 'Add-ons',
     text: 'Offer extras with their own price, like a boat day or an airport transfer: guests pick them, and each one goes on their balance.',
     bucket: 'Payments',
+    built: true,
+  },
+  {
+    key: 'your_people',
+    title: 'Your people',
+    text: 'Everyone from the trips you run in one list, like who came to Aruba and Tulum, and invite them to your next trip in a few taps.',
+    bucket: 'People',
     built: true,
   },
 ]

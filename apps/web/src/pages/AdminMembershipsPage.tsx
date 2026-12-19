@@ -12,6 +12,7 @@ import {
   CalendarCheck,
   Split,
   PackagePlus,
+  Users,
   ClipboardList,
   Gem,
   Gift,
@@ -64,6 +65,7 @@ const FEATURE_ART: Record<PaidFeature, LucideIcon> = {
   organizer_dates: CalendarCheck,
   split_payments: Split,
   add_ons: PackagePlus,
+  your_people: Users,
 }
 
 /** Today in Eastern time (YYYY-MM-DD), the way the API decides a last day has passed. */
